@@ -1,6 +1,7 @@
 import { SessionsApi } from '../../src/openapi/api/sessions-api';
 import { FDXAssetType } from '../../src/openapi/models';
-import { V1Wrapper } from '../../src/wrappers/v1';
+import { FeatureNotSupportedError, V1Wrapper } from '../../src/wrappers/v1';
+import { FeatureNotSupportedError as RootFeatureNotSupportedError } from '../../src';
 import { Configuration } from '../../src/openapi/configuration';
 
 function createAxiosLikeClient(): any {
@@ -26,9 +27,13 @@ describe('V1 account-first wrapper', () => {
   it('sends X-Finatic-Environment and account-first paths', async () => {
     const axios = createAxiosLikeClient();
     const config = new Configuration({ basePath: 'https://api.test' });
-    const wrapper = new V1Wrapper(config, {
-      apiEnvironment: 'sandbox',
-    } as any, axios);
+    const wrapper = new V1Wrapper(
+      config,
+      {
+        apiEnvironment: 'sandbox',
+      } as any,
+      axios
+    );
     wrapper.setSessionContext('session_123', 'company_123', 'csrf_123');
 
     const result = await wrapper.listPositions({ accountId: 'acct_123', limit: 25 });
@@ -147,8 +152,7 @@ describe('V1 account-first wrapper', () => {
       3,
       expect.objectContaining({
         method: 'DELETE',
-        url:
-          'https://api.test/api/v1/accounts/acct_123/orders/order_123?broker=tastytrade&paperTradeConfirmed=true',
+        url: 'https://api.test/api/v1/accounts/acct_123/orders/order_123?broker=tastytrade&paperTradeConfirmed=true',
         headers: expect.objectContaining({ 'Idempotency-Key': 'idem_789' }),
       })
     );
@@ -406,11 +410,19 @@ describe('V1 account-first wrapper', () => {
         warning: null,
       },
     }));
-    const wrapper = new V1Wrapper(new Configuration({ basePath: 'https://api.test' }), {
-      apiEnvironment: 'sandbox',
-    } as any, axios);
+    const wrapper = new V1Wrapper(
+      new Configuration({ basePath: 'https://api.test' }),
+      {
+        apiEnvironment: 'sandbox',
+      } as any,
+      axios
+    );
 
-    const result = await wrapper.listOrders({ accountId: 'acct_123', limit: 2, pageToken: 'tok-0' });
+    const result = await wrapper.listOrders({
+      accountId: 'acct_123',
+      limit: 2,
+      pageToken: 'tok-0',
+    });
 
     expect(axios.request).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -431,9 +443,13 @@ describe('V1 account-first wrapper', () => {
       config,
       data: { trace_id: 'trace-id', success: pages.shift(), error: null, warning: null },
     }));
-    const wrapper = new V1Wrapper(new Configuration({ basePath: 'https://api.test' }), {
-      apiEnvironment: 'sandbox',
-    } as any, axios);
+    const wrapper = new V1Wrapper(
+      new Configuration({ basePath: 'https://api.test' }),
+      {
+        apiEnvironment: 'sandbox',
+      } as any,
+      axios
+    );
 
     const ids: string[] = [];
     for await (const row of wrapper.iterateAccountResource<{ id: string }>('transactions', {
@@ -480,9 +496,13 @@ describe('V1 account-first wrapper', () => {
       config,
       data: { trace_id: 'trace-id', success: pages.shift(), error: null, warning: null },
     }));
-    const wrapper = new V1Wrapper(new Configuration({ basePath: 'https://api.test' }), {
-      apiEnvironment: 'sandbox',
-    } as any, axios);
+    const wrapper = new V1Wrapper(
+      new Configuration({ basePath: 'https://api.test' }),
+      {
+        apiEnvironment: 'sandbox',
+      } as any,
+      axios
+    );
 
     const ids: string[] = [];
     for await (const row of wrapper.iterateAccountResource<{ id: string }>('orders', {
@@ -493,5 +513,85 @@ describe('V1 account-first wrapper', () => {
 
     expect(ids).toEqual(['a', 'b']);
     expect(axios.request).toHaveBeenCalledTimes(2);
+  });
+
+  describe('account risk status', () => {
+    function wrapperWith(request: jest.Mock): V1Wrapper {
+      const axios = createAxiosLikeClient();
+      axios.request = request;
+      const wrapper = new V1Wrapper(
+        new Configuration({ basePath: 'https://api.test' }),
+        { apiEnvironment: 'live' } as any,
+        axios
+      );
+      wrapper.setSessionContext('session_123', 'company_123', 'csrf_123');
+      return wrapper;
+    }
+
+    it('calls the risk-status route and returns the envelope', async () => {
+      const state = { accountId: 'acct_1', status: 'blocked', restrictions: ['trading_blocked'] };
+      const request = jest.fn(async () => ({
+        data: { trace_id: 't', success: { data: state }, error: null },
+      }));
+      const result = await wrapperWith(request).getAccountRiskStatus({ accountId: 'acct_1' });
+      expect(result.success?.data.status).toBe('blocked');
+      expect(request).toHaveBeenCalledWith(
+        expect.objectContaining({
+          method: 'GET',
+          url: 'https://api.test/api/v1/accounts/acct_1/risk-status',
+          headers: expect.objectContaining({ 'X-Finatic-Environment': 'live' }),
+        })
+      );
+    });
+
+    it('throws a typed error when the integration does not support it', async () => {
+      const request = jest.fn(async () => {
+        throw Object.assign(new Error('422'), {
+          isAxiosError: true,
+          response: {
+            status: 422,
+            data: {
+              trace_id: 'trace-9',
+              error: {
+                code: 'FEATURE_NOT_SUPPORTED',
+                message: 'Account risk status is not supported for this integration.',
+                details: {
+                  feature: 'account_risk_status',
+                  account_id: 'acct_1',
+                  support_level: 'not_supported',
+                  notes: 'Not provided by this integration.',
+                },
+              },
+            },
+          },
+        });
+      });
+      const failure = wrapperWith(request).getAccountRiskStatus({ accountId: 'acct_1' });
+      await expect(failure).rejects.toBeInstanceOf(FeatureNotSupportedError);
+      await expect(failure).rejects.toMatchObject({
+        code: 'FEATURE_NOT_SUPPORTED',
+        info: {
+          feature: 'account_risk_status',
+          supportLevel: 'not_supported',
+          notes: 'Not provided by this integration.',
+          accountId: 'acct_1',
+          traceId: 'trace-9',
+        },
+      });
+      expect(RootFeatureNotSupportedError).toBe(FeatureNotSupportedError);
+    });
+
+    it('rethrows other errors unchanged', async () => {
+      const boom = Object.assign(new Error('404'), {
+        isAxiosError: true,
+        response: { status: 404, data: { error: { code: 'ACCOUNT_NOT_FOUND' } } },
+      });
+      const request = jest.fn(async () => {
+        throw boom;
+      });
+      await expect(wrapperWith(request).getAccountRiskStatus({ accountId: 'x' })).rejects.toBe(
+        boom
+      );
+    });
   });
 });

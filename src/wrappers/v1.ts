@@ -1,4 +1,6 @@
 import axios, { type AxiosInstance, type RawAxiosRequestConfig } from 'axios';
+import { BASE_PATH } from '../openapi/base';
+import { setApiKeyToObject } from '../openapi/common';
 import { AccountGrantsApi } from '../openapi/api/account-grants-api';
 import { AccountsApi } from '../openapi/api/accounts-api';
 import { SessionApi } from '../openapi/api/session-api';
@@ -40,6 +42,45 @@ export interface FinaticV1Response<T = unknown> {
   };
   error?: Record<string, unknown> | null;
   warning?: Array<Record<string, unknown>> | null;
+}
+
+/**
+ * The integration behind this account does not provide the requested feature
+ * (API answer `422 FEATURE_NOT_SUPPORTED`), e.g. account risk status on a broker
+ * that does not report it. An explicit answer, never an empty or "normal" result.
+ */
+export class FeatureNotSupportedError extends Error {
+  readonly code = 'FEATURE_NOT_SUPPORTED' as const;
+
+  constructor(
+    message: string,
+    readonly info: {
+      feature?: string | undefined;
+      supportLevel?: string | undefined;
+      notes?: string | undefined;
+      accountId?: string | undefined;
+      traceId?: string | undefined;
+      error?: Record<string, unknown> | undefined;
+    } = {}
+  ) {
+    super(message);
+    this.name = 'FeatureNotSupportedError';
+  }
+}
+
+/** Broker-reported risk / trading-restriction state for an account. */
+export interface AccountRiskStatus {
+  accountId: string;
+  supportLevel: 'supported' | 'partial';
+  supportNotes: string;
+  /** `unknown` until the broker has reported a state; never `normal` by default. */
+  status: 'normal' | 'restricted' | 'close_only' | 'liquidating' | 'blocked' | 'unknown';
+  tradingAllowed: boolean | null;
+  restrictions: string[];
+  brokerStatus: string | null;
+  reason: string | null;
+  effectiveAt: string | null;
+  observedAt: string | null;
 }
 
 export interface FinaticV1CallOptions {
@@ -170,6 +211,7 @@ export class V1Wrapper {
   protected sessionApi: SessionApi;
   protected userLifecycleApi: UserLifecycleApi;
   protected webhooksApi: WebhooksApi;
+  protected axiosInstance: AxiosInstance;
   protected config?: Configuration;
   protected sdkConfig?: SdkConfig;
   protected sessionId?: string;
@@ -178,6 +220,7 @@ export class V1Wrapper {
   protected userId?: string;
 
   constructor(config?: Configuration, sdkConfig?: SdkConfig, axiosInstance: AxiosInstance = axios) {
+    this.axiosInstance = axiosInstance;
     this.accountsApi = new AccountsApi(config, undefined, axiosInstance);
     this.accountGrantsApi = new AccountGrantsApi(config, undefined, axiosInstance);
     this.sessionApi = new SessionApi(config, undefined, axiosInstance);
@@ -485,6 +528,72 @@ export class V1Wrapper {
         axiosOptions
       )
     );
+  }
+
+  /**
+   * Broker-reported risk / trading-restriction state for one account
+   * (`GET /api/v1/accounts/{accountId}/risk-status`).
+   *
+   * Throws `FeatureNotSupportedError` when the integration does not provide it
+   * (see the catalog's `capabilities.accountRiskStatus`). Built on the shared
+   * request helpers until the generated client includes the operation.
+   *
+   * @example
+   * ```typescript-client
+   * try {
+   *   const result = await finatic.v1.getAccountRiskStatus({ accountId: 'acct_123' });
+   *   console.log(result.success?.data.status);
+   * } catch (error) {
+   *   if (error instanceof FeatureNotSupportedError) console.log(error.info.notes);
+   * }
+   * ```
+   */
+  async getAccountRiskStatus(
+    params: { accountId: string },
+    options?: FinaticV1CallOptions
+  ): Promise<FinaticV1Response<AccountRiskStatus>> {
+    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
+    const sessionHeaders: Record<string, string> = {};
+    await setApiKeyToObject(sessionHeaders, 'x-session-id', this.config);
+    const path = `/api/v1/accounts/${encodeURIComponent(params.accountId)}/risk-status`;
+    const request = (): Promise<unknown> =>
+      this.axiosInstance.request({
+        method: 'GET',
+        ...(this.config?.baseOptions ?? {}),
+        ...axiosOptions,
+        // Same URL rule as the generated request function.
+        url:
+          (this.axiosInstance.defaults.baseURL ? '' : (this.config?.basePath ?? BASE_PATH)) + path,
+        headers: {
+          ...sessionHeaders,
+          'X-Finatic-Environment': xFinaticEnvironment,
+          ...(this.config?.baseOptions?.headers ?? {}),
+          ...(axiosOptions.headers ?? {}),
+        },
+      });
+    try {
+      return await this.unwrap<AccountRiskStatus>(request());
+    } catch (error) {
+      const body = axios.isAxiosError(error)
+        ? (error.response?.data as
+            { error?: Record<string, unknown> | null; trace_id?: string } | undefined)
+        : undefined;
+      const failure = body?.error;
+      if (failure && failure['code'] === 'FEATURE_NOT_SUPPORTED') {
+        const details = (failure['details'] ?? {}) as Record<string, unknown>;
+        const text = (value: unknown): string | undefined =>
+          typeof value === 'string' ? value : undefined;
+        throw new FeatureNotSupportedError(text(failure['message']) ?? 'Feature not supported', {
+          feature: text(details['feature']),
+          supportLevel: text(details['support_level']),
+          notes: text(details['notes']),
+          accountId: text(details['account_id']) ?? params.accountId,
+          traceId: body?.trace_id,
+          error: failure,
+        });
+      }
+      throw error;
+    }
   }
 
   getAccountSyncStatus<T = unknown>(
