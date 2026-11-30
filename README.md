@@ -156,13 +156,24 @@ if (
   await finatic.v1.createAccountOrder({
     accountId: 'account-id',
     idempotencyKey: crypto.randomUUID(),
-    body: { order: { assetType: FDXAssetType.EventContract, symbol: 'EVENT-SYMBOL' } },
+    body: {
+      order: {
+        assetType: FDXAssetType.EventContract, // sent as the canonical `event_contract`
+        orderType: 'limit',
+        action: 'buy',
+        positionEffect: 'open', // required: `open` (buy) or `close` (sell)
+        symbol: 'EVENT-SYMBOL',
+        orderQty: 1,
+        price: 0.42,
+      },
+    },
   });
 }
 ```
 
-`EVENT_CONTRACT` is the public asset enum value. Provider-native payload fields such as
-`asset_type: 'event_contract'` pass through unchanged. Unknown public `assetType` values fail
+`EVENT_CONTRACT` is the public asset enum value. Order commands send it as the canonical
+`event_contract`, which is what the order path validates, and reject a missing `positionEffect`
+locally (`EventContractOrderValidationError`). Unknown public `assetType` values fail
 locally instead of being omitted or mapped to equity. Authenticated Event Contract writes and
 public enablement still require provider/account evidence; this SDK release does not claim them.
 
