@@ -8,7 +8,6 @@ import { UserLifecycleApi } from '../openapi/api/user-lifecycle-api';
 import { WebhooksApi } from '../openapi/api/webhooks-api';
 import type { Configuration } from '../openapi/configuration';
 import {
-  FDXAssetType,
   FinaticEnvironment,
   type FDXAccountGrantUpdate,
   type FDXWebhookSubscriptionCreate,
@@ -122,6 +121,78 @@ export type AccountOrderCommandInput = Omit<AccountOrderCommandRequest, 'order'>
 
 /** Canonical write-side asset value for Event Contracts (public read enum: `EVENT_CONTRACT`). */
 export const EVENT_CONTRACT_ORDER_ASSET_TYPE = 'event_contract';
+
+/** Canonical lowercase asset types the order API accepts. This is the wire contract. */
+export const ORDER_ASSET_TYPES = [
+  'equity',
+  'equity_option',
+  'crypto',
+  'future',
+  'future_option',
+  'forex',
+  'bond',
+  'cfd',
+  'event_contract',
+] as const;
+
+export type OrderAssetType = (typeof ORDER_ASSET_TYPES)[number];
+
+/**
+ * Deprecated uppercase public names (`FDXAssetType` values) mapped to the canonical wire values.
+ * `OPTION` maps to `equity_option`. Still accepted on input; never sent on the wire.
+ */
+export const ORDER_ASSET_TYPE_ALIASES: Readonly<Record<string, OrderAssetType>> = {
+  EQUITY: 'equity',
+  OPTION: 'equity_option',
+  CRYPTO: 'crypto',
+  FOREX: 'forex',
+  FUTURE: 'future',
+  FUTURE_OPTION: 'future_option',
+  BOND: 'bond',
+  CFD: 'cfd',
+  EVENT_CONTRACT: 'event_contract',
+};
+
+/** Map an uppercase alias or canonical value to the canonical wire value, or `undefined`. */
+export function toOrderAssetTypeWire(value: unknown): OrderAssetType | undefined {
+  if (typeof value !== 'string') {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  const alias = ORDER_ASSET_TYPE_ALIASES[trimmed.toUpperCase()];
+  if (alias) {
+    return alias;
+  }
+  const lower = trimmed.toLowerCase();
+  return (ORDER_ASSET_TYPES as readonly string[]).includes(lower)
+    ? (lower as OrderAssetType)
+    : undefined;
+}
+
+/**
+ * Validate `assetType` / `asset_type` on an order command and rewrite it to the canonical
+ * lowercase wire value. An absent key passes through; a present but unrecognized value throws.
+ */
+export function normalizeOrderAssetTypeBody<B extends AccountOrderCommandInput>(body: B): B {
+  const order = body.order as Record<string, unknown>;
+  let next: Record<string, unknown> | undefined;
+  for (const key of ['assetType', 'asset_type']) {
+    if (!Object.prototype.hasOwnProperty.call(order, key)) {
+      continue;
+    }
+    const wire = toOrderAssetTypeWire(order[key]);
+    if (wire === undefined) {
+      throw new Error(
+        `Invalid ${key}: ${String(order[key])}. Allowed values: ${ORDER_ASSET_TYPES.join(', ')} ` +
+          `(deprecated uppercase aliases: ${Object.keys(ORDER_ASSET_TYPE_ALIASES).join(', ')})`
+      );
+    }
+    if (wire !== order[key]) {
+      next = { ...(next ?? order), [key]: wire };
+    }
+  }
+  return next ? { ...body, order: next as AccountOrderPayloadInput } : body;
+}
 
 /** Thrown before any request is sent when an Event Contract order lacks lifecycle intent. */
 export class EventContractOrderValidationError extends Error {
@@ -322,21 +393,6 @@ export class V1Wrapper {
       ...resolved,
       axiosOptions: { ...resolved.axiosOptions, params: { pageToken: params.pageToken } },
     };
-  }
-
-  private validateOrderAssetType(body: AccountOrderCommandInput | undefined): void {
-    if (!body || !Object.prototype.hasOwnProperty.call(body.order, 'assetType')) {
-      return;
-    }
-    const value = body.order['assetType'];
-    if (value === EVENT_CONTRACT_ORDER_ASSET_TYPE) {
-      return;
-    }
-    if (typeof value !== 'string' || !Object.values(FDXAssetType).includes(value as FDXAssetType)) {
-      throw new Error(
-        `Invalid assetType: ${String(value)}. Allowed values: ${Object.values(FDXAssetType).join(', ')}`
-      );
-    }
   }
 
   private sessionEnvironment(): FinaticEnvironment {
@@ -780,8 +836,7 @@ export class V1Wrapper {
     if (!params.body) {
       throw new Error('createAccountOrder requires a body');
     }
-    const body = prepareEventContractOrderBody(params.body);
-    this.validateOrderAssetType(body);
+    const body = prepareEventContractOrderBody(normalizeOrderAssetTypeBody(params.body));
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
       this.accountsApi.finaticV1PostAccountsAccountIdOrders(
@@ -803,7 +858,7 @@ export class V1Wrapper {
     if (!params.body) {
       throw new Error('modifyAccountOrder requires a body');
     }
-    this.validateOrderAssetType(params.body);
+    const body = normalizeOrderAssetTypeBody(params.body);
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
       this.accountsApi.finaticV1PatchAccountsAccountIdOrdersOrderId(
@@ -811,7 +866,7 @@ export class V1Wrapper {
           accountId: params.accountId,
           orderId: params.orderId,
           idempotencyKey: params.idempotencyKey,
-          accountOrderCommandRequest: params.body,
+          accountOrderCommandRequest: body,
           xFinaticEnvironment,
         },
         axiosOptions

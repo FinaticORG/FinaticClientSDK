@@ -171,11 +171,18 @@ if (
 }
 ```
 
-`EVENT_CONTRACT` is the public asset enum value. Order commands send it as the canonical
-`event_contract`, which is what the order path validates, and reject a missing `positionEffect`
-locally (`EventContractOrderValidationError`). Unknown public `assetType` values fail
-locally instead of being omitted or mapped to equity. Authenticated Event Contract writes and
-public enablement still require provider/account evidence; this SDK release does not claim them.
+Order asset types: the API's lowercase canonical values are the wire contract (`equity`,
+`equity_option`, `crypto`, `future`, `future_option`, `forex`, `bond`, `cfd`, `event_contract`).
+`assetType` / `asset_type` on `createAccountOrder` and `modifyAccountOrder` accepts either the
+canonical value or the uppercase `FDXAssetType` names (deprecated aliases, e.g. `OPTION` maps to
+`equity_option`), and the SDK always sends the canonical lowercase value. Unknown values fail
+locally instead of being omitted or mapped to equity. Types: `OrderAssetType`,
+`ORDER_ASSET_TYPES`, `ORDER_ASSET_TYPE_ALIASES`.
+
+Event Contract orders (`EVENT_CONTRACT` / `event_contract`) are sent as `event_contract` and
+reject a missing `positionEffect` locally (`EventContractOrderValidationError`). Authenticated
+Event Contract writes and public enablement still require provider/account evidence; this SDK
+release does not claim them.
 
 Call `FinaticConnect.reset()` before `init` when you need a new session boundary.
 
