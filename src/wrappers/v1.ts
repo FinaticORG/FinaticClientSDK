@@ -26,6 +26,7 @@ import type {
 import type { FinaticApiEnvironment, SdkConfig } from '../config';
 import {
   appendAssetTypesToURL,
+  appendCapabilitiesToURL,
   appendBrokerFilterToURL,
   appendKindToURL,
   appendStageToURL,
@@ -164,7 +165,11 @@ export interface PortalUrlParams {
   theme?: string | { preset?: string; custom?: Record<string, unknown> };
   brokers?: string[];
   kind?: 'broker' | 'exchange';
+  /** @deprecated Alias of `asset_classes`. */
   asset_types?: string[];
+  asset_classes?: string[];
+  /** Functional capabilities (e.g. orders, read_only); distinct from asset classes. */
+  capabilities?: string[];
   stage?: ('production' | 'beta' | 'alpha')[];
   email?: string;
   mode?: 'light' | 'dark';
@@ -387,7 +392,8 @@ export class V1Wrapper {
       throw new Error(`Invalid portal URL received from API: ${portalUrl}`);
     }
 
-    const { theme, brokers, kind, asset_types, stage, email, mode } = params || {};
+    const { theme, brokers, kind, asset_types, asset_classes, capabilities, stage, email, mode } =
+      params || {};
     if (theme) {
       portalUrl = appendThemeToURL(portalUrl, theme);
     }
@@ -397,9 +403,11 @@ export class V1Wrapper {
     if (kind) {
       portalUrl = appendKindToURL(portalUrl, kind);
     }
-    if (asset_types && asset_types.length > 0) {
-      portalUrl = appendAssetTypesToURL(portalUrl, asset_types);
-    }
+    portalUrl = appendAssetTypesToURL(portalUrl, [
+      ...(asset_types ?? []),
+      ...(asset_classes ?? []),
+    ]);
+    portalUrl = appendCapabilitiesToURL(portalUrl, capabilities);
     if (stage && stage.length > 0) {
       portalUrl = appendStageToURL(portalUrl, stage);
     }
