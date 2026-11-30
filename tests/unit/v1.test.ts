@@ -2,6 +2,7 @@ import { SessionsApi } from '../../src/openapi/api/sessions-api';
 import { FDXAssetType } from '../../src/openapi/models';
 import {
   EventContractOrderValidationError,
+  normalizeOrderAssetTypeBody,
   FeatureNotSupportedError,
   V1Wrapper,
 } from '../../src/wrappers/v1';
@@ -214,6 +215,63 @@ describe('V1 account-first wrapper', () => {
       })
     ).toThrow(EventContractOrderValidationError);
     expect(axios.request).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['EQUITY', 'equity'],
+    ['OPTION', 'equity_option'],
+    ['CRYPTO', 'crypto'],
+    ['FOREX', 'forex'],
+    ['FUTURE', 'future'],
+    ['FUTURE_OPTION', 'future_option'],
+    ['BOND', 'bond'],
+    ['CFD', 'cfd'],
+    ['EVENT_CONTRACT', 'event_contract'],
+  ])('sends canonical %s as %s on create and modify, accepting both forms', async (alias, wire) => {
+    const axios = createAxiosLikeClient();
+    const wrapper = new V1Wrapper(
+      new Configuration({ basePath: 'https://api.test' }),
+      undefined,
+      axios
+    );
+    const extra = wire === 'event_contract' ? { positionEffect: 'open' } : {};
+    const sent = () => axios.request.mock.calls.map((c: any[]) => JSON.parse(c[0].data));
+
+    await wrapper.createAccountOrder({
+      accountId: 'acct_123',
+      idempotencyKey: 'i1',
+      body: { order: { assetType: alias, symbol: 'X', ...extra } } as any,
+    });
+    await wrapper.createAccountOrder({
+      accountId: 'acct_123',
+      idempotencyKey: 'i2',
+      body: { order: { assetType: wire, symbol: 'X', ...extra } } as any,
+    });
+    await wrapper.modifyAccountOrder({
+      accountId: 'acct_123',
+      orderId: 'ord_1',
+      idempotencyKey: 'i3',
+      body: { order: { assetType: alias, symbol: 'X', ...extra } } as any,
+    });
+    await wrapper.createAccountOrder({
+      accountId: 'acct_123',
+      idempotencyKey: 'i4',
+      body: { order: { asset_type: alias, symbol: 'X', ...extra } } as any,
+    });
+
+    const calls = sent();
+    expect(calls).toHaveLength(4);
+    expect(calls[0].order.assetType).toBe(wire);
+    expect(calls[1].order.assetType).toBe(wire);
+    expect(calls[2].order.assetType).toBe(wire);
+    expect(calls[3].order.asset_type).toBe(wire);
+  });
+
+  it('does not mutate the caller order when normalizing the asset type', () => {
+    const body = { order: { assetType: 'OPTION', symbol: 'X' } } as any;
+    const out = normalizeOrderAssetTypeBody(body);
+    expect(out.order.assetType).toBe('equity_option');
+    expect(body.order.assetType).toBe('OPTION');
   });
 
   it('allows an absent assetType but rejects explicitly malformed public values', async () => {

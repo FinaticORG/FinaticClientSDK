@@ -14,8 +14,13 @@ export { AccountOrderSchemaResponseActionEnum, FDXAssetType } from './openapi/mo
 export {
   EVENT_CONTRACT_ORDER_ASSET_TYPE,
   EventContractOrderValidationError,
+  ORDER_ASSET_TYPES,
+  ORDER_ASSET_TYPE_ALIASES,
+  normalizeOrderAssetTypeBody,
   prepareEventContractOrderBody,
+  toOrderAssetTypeWire,
 } from './wrappers/v1';
+export type { OrderAssetType } from './wrappers/v1';
 export type {
   AccountOrderSchemaResponse,
   EventContractCapabilityResponse,
