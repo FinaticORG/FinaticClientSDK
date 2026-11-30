@@ -75,7 +75,7 @@ export const environmentPresets: Record<
     baseUrl: 'https://api.finatic.dev',
   },
   staging: {
-    baseUrl: 'https://staging-api.finatic.dev',
+    baseUrl: 'https://api-staging.finatic.dev',
   },
   development: {
     baseUrl: 'http://localhost:8000',

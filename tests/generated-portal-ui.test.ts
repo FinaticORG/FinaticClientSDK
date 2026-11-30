@@ -1,4 +1,5 @@
 import { PortalUI } from '../src/portal/PortalUI';
+import { FinaticConnect } from '../src/index';
 
 function createElement(tag: string): any {
   return {
@@ -41,6 +42,56 @@ describe('Generated PortalUI coverage', () => {
     (global as any).document = originalDocument;
   });
 
+  it('uses the API-returned URL for navigation and origin despite conflicting legacy configuration', async () => {
+    const configuredUrl = 'https://legacy-portal.example.test';
+    const returnedUrl = 'https://api-selected-portal.example.test/connect?fixture=synthetic';
+    const finatic = new FinaticConnect({
+      token: 'synthetic-one-time-token',
+      sdkConfig: { environment: 'staging', portalConfig: { baseUrl: configuredUrl } },
+    });
+    const getPortalUrl = jest.spyOn(finatic.v1, 'getPortalUrl').mockResolvedValue(returnedUrl);
+    const getSessionId = jest
+      .spyOn(finatic.v1, 'getSessionId')
+      .mockReturnValue('synthetic-session');
+    const onSuccess = jest.fn();
+    const onEvent = jest.fn();
+
+    try {
+      await finatic.openPortal({ onSuccess, onEvent });
+      const portalUI = (finatic as any).portalUI;
+      expect(portalUI.iframe.src).toBe(returnedUrl);
+      expect(portalUI.portalOrigin).toBe('https://api-selected-portal.example.test');
+      expect(finatic.getConfig().portalConfig.baseUrl).toBe(configuredUrl);
+
+      const data = { type: 'portal-success', userId: 'synthetic-user' };
+      for (const origin of [configuredUrl, 'https://wrong-origin.example.test']) {
+        portalUI.handleMessage({ origin, data });
+        portalUI.handleMessage({
+          origin,
+          data: { type: 'portal-event', eventName: 'partner.custom-event', payload: { value: 1 } },
+        });
+      }
+      expect(onSuccess).not.toHaveBeenCalled();
+      expect(onEvent).not.toHaveBeenCalled();
+      expect(finatic.v1.getUserId()).toBeUndefined();
+
+      portalUI.handleMessage({ origin: new URL(returnedUrl).origin, data });
+      portalUI.handleMessage({
+        origin: new URL(returnedUrl).origin,
+        data: { type: 'portal-event', eventName: 'partner.custom-event', payload: { value: 1 } },
+      });
+      expect(onSuccess).toHaveBeenCalledTimes(1);
+      expect(onSuccess).toHaveBeenCalledWith('synthetic-user');
+      expect(onEvent).toHaveBeenCalledTimes(1);
+      expect(finatic.v1.getUserId()).toBe('synthetic-user');
+      finatic.closePortal();
+    } finally {
+      getPortalUrl.mockRestore();
+      getSessionId.mockRestore();
+      FinaticConnect.reset();
+    }
+  });
+
   it('exercises show/hide and message handling branches', () => {
     const onSuccess = jest.fn();
     const onError = jest.fn();
@@ -63,7 +114,7 @@ describe('Generated PortalUI coverage', () => {
     expect(iframe.style.height).toBe('280px');
     expect(iframe.setAttribute).toHaveBeenCalledWith(
       'sandbox',
-      expect.stringContaining('allow-downloads'),
+      expect.stringContaining('allow-downloads')
     );
 
     (portalUI as any).handleMessage({
