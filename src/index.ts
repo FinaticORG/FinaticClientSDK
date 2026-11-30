@@ -11,6 +11,11 @@ export * from './wrappers';
 export * from './utils';
 export * from './config';
 export { AccountOrderSchemaResponseActionEnum, FDXAssetType } from './openapi/models';
+export {
+  EVENT_CONTRACT_ORDER_ASSET_TYPE,
+  EventContractOrderValidationError,
+  prepareEventContractOrderBody,
+} from './wrappers/v1';
 export type {
   AccountOrderSchemaResponse,
   EventContractCapabilityResponse,

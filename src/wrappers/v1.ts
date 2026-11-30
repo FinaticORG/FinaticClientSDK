@@ -120,6 +120,50 @@ export type AccountOrderCommandInput = Omit<AccountOrderCommandRequest, 'order'>
   order: AccountOrderPayloadInput;
 };
 
+/** Canonical write-side asset value for Event Contracts (public read enum: `EVENT_CONTRACT`). */
+export const EVENT_CONTRACT_ORDER_ASSET_TYPE = 'event_contract';
+
+/** Thrown before any request is sent when an Event Contract order lacks lifecycle intent. */
+export class EventContractOrderValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'EventContractOrderValidationError';
+  }
+}
+
+/**
+ * Serialize Event Contract orders as the order path expects.
+ *
+ * `FDXAssetType.EventContract` (`EVENT_CONTRACT`) is the public read value. The order command
+ * path validates the canonical `event_contract`, so it is sent in that form. A missing or invalid
+ * `positionEffect` fails locally, because it drives the lifecycle mapping and the closing-only
+ * gate. Bodies for other assets are returned unchanged.
+ */
+export function prepareEventContractOrderBody<B extends AccountOrderCommandInput>(body: B): B {
+  const order = body.order as Record<string, unknown>;
+  const assetKey = 'assetType' in order ? 'assetType' : 'asset_type';
+  const asset = order[assetKey];
+  if (typeof asset !== 'string' || asset.trim().toLowerCase() !== EVENT_CONTRACT_ORDER_ASSET_TYPE) {
+    return body;
+  }
+  const effectKey = 'positionEffect' in order ? 'positionEffect' : 'position_effect';
+  const effect = order[effectKey];
+  const normalizedEffect = typeof effect === 'string' ? effect.trim().toLowerCase() : '';
+  if (normalizedEffect !== 'open' && normalizedEffect !== 'close') {
+    throw new EventContractOrderValidationError(
+      'Event Contract orders require positionEffect "open" or "close"; no request was sent.'
+    );
+  }
+  return {
+    ...body,
+    order: {
+      ...order,
+      [assetKey]: EVENT_CONTRACT_ORDER_ASSET_TYPE,
+      [effectKey]: normalizedEffect,
+    },
+  };
+}
+
 export interface CreateAccountOrderCommandParams {
   accountId: string;
   body?: AccountOrderCommandInput;
@@ -285,6 +329,9 @@ export class V1Wrapper {
       return;
     }
     const value = body.order['assetType'];
+    if (value === EVENT_CONTRACT_ORDER_ASSET_TYPE) {
+      return;
+    }
     if (typeof value !== 'string' || !Object.values(FDXAssetType).includes(value as FDXAssetType)) {
       throw new Error(
         `Invalid assetType: ${String(value)}. Allowed values: ${Object.values(FDXAssetType).join(', ')}`
@@ -733,14 +780,15 @@ export class V1Wrapper {
     if (!params.body) {
       throw new Error('createAccountOrder requires a body');
     }
-    this.validateOrderAssetType(params.body);
+    const body = prepareEventContractOrderBody(params.body);
+    this.validateOrderAssetType(body);
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
       this.accountsApi.finaticV1PostAccountsAccountIdOrders(
         {
           accountId: params.accountId,
           idempotencyKey: params.idempotencyKey,
-          accountOrderCommandRequest: params.body,
+          accountOrderCommandRequest: body,
           xFinaticEnvironment,
         },
         axiosOptions

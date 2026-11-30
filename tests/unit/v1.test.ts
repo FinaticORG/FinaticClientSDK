@@ -1,6 +1,10 @@
 import { SessionsApi } from '../../src/openapi/api/sessions-api';
 import { FDXAssetType } from '../../src/openapi/models';
-import { FeatureNotSupportedError, V1Wrapper } from '../../src/wrappers/v1';
+import {
+  EventContractOrderValidationError,
+  FeatureNotSupportedError,
+  V1Wrapper,
+} from '../../src/wrappers/v1';
 import { FeatureNotSupportedError as RootFeatureNotSupportedError } from '../../src';
 import { Configuration } from '../../src/openapi/configuration';
 
@@ -166,10 +170,10 @@ describe('V1 account-first wrapper', () => {
       axios
     );
     const publicBody = {
-      order: { assetType: FDXAssetType.EventContract, symbol: 'EVT-2026' },
+      order: { assetType: FDXAssetType.EventContract, positionEffect: 'open', symbol: 'EVT-2026' },
     };
     const providerBody = {
-      order: { asset_type: 'event_contract', symbol: 'EVT-2026' },
+      order: { asset_type: 'event_contract', position_effect: 'close', symbol: 'EVT-2026' },
     };
 
     await wrapper.createAccountOrder({
@@ -185,7 +189,11 @@ describe('V1 account-first wrapper', () => {
 
     expect(axios.request).toHaveBeenNthCalledWith(
       1,
-      expect.objectContaining({ data: JSON.stringify(publicBody) })
+      expect.objectContaining({
+        data: JSON.stringify({
+          order: { assetType: 'event_contract', positionEffect: 'open', symbol: 'EVT-2026' },
+        }),
+      })
     );
     expect(axios.request).toHaveBeenNthCalledWith(
       2,
@@ -198,6 +206,14 @@ describe('V1 account-first wrapper', () => {
         body: { order: { assetType: 'UNKNOWN_ASSET' } },
       })
     ).toThrow('Invalid assetType');
+    expect(() =>
+      wrapper.createAccountOrder({
+        accountId: 'acct_123',
+        idempotencyKey: 'idem_event_no_intent',
+        body: { order: { assetType: FDXAssetType.EventContract, symbol: 'EVT-2026' } },
+      })
+    ).toThrow(EventContractOrderValidationError);
+    expect(axios.request).toHaveBeenCalledTimes(2);
   });
 
   it('allows an absent assetType but rejects explicitly malformed public values', async () => {
