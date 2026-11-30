@@ -267,6 +267,157 @@ describe('V1 account-first wrapper', () => {
     expect(calls[3].order.asset_type).toBe(wire);
   });
 
+  it('rejects conflicting asset aliases before a create request without intent', () => {
+    const axios = createAxiosLikeClient();
+    const wrapper = new V1Wrapper(
+      new Configuration({ basePath: 'https://api.test' }),
+      undefined,
+      axios
+    );
+    const body = { order: { assetType: 'equity', asset_type: 'EVENT_CONTRACT' } };
+
+    expect(() =>
+      wrapper.createAccountOrder({ accountId: 'acct_123', idempotencyKey: 'i1', body })
+    ).toThrow('Conflicting assetType and asset_type');
+    expect(axios.request).not.toHaveBeenCalled();
+    expect(body).toEqual({ order: { assetType: 'equity', asset_type: 'EVENT_CONTRACT' } });
+  });
+
+  describe.each(['create', 'modify'] as const)('%s asset aliases', (method) => {
+    function setup() {
+      const axios = createAxiosLikeClient();
+      const wrapper = new V1Wrapper(
+        new Configuration({ basePath: 'https://api.test' }),
+        { apiEnvironment: 'sandbox' } as any,
+        axios
+      );
+      const send = (body: any) => {
+        const params = {
+          accountId: 'acct_alias',
+          orderId: 'ord_alias',
+          idempotencyKey: 'idem_alias',
+          body,
+        };
+        return method === 'create'
+          ? wrapper.createAccountOrder(params)
+          : wrapper.modifyAccountOrder(params);
+      };
+      return { axios, send };
+    }
+
+    it.each([
+      ['equity', 'EVENT_CONTRACT'],
+      ['EVENT_CONTRACT', 'equity'],
+      ['EQUITY', 'crypto'],
+      ['crypto', 'EQUITY'],
+    ])(
+      'rejects conflicting %s / %s in either key insertion order with or without intent',
+      (camel, snake) => {
+        const { axios, send } = setup();
+        for (const reverse of [false, true]) {
+          for (const intent of [{}, { positionEffect: 'open' }, { position_effect: 'close' }]) {
+            const aliases = reverse
+              ? { asset_type: snake, assetType: camel }
+              : { assetType: camel, asset_type: snake };
+            const body = Object.freeze({ order: Object.freeze({ ...aliases, ...intent }) });
+            const before = JSON.stringify(body);
+            expect(() => send(body)).toThrow('Conflicting assetType and asset_type');
+            expect(JSON.stringify(body)).toBe(before);
+          }
+        }
+        expect(axios.request).not.toHaveBeenCalled();
+      }
+    );
+
+    it.each(['assetType', 'asset_type'])(
+      'rejects malformed own %s even alongside a valid alias',
+      (key) => {
+        const { axios, send } = setup();
+        for (const value of [undefined, null, 17, '', 'UNKNOWN_ASSET']) {
+          for (const dual of [false, true]) {
+            const aliases = dual ? { assetType: 'OPTION', asset_type: 'equity_option' } : {};
+            const body = Object.freeze({ order: Object.freeze({ ...aliases, [key]: value }) });
+            const before = { ...body.order };
+            expect(() => send(body)).toThrow('Invalid ' + key);
+            expect(body.order).toEqual(before);
+            expect(Object.prototype.hasOwnProperty.call(body.order, key)).toBe(true);
+          }
+        }
+        expect(axios.request).not.toHaveBeenCalled();
+      }
+    );
+
+    it.each([
+      ['OPTION', 'equity_option', 'equity_option'],
+      ['equity_option', 'OPTION', 'equity_option'],
+      ['equity', 'equity', 'equity'],
+      ['EVENT_CONTRACT', 'event_contract', 'event_contract'],
+      ['event_contract', 'EVENT_CONTRACT', 'event_contract'],
+    ])(
+      'sends equivalent %s / %s canonically as %s without mutation',
+      async (camel, snake, wire) => {
+        const { axios, send } = setup();
+        for (const effect of ['open', 'close']) {
+          const body = Object.freeze({
+            order: Object.freeze({ assetType: camel, asset_type: snake, positionEffect: effect }),
+          });
+          await send(body);
+          expect(body.order).toEqual({
+            assetType: camel,
+            asset_type: snake,
+            positionEffect: effect,
+          });
+          expect(axios.request).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+              method: method === 'create' ? 'POST' : 'PATCH',
+              url:
+                'https://api.test/api/v1/accounts/acct_alias/orders' +
+                (method === 'modify' ? '/ord_alias' : ''),
+              headers: expect.objectContaining({
+                'Idempotency-Key': 'idem_alias',
+                'X-Finatic-Environment': 'sandbox',
+              }),
+              data: JSON.stringify({
+                order: { assetType: wire, asset_type: wire, positionEffect: effect },
+              }),
+            })
+          );
+        }
+        expect(axios.request).toHaveBeenCalledTimes(2);
+      }
+    );
+  });
+
+  it.each([
+    { assetType: 'EVENT_CONTRACT', asset_type: 'event_contract' },
+    { asset_type: 'EVENT_CONTRACT', assetType: 'event_contract' },
+    { asset_type: 'EVENT_CONTRACT' },
+  ])('retains create intent protection for Event Contract aliases %j', (order) => {
+    const axios = createAxiosLikeClient();
+    const wrapper = new V1Wrapper(
+      new Configuration({ basePath: 'https://api.test' }),
+      undefined,
+      axios
+    );
+    const body = Object.freeze({ order: Object.freeze(order) });
+    const before = JSON.stringify(body);
+    expect(() =>
+      wrapper.createAccountOrder({ accountId: 'acct_123', idempotencyKey: 'i1', body })
+    ).toThrow(EventContractOrderValidationError);
+    expect(axios.request).not.toHaveBeenCalled();
+    expect(JSON.stringify(body)).toBe(before);
+  });
+
+  it('ignores inherited asset aliases and preserves absent-field identity', () => {
+    const body = { order: { symbol: 'X' } };
+    expect(normalizeOrderAssetTypeBody(body)).toBe(body);
+    const inherited = {
+      order: Object.assign(Object.create({ asset_type: 'UNKNOWN_ASSET' }), { assetType: 'OPTION' }),
+    };
+    expect(normalizeOrderAssetTypeBody(inherited).order).toEqual({ assetType: 'equity_option' });
+    expect(inherited.order.assetType).toBe('OPTION');
+  });
+
   it('does not mutate the caller order when normalizing the asset type', () => {
     const body = { order: { assetType: 'OPTION', symbol: 'X' } } as any;
     const out = normalizeOrderAssetTypeBody(body);

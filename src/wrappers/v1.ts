@@ -171,11 +171,12 @@ export function toOrderAssetTypeWire(value: unknown): OrderAssetType | undefined
 
 /**
  * Validate `assetType` / `asset_type` on an order command and rewrite it to the canonical
- * lowercase wire value. An absent key passes through; a present but unrecognized value throws.
+ * lowercase wire value. Absent keys pass through; malformed or conflicting values throw.
  */
 export function normalizeOrderAssetTypeBody<B extends AccountOrderCommandInput>(body: B): B {
   const order = body.order as Record<string, unknown>;
   let next: Record<string, unknown> | undefined;
+  let canonical: OrderAssetType | undefined;
   for (const key of ['assetType', 'asset_type']) {
     if (!Object.prototype.hasOwnProperty.call(order, key)) {
       continue;
@@ -187,6 +188,12 @@ export function normalizeOrderAssetTypeBody<B extends AccountOrderCommandInput>(
           `(deprecated uppercase aliases: ${Object.keys(ORDER_ASSET_TYPE_ALIASES).join(', ')})`
       );
     }
+    if (canonical !== undefined && canonical !== wire) {
+      throw new Error(
+        'Conflicting assetType and asset_type: both must resolve to the same asset type.'
+      );
+    }
+    canonical = wire;
     if (wire !== order[key]) {
       next = { ...(next ?? order), [key]: wire };
     }
