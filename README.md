@@ -183,9 +183,11 @@ supplied, they must resolve to the same canonical value: equivalent aliases (for
 values fail locally before any request, even with explicit order intent. Caller input is not mutated.
 
 Event Contract orders (`EVENT_CONTRACT` / `event_contract`) are sent as `event_contract` and
-reject a missing `positionEffect` locally (`EventContractOrderValidationError`). Authenticated
-Event Contract writes and public enablement still require provider/account evidence; this SDK
-release does not claim them.
+reject a missing `positionEffect` locally (`EventContractOrderValidationError`). Only own
+`assetType` / `asset_type` and `positionEffect` / `position_effect` fields are considered;
+inherited properties cannot select the asset, supply intent, or shadow an own snake-case field.
+Authenticated Event Contract writes and public enablement still require provider/account
+evidence; this SDK release does not claim them.
 
 Call `FinaticConnect.reset()` before `init` when you need a new session boundary.
 
