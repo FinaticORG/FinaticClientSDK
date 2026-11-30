@@ -171,11 +171,12 @@ export function toOrderAssetTypeWire(value: unknown): OrderAssetType | undefined
 
 /**
  * Validate `assetType` / `asset_type` on an order command and rewrite it to the canonical
- * lowercase wire value. An absent key passes through; a present but unrecognized value throws.
+ * lowercase wire value. Absent keys pass through; malformed or conflicting values throw.
  */
 export function normalizeOrderAssetTypeBody<B extends AccountOrderCommandInput>(body: B): B {
   const order = body.order as Record<string, unknown>;
   let next: Record<string, unknown> | undefined;
+  let canonical: OrderAssetType | undefined;
   for (const key of ['assetType', 'asset_type']) {
     if (!Object.prototype.hasOwnProperty.call(order, key)) {
       continue;
@@ -187,6 +188,12 @@ export function normalizeOrderAssetTypeBody<B extends AccountOrderCommandInput>(
           `(deprecated uppercase aliases: ${Object.keys(ORDER_ASSET_TYPE_ALIASES).join(', ')})`
       );
     }
+    if (canonical !== undefined && canonical !== wire) {
+      throw new Error(
+        'Conflicting assetType and asset_type: both must resolve to the same asset type.'
+      );
+    }
+    canonical = wire;
     if (wire !== order[key]) {
       next = { ...(next ?? order), [key]: wire };
     }
@@ -208,19 +215,31 @@ export class EventContractOrderValidationError extends Error {
  * `FDXAssetType.EventContract` (`EVENT_CONTRACT`) is the public read value. The order command
  * path validates the canonical `event_contract`, so it is sent in that form. A missing or invalid
  * `positionEffect` fails locally, because it drives the lifecycle mapping and the closing-only
- * gate. Bodies for other assets are returned unchanged.
+ * gate. Only own asset and intent fields are considered, matching serialized order data.
+ * Bodies for other assets or without an own asset field are returned unchanged.
  */
 export function prepareEventContractOrderBody<B extends AccountOrderCommandInput>(body: B): B {
   const order = body.order as Record<string, unknown>;
-  const assetKey = 'assetType' in order ? 'assetType' : 'asset_type';
+  const assetKey = Object.prototype.hasOwnProperty.call(order, 'assetType')
+    ? 'assetType'
+    : Object.prototype.hasOwnProperty.call(order, 'asset_type')
+      ? 'asset_type'
+      : undefined;
+  if (assetKey === undefined) {
+    return body;
+  }
   const asset = order[assetKey];
   if (typeof asset !== 'string' || asset.trim().toLowerCase() !== EVENT_CONTRACT_ORDER_ASSET_TYPE) {
     return body;
   }
-  const effectKey = 'positionEffect' in order ? 'positionEffect' : 'position_effect';
-  const effect = order[effectKey];
+  const effectKey = Object.prototype.hasOwnProperty.call(order, 'positionEffect')
+    ? 'positionEffect'
+    : Object.prototype.hasOwnProperty.call(order, 'position_effect')
+      ? 'position_effect'
+      : undefined;
+  const effect = effectKey === undefined ? undefined : order[effectKey];
   const normalizedEffect = typeof effect === 'string' ? effect.trim().toLowerCase() : '';
-  if (normalizedEffect !== 'open' && normalizedEffect !== 'close') {
+  if (effectKey === undefined || (normalizedEffect !== 'open' && normalizedEffect !== 'close')) {
     throw new EventContractOrderValidationError(
       'Event Contract orders require positionEffect "open" or "close"; no request was sent.'
     );

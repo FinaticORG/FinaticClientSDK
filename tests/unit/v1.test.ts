@@ -3,6 +3,7 @@ import { FDXAssetType } from '../../src/openapi/models';
 import {
   EventContractOrderValidationError,
   normalizeOrderAssetTypeBody,
+  prepareEventContractOrderBody,
   FeatureNotSupportedError,
   V1Wrapper,
 } from '../../src/wrappers/v1';
@@ -265,6 +266,320 @@ describe('V1 account-first wrapper', () => {
     expect(calls[1].order.assetType).toBe(wire);
     expect(calls[2].order.assetType).toBe(wire);
     expect(calls[3].order.asset_type).toBe(wire);
+  });
+
+  it('rejects conflicting asset aliases before a create request without intent', () => {
+    const axios = createAxiosLikeClient();
+    const wrapper = new V1Wrapper(
+      new Configuration({ basePath: 'https://api.test' }),
+      undefined,
+      axios
+    );
+    const body = { order: { assetType: 'equity', asset_type: 'EVENT_CONTRACT' } };
+
+    expect(() =>
+      wrapper.createAccountOrder({ accountId: 'acct_123', idempotencyKey: 'i1', body })
+    ).toThrow('Conflicting assetType and asset_type');
+    expect(axios.request).not.toHaveBeenCalled();
+    expect(body).toEqual({ order: { assetType: 'equity', asset_type: 'EVENT_CONTRACT' } });
+  });
+
+  describe.each(['create', 'modify'] as const)('%s asset aliases', (method) => {
+    function setup() {
+      const axios = createAxiosLikeClient();
+      const wrapper = new V1Wrapper(
+        new Configuration({ basePath: 'https://api.test' }),
+        { apiEnvironment: 'sandbox' } as any,
+        axios
+      );
+      const send = (body: any) => {
+        const params = {
+          accountId: 'acct_alias',
+          orderId: 'ord_alias',
+          idempotencyKey: 'idem_alias',
+          body,
+        };
+        return method === 'create'
+          ? wrapper.createAccountOrder(params)
+          : wrapper.modifyAccountOrder(params);
+      };
+      return { axios, send };
+    }
+
+    it.each([
+      ['equity', 'EVENT_CONTRACT'],
+      ['EVENT_CONTRACT', 'equity'],
+      ['EQUITY', 'crypto'],
+      ['crypto', 'EQUITY'],
+    ])(
+      'rejects conflicting %s / %s in either key insertion order with or without intent',
+      (camel, snake) => {
+        const { axios, send } = setup();
+        for (const reverse of [false, true]) {
+          for (const intent of [{}, { positionEffect: 'open' }, { position_effect: 'close' }]) {
+            const aliases = reverse
+              ? { asset_type: snake, assetType: camel }
+              : { assetType: camel, asset_type: snake };
+            const body = Object.freeze({ order: Object.freeze({ ...aliases, ...intent }) });
+            const before = JSON.stringify(body);
+            expect(() => send(body)).toThrow('Conflicting assetType and asset_type');
+            expect(JSON.stringify(body)).toBe(before);
+          }
+        }
+        expect(axios.request).not.toHaveBeenCalled();
+      }
+    );
+
+    it.each(['assetType', 'asset_type'])(
+      'rejects malformed own %s even alongside a valid alias',
+      (key) => {
+        const { axios, send } = setup();
+        for (const value of [undefined, null, 17, '', 'UNKNOWN_ASSET']) {
+          for (const dual of [false, true]) {
+            const aliases = dual ? { assetType: 'OPTION', asset_type: 'equity_option' } : {};
+            const body = Object.freeze({ order: Object.freeze({ ...aliases, [key]: value }) });
+            const before = { ...body.order };
+            expect(() => send(body)).toThrow('Invalid ' + key);
+            expect(body.order).toEqual(before);
+            expect(Object.prototype.hasOwnProperty.call(body.order, key)).toBe(true);
+          }
+        }
+        expect(axios.request).not.toHaveBeenCalled();
+      }
+    );
+
+    it.each([
+      ['OPTION', 'equity_option', 'equity_option'],
+      ['equity_option', 'OPTION', 'equity_option'],
+      ['equity', 'equity', 'equity'],
+      ['EVENT_CONTRACT', 'event_contract', 'event_contract'],
+      ['event_contract', 'EVENT_CONTRACT', 'event_contract'],
+    ])(
+      'sends equivalent %s / %s canonically as %s without mutation',
+      async (camel, snake, wire) => {
+        const { axios, send } = setup();
+        for (const effect of ['open', 'close']) {
+          const body = Object.freeze({
+            order: Object.freeze({ assetType: camel, asset_type: snake, positionEffect: effect }),
+          });
+          await send(body);
+          expect(body.order).toEqual({
+            assetType: camel,
+            asset_type: snake,
+            positionEffect: effect,
+          });
+          expect(axios.request).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+              method: method === 'create' ? 'POST' : 'PATCH',
+              url:
+                'https://api.test/api/v1/accounts/acct_alias/orders' +
+                (method === 'modify' ? '/ord_alias' : ''),
+              headers: expect.objectContaining({
+                'Idempotency-Key': 'idem_alias',
+                'X-Finatic-Environment': 'sandbox',
+              }),
+              data: JSON.stringify({
+                order: { assetType: wire, asset_type: wire, positionEffect: effect },
+              }),
+            })
+          );
+        }
+        expect(axios.request).toHaveBeenCalledTimes(2);
+      }
+    );
+  });
+
+  it.each([
+    { assetType: 'EVENT_CONTRACT', asset_type: 'event_contract' },
+    { asset_type: 'EVENT_CONTRACT', assetType: 'event_contract' },
+    { asset_type: 'EVENT_CONTRACT' },
+  ])('retains create intent protection for Event Contract aliases %j', (order) => {
+    const axios = createAxiosLikeClient();
+    const wrapper = new V1Wrapper(
+      new Configuration({ basePath: 'https://api.test' }),
+      undefined,
+      axios
+    );
+    const body = Object.freeze({ order: Object.freeze(order) });
+    const before = JSON.stringify(body);
+    expect(() =>
+      wrapper.createAccountOrder({ accountId: 'acct_123', idempotencyKey: 'i1', body })
+    ).toThrow(EventContractOrderValidationError);
+    expect(axios.request).not.toHaveBeenCalled();
+    expect(JSON.stringify(body)).toBe(before);
+  });
+
+  describe('Event Contract own-field guard', () => {
+    function setup(order: Record<string, unknown>) {
+      const axios = createAxiosLikeClient();
+      const wrapper = new V1Wrapper(
+        new Configuration({ basePath: 'https://api.test' }),
+        { apiEnvironment: 'sandbox' } as any,
+        axios
+      );
+      const body = Object.freeze({ order });
+      const descriptors = Object.getOwnPropertyDescriptors(order);
+      const prototype = Object.getPrototypeOf(order);
+      const serialized = JSON.stringify(body);
+      return {
+        axios,
+        body,
+        send: () =>
+          wrapper.createAccountOrder({
+            accountId: 'acct_own',
+            idempotencyKey: 'idem_own',
+            body,
+          }),
+        expectUnchanged: () => {
+          expect(Object.getOwnPropertyDescriptors(order)).toEqual(descriptors);
+          expect(Object.getPrototypeOf(order)).toBe(prototype);
+          expect(JSON.stringify(body)).toBe(serialized);
+        },
+      };
+    }
+
+    it.each(['event_contract', 'EVENT_CONTRACT'])(
+      'rejects own snake %s hidden by inherited camel non-event without intent',
+      (asset) => {
+        for (const frozen of [false, true]) {
+          const order = Object.assign(Object.create({ assetType: 'equity' }), {
+            asset_type: asset,
+          });
+          if (frozen) Object.freeze(order);
+          const { axios, send, expectUnchanged } = setup(order);
+          expect(() => send()).toThrow(EventContractOrderValidationError);
+          expect(axios.request).not.toHaveBeenCalled();
+          expectUnchanged();
+        }
+      }
+    );
+
+    it.each(['assetType', 'asset_type'])('rejects inherited-only intent for own %s', (assetKey) => {
+      for (const asset of ['event_contract', 'EVENT_CONTRACT']) {
+        for (const intentKey of ['positionEffect', 'position_effect']) {
+          const order = Object.assign(Object.create({ [intentKey]: 'open' }), {
+            [assetKey]: asset,
+          });
+          const { axios, send, expectUnchanged } = setup(order);
+          expect(() => send()).toThrow(EventContractOrderValidationError);
+          expect(axios.request).not.toHaveBeenCalled();
+          expectUnchanged();
+        }
+      }
+    });
+
+    it.each(['event_contract', 'EVENT_CONTRACT'])(
+      'keeps own snake intent for %s despite inherited camel noise',
+      async (asset) => {
+        for (const effect of ['open', 'close']) {
+          for (const inheritedEffect of ['invalid', effect === 'open' ? 'close' : 'open']) {
+            const order = Object.assign(
+              Object.create({ assetType: 'equity', positionEffect: inheritedEffect }),
+              { asset_type: asset, position_effect: ' ' + effect.toUpperCase() + ' ' }
+            );
+            const { axios, send, expectUnchanged } = setup(order);
+            await send();
+            expect(axios.request).toHaveBeenCalledTimes(1);
+            expect(axios.request).toHaveBeenCalledWith(
+              expect.objectContaining({
+                method: 'POST',
+                url: 'https://api.test/api/v1/accounts/acct_own/orders',
+                headers: expect.objectContaining({
+                  'Idempotency-Key': 'idem_own',
+                  'X-Finatic-Environment': 'sandbox',
+                }),
+                data: JSON.stringify({
+                  order: { asset_type: 'event_contract', position_effect: effect },
+                }),
+              })
+            );
+            expectUnchanged();
+          }
+        }
+      }
+    );
+
+    it.each(['equity', 'EQUITY'])(
+      'ignores inherited event and intent for own non-event %s',
+      async (asset) => {
+        const order = Object.assign(
+          Object.create({ assetType: 'event_contract', positionEffect: 'invalid' }),
+          { asset_type: asset }
+        );
+        const { axios, send, expectUnchanged } = setup(order);
+        await send();
+        expect(axios.request).toHaveBeenCalledTimes(1);
+        expect(JSON.parse(axios.request.mock.calls[0][0].data)).toEqual({
+          order: { asset_type: 'equity' },
+        });
+        expectUnchanged();
+      }
+    );
+
+    it.each(['plain', 'frozen', 'null-prototype'])(
+      'preserves valid and missing-intent behavior for %s controls',
+      async (shape) => {
+        for (const asset of ['event_contract', 'EVENT_CONTRACT']) {
+          const makeOrder = (fields: Record<string, unknown>) => {
+            const order = Object.assign(
+              shape === 'null-prototype' ? Object.create(null) : {},
+              fields
+            );
+            return shape === 'frozen' ? Object.freeze(order) : order;
+          };
+          const missing = setup(makeOrder({ asset_type: asset }));
+          expect(() => missing.send()).toThrow(EventContractOrderValidationError);
+          expect(missing.axios.request).not.toHaveBeenCalled();
+          missing.expectUnchanged();
+          for (const effect of ['open', 'close']) {
+            const valid = setup(makeOrder({ asset_type: asset, position_effect: effect }));
+            await valid.send();
+            expect(valid.axios.request).toHaveBeenCalledTimes(1);
+            expect(JSON.parse(valid.axios.request.mock.calls[0][0].data)).toEqual({
+              order: { asset_type: 'event_contract', position_effect: effect },
+            });
+            valid.expectUnchanged();
+          }
+        }
+      }
+    );
+
+    it('ignores inherited snake asset and intent when no own asset exists', async () => {
+      const order = Object.assign(
+        Object.create({ asset_type: 'event_contract', position_effect: 'invalid' }),
+        { symbol: 'X' }
+      );
+      const { axios, body, send, expectUnchanged } = setup(order);
+      expect(prepareEventContractOrderBody(body)).toBe(body);
+      await send();
+      expect(axios.request).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(axios.request.mock.calls[0][0].data)).toEqual({ order: { symbol: 'X' } });
+      expectUnchanged();
+    });
+
+    it('ignores inherited snake intent when own camel intent exists', async () => {
+      const order = Object.assign(Object.create({ position_effect: 'invalid' }), {
+        assetType: 'event_contract',
+        positionEffect: ' CLOSE ',
+      });
+      const { axios, send, expectUnchanged } = setup(order);
+      await send();
+      expect(axios.request).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(axios.request.mock.calls[0][0].data)).toEqual({
+        order: { assetType: 'event_contract', positionEffect: 'close' },
+      });
+      expectUnchanged();
+    });
+  });
+
+  it('ignores inherited asset aliases and preserves absent-field identity', () => {
+    const body = { order: { symbol: 'X' } };
+    expect(normalizeOrderAssetTypeBody(body)).toBe(body);
+    const inherited = {
+      order: Object.assign(Object.create({ asset_type: 'UNKNOWN_ASSET' }), { assetType: 'OPTION' }),
+    };
+    expect(normalizeOrderAssetTypeBody(inherited).order).toEqual({ assetType: 'equity_option' });
+    expect(inherited.order.assetType).toBe('OPTION');
   });
 
   it('does not mutate the caller order when normalizing the asset type', () => {
