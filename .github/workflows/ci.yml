@@ -3,11 +3,20 @@ name: CI
 on:
   pull_request:
     branches: [main, develop, staging, fdx-account-consent-v1]
-
+  # Combined lane heads (merge commits) need CI on their exact SHA so the
+  # release CI checkpoint can promote develop -> staging. The Dependabot and
+  # chore(release): skips below apply to pull_request events only; pushes
+  # always run the full quality-and-tests job. CI only: publish.yml is unchanged
+  # and SDK publishing stays manual.
+  push:
+    branches: [develop, staging]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Superseded PR runs are cancelled; push runs are not, so every lane head SHA
+  # keeps a completed CI result.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   quality-and-tests:
@@ -16,37 +25,37 @@ jobs:
 
     steps:
       - name: Skip heavy CI for Dependabot / release PRs
-        if: github.actor == 'dependabot[bot]' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.event.pull_request.title, 'chore(release):'))
+        if: github.event_name == 'pull_request' && (github.actor == 'dependabot[bot]' || (github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.event.pull_request.title, 'chore(release):')))
         run: echo "Skipping heavy product CI for Dependabot or chore(release) PRs (Actions cost control)."
       - uses: actions/checkout@v7
-        if: github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.event.pull_request.title, 'chore(release):') == false)
+        if: github.event_name != 'pull_request' || (github.actor != 'dependabot[bot]' && (github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.event.pull_request.title, 'chore(release):') == false))
 
       - uses: actions/setup-node@v7
-        if: github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.event.pull_request.title, 'chore(release):') == false)
+        if: github.event_name != 'pull_request' || (github.actor != 'dependabot[bot]' && (github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.event.pull_request.title, 'chore(release):') == false))
         with:
           node-version: '20'
           cache: 'npm'
 
       - name: Install dependencies
-        if: github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.event.pull_request.title, 'chore(release):') == false)
+        if: github.event_name != 'pull_request' || (github.actor != 'dependabot[bot]' && (github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.event.pull_request.title, 'chore(release):') == false))
         run: npm install
 
       - name: Lint
-        if: github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.event.pull_request.title, 'chore(release):') == false)
+        if: github.event_name != 'pull_request' || (github.actor != 'dependabot[bot]' && (github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.event.pull_request.title, 'chore(release):') == false))
         run: npm run lint
 
       - name: Format check
-        if: github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.event.pull_request.title, 'chore(release):') == false)
+        if: github.event_name != 'pull_request' || (github.actor != 'dependabot[bot]' && (github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.event.pull_request.title, 'chore(release):') == false))
         run: npm run format:check
 
       - name: Build
-        if: github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.event.pull_request.title, 'chore(release):') == false)
+        if: github.event_name != 'pull_request' || (github.actor != 'dependabot[bot]' && (github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.event.pull_request.title, 'chore(release):') == false))
         run: npm run build
 
       - name: Type contract tests
-        if: github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.event.pull_request.title, 'chore(release):') == false)
+        if: github.event_name != 'pull_request' || (github.actor != 'dependabot[bot]' && (github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.event.pull_request.title, 'chore(release):') == false))
         run: npm run test:types
 
       - name: Unit tests with coverage gate
-        if: github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.event.pull_request.title, 'chore(release):') == false)
+        if: github.event_name != 'pull_request' || (github.actor != 'dependabot[bot]' && (github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.event.pull_request.title, 'chore(release):') == false))
         run: npm run test:coverage -- --runInBand
