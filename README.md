@@ -156,15 +156,38 @@ if (
   await finatic.v1.createAccountOrder({
     accountId: 'account-id',
     idempotencyKey: crypto.randomUUID(),
-    body: { order: { assetType: FDXAssetType.EventContract, symbol: 'EVENT-SYMBOL' } },
+    body: {
+      order: {
+        assetType: FDXAssetType.EventContract, // sent as the canonical `event_contract`
+        orderType: 'limit',
+        action: 'buy',
+        positionEffect: 'open', // required: `open` (buy) or `close` (sell)
+        symbol: 'EVENT-SYMBOL',
+        orderQty: 1,
+        price: 0.42,
+      },
+    },
   });
 }
 ```
 
-`EVENT_CONTRACT` is the public asset enum value. Provider-native payload fields such as
-`asset_type: 'event_contract'` pass through unchanged. Unknown public `assetType` values fail
-locally instead of being omitted or mapped to equity. Authenticated Event Contract writes and
-public enablement still require provider/account evidence; this SDK release does not claim them.
+Order asset types: the API's lowercase canonical values are the wire contract (`equity`,
+`equity_option`, `crypto`, `future`, `future_option`, `forex`, `bond`, `cfd`, `event_contract`).
+`assetType` / `asset_type` on `createAccountOrder` and `modifyAccountOrder` accepts either the
+canonical value or the uppercase `FDXAssetType` names (deprecated aliases, e.g. `OPTION` maps to
+`equity_option`), and the SDK always sends the canonical lowercase value. Unknown values fail
+locally instead of being omitted or mapped to equity. Types: `OrderAssetType`,
+`ORDER_ASSET_TYPES`, `ORDER_ASSET_TYPE_ALIASES`. When both `assetType` and `asset_type` are
+supplied, they must resolve to the same canonical value: equivalent aliases (for example,
+`OPTION` and `equity_option`) are accepted and both fields are sent canonically. Conflicting
+values fail locally before any request, even with explicit order intent. Caller input is not mutated.
+
+Event Contract orders (`EVENT_CONTRACT` / `event_contract`) are sent as `event_contract` and
+reject a missing `positionEffect` locally (`EventContractOrderValidationError`). Only own
+`assetType` / `asset_type` and `positionEffect` / `position_effect` fields are considered;
+inherited properties cannot select the asset, supply intent, or shadow an own snake-case field.
+Authenticated Event Contract writes and public enablement still require provider/account
+evidence; this SDK release does not claim them.
 
 Call `FinaticConnect.reset()` before `init` when you need a new session boundary.
 

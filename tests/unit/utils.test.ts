@@ -2,6 +2,7 @@ import { coerceEnumValue } from '../../src/utils/enum-coercion';
 import { convertToPlainObject } from '../../src/utils/plain-object';
 import {
   appendAssetTypesToURL,
+  appendCapabilitiesToURL,
   appendBrokerFilterToURL,
   appendKindToURL,
   appendStageToURL,
@@ -27,8 +28,18 @@ describe('SDK utility branches', () => {
     expect(appendKindToURL('not a url', 'exchange')).toBe('not a url');
 
     expect(appendAssetTypesToURL(base, ['equity', 'options'])).toContain(
-      'capabilities=equity%2Coptions',
+      'asset_classes=equity%2Coptions'
     );
+    expect(appendAssetTypesToURL(base, ['equity'])).not.toContain('capabilities');
+    expect(appendAssetTypesToURL(base, ['Equity', 'equity', ' crypto '])).toBe(
+      base + '&asset_classes=equity%2Ccrypto'
+    );
+    const both = appendCapabilitiesToURL(appendAssetTypesToURL(base, ['equity']), ['orders']);
+    expect(new URL(both).searchParams.get('asset_classes')).toBe('equity');
+    expect(new URL(both).searchParams.get('functional_capabilities')).toBe('orders');
+    expect(new URL(both).searchParams.has('capabilities')).toBe(false);
+    expect(appendCapabilitiesToURL(base, [])).toBe(base);
+    expect(appendCapabilitiesToURL('not a url', ['orders'])).toBe('not a url');
     expect(appendAssetTypesToURL(base, [])).toBe(base);
     expect(appendAssetTypesToURL('not a url', ['equity'])).toBe('not a url');
 
