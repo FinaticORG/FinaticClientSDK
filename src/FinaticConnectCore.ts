@@ -206,7 +206,11 @@ export class FinaticConnect extends EventEmitter {
     theme?: string | { preset?: string; custom?: Record<string, unknown> };
     brokers?: string[];
     kind?: 'broker' | 'exchange';
+    /** @deprecated Alias of `asset_classes`. */
     asset_types?: string[];
+    asset_classes?: string[];
+    /** Functional capabilities (e.g. orders, read_only); distinct from asset classes. */
+    capabilities?: string[];
     stage?: ('production' | 'beta' | 'alpha')[];
     email?: string;
     mode?: 'light' | 'dark';
@@ -220,7 +224,11 @@ export class FinaticConnect extends EventEmitter {
       theme?: string | { preset?: string; custom?: Record<string, unknown> };
       brokers?: string[];
       kind?: 'broker' | 'exchange';
+      /** @deprecated Alias of `asset_classes`. */
       asset_types?: string[];
+      asset_classes?: string[];
+      /** Functional capabilities (e.g. orders, read_only); distinct from asset classes. */
+      capabilities?: string[];
       stage?: ('production' | 'beta' | 'alpha')[];
       email?: string;
       mode?: 'light' | 'dark';
@@ -235,7 +243,11 @@ export class FinaticConnect extends EventEmitter {
           theme?: string | { preset?: string; custom?: Record<string, unknown> };
           brokers?: string[];
           kind?: 'broker' | 'exchange';
+          /** @deprecated Alias of `asset_classes`. */
           asset_types?: string[];
+          asset_classes?: string[];
+          /** Functional capabilities (e.g. orders, read_only); distinct from asset classes. */
+          capabilities?: string[];
           stage?: ('production' | 'beta' | 'alpha')[];
           email?: string;
           mode?: 'light' | 'dark';
@@ -248,7 +260,11 @@ export class FinaticConnect extends EventEmitter {
           theme?: string | { preset?: string; custom?: Record<string, unknown> };
           brokers?: string[];
           kind?: 'broker' | 'exchange';
+          /** @deprecated Alias of `asset_classes`. */
           asset_types?: string[];
+          asset_classes?: string[];
+          /** Functional capabilities (e.g. orders, read_only); distinct from asset classes. */
+          capabilities?: string[];
           stage?: ('production' | 'beta' | 'alpha')[];
           email?: string;
           mode?: 'light' | 'dark';
@@ -268,7 +284,11 @@ export class FinaticConnect extends EventEmitter {
           theme?: string | { preset?: string; custom?: Record<string, unknown> };
           brokers?: string[];
           kind?: 'broker' | 'exchange';
+          /** @deprecated Alias of `asset_classes`. */
           asset_types?: string[];
+          asset_classes?: string[];
+          /** Functional capabilities (e.g. orders, read_only); distinct from asset classes. */
+          capabilities?: string[];
           stage?: ('production' | 'beta' | 'alpha')[];
           email?: string;
           mode?: 'light' | 'dark';
@@ -284,7 +304,11 @@ export class FinaticConnect extends EventEmitter {
         theme?: string | { preset?: string; custom?: Record<string, unknown> };
         brokers?: string[];
         kind?: 'broker' | 'exchange';
+        /** @deprecated Alias of `asset_classes`. */
         asset_types?: string[];
+        asset_classes?: string[];
+        /** Functional capabilities (e.g. orders, read_only); distinct from asset classes. */
+        capabilities?: string[];
         stage?: ('production' | 'beta' | 'alpha')[];
         email?: string;
         mode?: 'light' | 'dark';
@@ -311,7 +335,11 @@ export class FinaticConnect extends EventEmitter {
             theme?: string | { preset?: string; custom?: Record<string, unknown> };
             brokers?: string[];
             kind?: 'broker' | 'exchange';
+            /** @deprecated Alias of `asset_classes`. */
             asset_types?: string[];
+            asset_classes?: string[];
+            /** Functional capabilities (e.g. orders, read_only); distinct from asset classes. */
+            capabilities?: string[];
             stage?: ('production' | 'beta' | 'alpha')[];
             email?: string;
             mode?: 'light' | 'dark';
