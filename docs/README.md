@@ -16,7 +16,7 @@ Codebase-specific deep dives for browser SDK behavior.
 ## Related platform docs
 
 - API docs: `/workspaces/Finatic/codebases/Backend/finaticAPI/docs/README.md`
-- Connect docs: `/workspaces/Finatic/codebases/Frontend/FinaticConnect/docs/README.md`
+- Connect docs: https://finatic.dev/docs/quick-start/portal-configuration
 - SDK API inventory: `/workspaces/Finatic/docs/sdk-public-api-inventory.md`
 
 ## Deep Dive
