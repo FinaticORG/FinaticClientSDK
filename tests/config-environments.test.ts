@@ -10,7 +10,7 @@ describe("SDK environment configuration", () => {
 
     expect(config.environment).toBe("staging");
     expect(config.baseUrl).toBe("https://staging-api.finatic.dev");
-    expect(config.portalConfig.baseUrl).toBe("https://staging-portal.finatic.dev");
+    expect(config.portalConfig.baseUrl).toBeUndefined();
   });
 
   it("keeps explicit custom URLs when environment is custom", () => {
@@ -40,7 +40,7 @@ describe("SDK environment configuration", () => {
 
     expect(updated.environment).toBe("sandbox");
     expect(updated.baseUrl).toBe("https://sandbox-api.finatic.dev");
-    expect(updated.portalConfig.baseUrl).toBe("https://sandbox-portal.finatic.dev");
+    expect(updated.portalConfig.baseUrl).toBeUndefined();
     expect(updated.headers["x-test"]).toBe("true");
     expect((finatic as any).config.basePath).toBe("https://sandbox-api.finatic.dev");
   });
