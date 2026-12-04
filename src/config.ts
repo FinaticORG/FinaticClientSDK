@@ -44,7 +44,11 @@ export interface SdkConfig {
 
   /** Portal iframe configuration */
   portalConfig: {
-    baseUrl: string;
+    /**
+     * @deprecated Ignored. The portal URL is returned by the Finatic API
+     * (`portal_url`), so there is nothing to configure here.
+     */
+    baseUrl?: string;
     autoOpenOnError: boolean;
     iframeStyle: Record<string, string>;
   };
@@ -61,7 +65,6 @@ export type SdkConfigOverrides = Partial<Omit<SdkConfig, 'portalConfig'>> & {
 
 export interface FinaticEnvironmentPreset {
   baseUrl: string;
-  portalBaseUrl: string;
 }
 
 export const environmentPresets: Record<
@@ -70,19 +73,15 @@ export const environmentPresets: Record<
 > = {
   production: {
     baseUrl: 'https://api.finatic.dev',
-    portalBaseUrl: 'https://portal.finatic.dev',
   },
   staging: {
-    baseUrl: 'https://staging-api.finatic.dev',
-    portalBaseUrl: 'https://staging-portal.finatic.dev',
+    baseUrl: 'https://api-staging.finatic.dev',
   },
   development: {
     baseUrl: 'http://localhost:8000',
-    portalBaseUrl: 'http://localhost:3000',
   },
   sandbox: {
     baseUrl: 'https://sandbox-api.finatic.dev',
-    portalBaseUrl: 'https://sandbox-portal.finatic.dev',
   },
 };
 
@@ -102,7 +101,6 @@ export const defaultConfig: SdkConfig = {
   validationStrict: process.env['FINATIC_VALIDATION_STRICT'] === 'true',
   sessionStorageKey: 'finatic_session',
   portalConfig: {
-    baseUrl: process.env['FINATIC_PORTAL_URL'] || 'https://portal.finatic.dev',
     autoOpenOnError: process.env['FINATIC_PORTAL_AUTO_OPEN'] !== 'false',
     iframeStyle: {
       border: 'none',
@@ -128,10 +126,6 @@ function applyEnvironmentPreset(config: SdkConfig, overrides?: SdkConfigOverride
     ...config,
     environment,
     baseUrl: overrides?.baseUrl ?? preset.baseUrl,
-    portalConfig: {
-      ...config.portalConfig,
-      baseUrl: overrides?.portalConfig?.baseUrl ?? preset.portalBaseUrl,
-    },
   };
 }
 
