@@ -42,6 +42,9 @@
 
 ## Unreleased
 
+- Corrected the staging API preset to `https://api-staging.finatic.dev` for new and reconfigured clients; explicit API URL overrides and the independent `live`/`sandbox` data mode remain unchanged.
+- Removed the unused portal URL from environment presets and the `FINATIC_PORTAL_URL` default; `portalConfig.baseUrl` is now optional and deprecated. Portal navigation and the trusted message origin always come from the API-returned portal URL. Code that read `environmentPresets.*.portalBaseUrl` must stop doing so.
+
 - Regenerated the browser Client SDK from the immutable Finatic production contract at `main@9ebd10b3193fe4227110cec87ff96324332d3694`, sourced from FinaticAPI PR #870 at `b55f9b1dcddd51a0401a4eb969bf99530c4205f3`, and OpenAPI artifact SHA-256 `c788d74954e3914f5ba228a3e1bea439a9020bc7cff1a8be0b5eaee479833021`; exported the complete public asset enum and Event Contract capability, account-order schema, result, and public error types, preserved provider-native `event_contract` payloads, and added fail-closed public asset validation.
 - Added API-generated exact instrument descriptors and concrete order, fill, event, position, lot, and lot-fill types at the package root; typed account order placement now supports canonical `finaticInstrumentId` alongside provider-native `instrumentId`. Generated from FinaticAPI PR #748 head `82fba8df3ee811771bca705542ef6e0ce92850ad` with OpenAPI Generator 7.22.0 (artifact SHA-256 `5c450a4e43aaad1e0f30d0bf0705183b0b882c86308ff78d9ff05cf2bde8054f`).
 - Published the CommonJS runtime bundle as `.cjs` and added packed-package ESM/CommonJS runtime smoke tests for the public enum and `FinaticConnect` exports.

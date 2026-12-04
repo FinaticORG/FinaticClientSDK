@@ -3,6 +3,11 @@ import {
   FDXOrderSide,
   type EventContractCapabilityResponse,
   type FDXOrderLeg,
+  type SdkConfig,
+  type SdkConfigOverrides,
+  type FinaticEnvironmentPreset,
+  environmentPresets,
+  getConfig,
 } from '@finatic/client';
 
 const esmOrderLeg: FDXOrderLeg = {
@@ -26,3 +31,15 @@ const eventContractCapability: EventContractCapabilityResponse = {
 };
 void eventContractCapability;
 void FDXAssetType.EventContract;
+
+// Config types stay importable; the deprecated optional portal URL is still accepted and writable.
+const stagingPreset: FinaticEnvironmentPreset = { baseUrl: environmentPresets.staging.baseUrl };
+const legacyOverrides: SdkConfigOverrides = {
+  environment: 'staging',
+  baseUrl: stagingPreset.baseUrl,
+  portalConfig: { baseUrl: 'https://legacy-portal.example.test' },
+};
+const legacyConfig: SdkConfig = getConfig(legacyOverrides);
+const legacyPortalUrl: string | undefined = legacyConfig.portalConfig.baseUrl;
+legacyConfig.portalConfig.baseUrl = legacyPortalUrl;
+void legacyConfig;

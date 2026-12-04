@@ -148,10 +148,6 @@ export class FinaticConnect extends EventEmitter {
       if (!Object.prototype.hasOwnProperty.call(sdkConfig, 'baseUrl')) {
         delete presetOverrides.baseUrl;
       }
-      if (!sdkConfig.portalConfig?.baseUrl) {
-        presetOverrides.portalConfig = { ...mergedConfig.portalConfig };
-        delete presetOverrides.portalConfig.baseUrl;
-      }
       this.sdkConfig = getConfig(presetOverrides);
     } else {
       this.sdkConfig = mergedConfig;

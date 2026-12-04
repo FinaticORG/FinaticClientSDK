@@ -220,7 +220,9 @@ Connect owns portal institution/auth/consent UX. Those flows are not published m
 
 ## Environments
 
-`apiEnvironment` is `live` | `sandbox` (`X-Finatic-Environment`). URL presets (`environment: 'staging' | 'production' | ...`) are separate from sandbox vs live data.
+`apiEnvironment` is `live` | `sandbox` (`X-Finatic-Environment`) and selects the API data mode, not the API host. URL presets (`environment: 'staging' | 'production' | ...`) select the API host separately. The staging API preset is `https://api-staging.finatic.dev`. An explicit `baseUrl` overrides the preset, including when passed with `environment: 'staging'` to construction or `configure`.
+
+`openPortal()` always navigates to the URL returned by the API; that URL also determines the trusted portal message origin. Environment presets no longer carry a portal URL, and `FINATIC_PORTAL_URL` is no longer read. `portalConfig.baseUrl` remains an optional, deprecated field so existing callers still compile, but it is ignored for portal navigation and message origin. Other portal configuration members are unchanged.
 
 ## Common commands
 
