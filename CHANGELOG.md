@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.7
+
+- Release from f3fe3312ef9866c6a6c21ea613826a0d4873b798.
+
+
 ## 1.1.6
 
 - Release from 86bb07346100edc83c96ddcc699c22768fdd2a1c.
