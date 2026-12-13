@@ -218,6 +218,42 @@ Never set an API key in Vite/`NEXT_PUBLIC_` env vars for production.
 
 Connect owns portal institution/auth/consent UX. Those flows are not published methods on `finatic.v1`. Position lots are not on the v1 façade — use `listPositions`. Do not pass beta `connectionId` as `{accountId}`.
 
+## Pagination
+
+Account lists (`listBalances`, `listPositions`, `listTransactions`, `listOrders`)
+are keyset-paged: pass the previous response's `success.meta.next_page_token` as
+`pageToken`, or let the iterator walk every page. Order fills are offset-paged.
+
+```ts
+for await (const order of finatic.v1.iterateAccountResource('orders', { accountId })) {
+  console.log(order);
+}
+for await (const fill of finatic.v1.iterateAccountOrderFills({ accountId, orderId })) {
+  console.log(fill);
+}
+```
+
+Iterators throw if a page returns an API error and stop when `has_more` is false.
+
+## Retries
+
+Idempotent requests are retried on HTTP 429, 502, 503, 504 and network errors:
+GET/HEAD/OPTIONS always, and POST/PUT/PATCH/DELETE only when they carry an
+`Idempotency-Key` (order commands require one). Writes without a key are never
+retried. Backoff is exponential with full jitter (500 ms base, 8 s cap) and a
+`Retry-After` header is honored up to 60 s; a longer wait returns the response
+instead. Requests cancelled through an `AbortSignal` are not retried.
+
+```ts
+await FinaticConnect.init(token, undefined, { maxRetries: 5 }); // 0 disables retries
+```
+
+## SDK identification
+
+Every request sends `X-Finatic-SDK: @finatic/client/<version>` alongside the
+existing headers, so Finatic can see which SDK versions are in use. It carries
+no user data. The SDK wraps the axios instance it uses and never mutates yours.
+
 ## Environments
 
 `apiEnvironment` is `live` | `sandbox` (`X-Finatic-Environment`) and selects the API data mode, not the API host. URL presets (`environment: 'staging' | 'production' | ...`) select the API host separately. The staging API preset is `https://api-staging.finatic.dev`. An explicit `baseUrl` overrides the preset, including when passed with `environment: 'staging'` to construction or `configure`.

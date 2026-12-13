@@ -11,3 +11,4 @@ export * from './enum-coercion';
 export * from './plain-object';
 export * from './response-utils';
 export * from './events';
+export * from './transport';

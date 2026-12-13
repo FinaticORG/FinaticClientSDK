@@ -1,5 +1,39 @@
 # Changelog
 
+## Unreleased
+
+- Every request now sends `X-Finatic-SDK: @finatic/client/<version>` so Finatic
+  can see which SDK versions are in use. The header is added by a wrapped axios
+  instance; the caller's axios instance is never mutated.
+- Idempotent requests (GET/HEAD/OPTIONS, and POST/PUT/PATCH/DELETE carrying an
+  `Idempotency-Key`) are retried on 429/502/503/504 and network errors with
+  full-jitter exponential backoff (500 ms base, 8 s cap), honoring
+  `Retry-After` up to 60 s. Configure with `sdkConfig.maxRetries` (default 3,
+  `0` disables). Writes without an idempotency key are never retried.
+- `getAccountOrderFills` accepts `limit`/`offset`, and the new
+  `iterateAccountOrderFills` async iterator walks every page.
+- The release workflow now writes changelog entries grouped from
+  conventional commits (`scripts/release-changelog.cjs`) instead of
+  "Release from <sha>".
+
+## 1.1.7 (2026-11-28)
+
+### Features
+
+- **v1:** `getAccountRiskStatus` with a typed `FeatureNotSupportedError` (#168, #170)
+- **v1:** `pageToken` support and `iterateAccountResource` for account lists (#170)
+
+### Fixes
+
+- **v1:** expose the wire `trace_id` instead of `_id` on `FinaticV1Response` (#170)
+- **v1:** stop iterating when the next page token repeats (#170)
+
+### Other changes
+
+- **security:** enforce the patched axios floor for consumers (#154)
+- **security:** raise the patched zod floor (#160)
+- **deps:** bump follow-redirects to 1.16.2 (#159, #165)
+
 ## 1.1.6
 
 - Release from 86bb07346100edc83c96ddcc699c22768fdd2a1c.

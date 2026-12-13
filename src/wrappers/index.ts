@@ -8,6 +8,7 @@ export type {
   AccountOrderCommandParams,
   AccountOrderCommandInput,
   AccountOrderPayloadInput,
+  AccountOrderFillsParams,
   AccountOrderParams,
   AccountOrderSchemaParams,
   AccountScopedParams,
