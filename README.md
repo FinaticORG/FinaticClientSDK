@@ -462,3 +462,9 @@ This README is the Client SDK contract. Fetch the rest before writing a full int
 - OpenAPI: [https://finatic.dev/openapi.json](https://finatic.dev/openapi.json)
 - Agent index: [https://finatic.dev/llms.txt](https://finatic.dev/llms.txt)
 - Agent notes: [https://finatic.dev/AGENTS.md](https://finatic.dev/AGENTS.md)
+
+## License
+
+Licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE).
+The license covers this SDK only; use of the Finatic API and service is subject
+to Finatic's terms of service.
