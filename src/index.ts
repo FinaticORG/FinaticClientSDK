@@ -10,6 +10,7 @@
 export * from './wrappers';
 export * from './utils';
 export * from './config';
+export { SDK_HEADER_NAME, SDK_HEADER_VALUE, SDK_PACKAGE_NAME, SDK_VERSION } from './version';
 export { AccountOrderSchemaResponseActionEnum, FDXAssetType } from './openapi/models';
 export {
   EVENT_CONTRACT_ORDER_ASSET_TYPE,

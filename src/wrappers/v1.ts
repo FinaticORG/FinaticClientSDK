@@ -32,6 +32,7 @@ import {
   appendThemeToURL,
 } from '../utils/url-utils';
 import { generateRequestId } from '../utils/request-id';
+import { createFinaticTransport, DEFAULT_MAX_RETRIES } from '../utils/transport';
 import { unwrapAxiosResponse } from '../utils/response-utils';
 
 export interface FinaticV1Response<T = unknown> {
@@ -99,6 +100,13 @@ export interface AccountScopedParams {
 export interface AccountOrderParams {
   accountId: string;
   orderId: string;
+}
+
+/** Order fills are offset-paged: `success.meta.has_more` + `success.meta.next_offset`. */
+export interface AccountOrderFillsParams extends AccountOrderParams {
+  /** Page size (API default 100, max 1000). */
+  limit?: number;
+  offset?: number;
 }
 
 /**
@@ -359,6 +367,11 @@ export class V1Wrapper {
   protected userId?: string;
 
   constructor(config?: Configuration, sdkConfig?: SdkConfig, axiosInstance: AxiosInstance = axios) {
+    // All generated and hand-written calls go through this wrapped instance:
+    // it adds `X-Finatic-SDK` and retries idempotent requests.
+    axiosInstance = createFinaticTransport(axiosInstance, {
+      maxRetries: sdkConfig?.maxRetries ?? DEFAULT_MAX_RETRIES,
+    });
     this.axiosInstance = axiosInstance;
     this.accountsApi = new AccountsApi(config, undefined, axiosInstance);
     this.accountGrantsApi = new AccountGrantsApi(config, undefined, axiosInstance);
@@ -810,16 +823,66 @@ export class V1Wrapper {
   }
 
   getAccountOrderFills<T = FDXBrokerOrderFill[]>(
-    params: AccountOrderParams,
+    params: AccountOrderFillsParams,
     options?: FinaticV1CallOptions
   ): Promise<FinaticV1Response<T>> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
+    const { limit, offset, ...orderParams } = params;
+    // limit/offset are sent through axios until the generated client exposes them.
+    const query = {
+      ...(limit !== undefined ? { limit } : {}),
+      ...(offset !== undefined ? { offset } : {}),
+    };
     return this.unwrap<T>(
       this.accountsApi.finaticV1GetAccountsAccountIdOrdersOrderIdFills(
-        { ...params, xFinaticEnvironment },
-        axiosOptions
+        { ...orderParams, xFinaticEnvironment },
+        Object.keys(query).length > 0 ? { ...axiosOptions, params: query } : axiosOptions
       )
     );
+  }
+
+  /**
+   * Iterate every fill of one order using offset pagination. Throws if any
+   * page returns an API error.
+   *
+   * @example
+   * ```typescript-client
+   * for await (const fill of finatic.v1.iterateAccountOrderFills({ accountId, orderId })) {
+   *   console.log(fill);
+   * }
+   * ```
+   */
+  async *iterateAccountOrderFills<Row = FDXBrokerOrderFill>(
+    params: AccountOrderFillsParams,
+    options?: FinaticV1CallOptions
+  ): AsyncGenerator<Row, void, undefined> {
+    let offset = params.offset;
+    for (;;) {
+      const page = await this.getAccountOrderFills<Row[]>(
+        {
+          accountId: params.accountId,
+          orderId: params.orderId,
+          ...(params.limit !== undefined ? { limit: params.limit } : {}),
+          ...(offset !== undefined ? { offset } : {}),
+        },
+        options
+      );
+      if (page.error) {
+        const code = String(page.error['code'] ?? 'ERROR');
+        const message = String(page.error['message'] ?? 'request failed');
+        throw new Error(`Listing order fills failed: ${code}: ${message}`);
+      }
+      for (const row of page.success?.data ?? []) {
+        yield row;
+      }
+      const meta = page.success?.meta;
+      const next = meta?.['next_offset'];
+      if (!meta?.['has_more'] || typeof next !== 'number' || next <= (offset ?? 0)) {
+        // Missing or non-advancing offsets would loop forever; stop instead.
+        return;
+      }
+      offset = next;
+    }
   }
 
   getAccountOrderEvents<T = FDXBrokerOrderEvent[]>(

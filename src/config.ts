@@ -20,6 +20,13 @@ export interface SdkConfig {
   /** Custom headers to include in all requests */
   headers: Record<string, string>;
 
+  /**
+   * Retries after the first attempt for idempotent requests (GET/HEAD/OPTIONS,
+   * or writes that carry an Idempotency-Key) on 429/502/503/504 and network
+   * errors. 0 disables retries. Default 3.
+   */
+  maxRetries?: number;
+
   /** Log level */
   logLevel: 'debug' | 'info' | 'warn' | 'error' | 'silent';
 
@@ -92,6 +99,7 @@ export const defaultConfig: SdkConfig = {
   ...(process.env['FINATIC_API_KEY'] ? { apiKey: process.env['FINATIC_API_KEY'] } : {}),
   timeout: parseInt(process.env['FINATIC_TIMEOUT'] || '30000', 10),
   headers: {},
+  maxRetries: 3,
   logLevel: (process.env['FINATIC_LOG_LEVEL'] || 'error') as SdkConfig['logLevel'],
   structuredLogging: process.env['FINATIC_STRUCTURED_LOGGING'] === 'true',
   logRequestBody: process.env['FINATIC_LOG_REQUEST_BODY'] === 'true',
