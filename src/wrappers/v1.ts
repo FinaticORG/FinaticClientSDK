@@ -524,7 +524,9 @@ export class V1Wrapper {
     try {
       new URL(portalUrl);
     } catch {
-      throw new Error(`Invalid portal URL received from API: ${portalUrl}`);
+      throw new Error(
+        'Invalid portal URL received from API (URL withheld: it carries session material)'
+      );
     }
 
     const { theme, brokers, kind, asset_types, asset_classes, capabilities, stage, email, mode } =

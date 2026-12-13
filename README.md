@@ -1,6 +1,6 @@
 # Finatic Client SDK
 
-Browser SDK for embedding Finatic Connect and account-first data into **your frontend**. The company API key never belongs in this package. Your backend (Server SDK) mints a one-time token; the browser only receives that token.
+Browser and React Native SDK for embedding Finatic Connect and account-first data into **your frontend or mobile app**. The company API key never belongs in this package. Your backend (Server SDK) mints a one-time token; the browser only receives that token.
 
 ## Install
 
@@ -200,6 +200,61 @@ const token = await finatic.v1.getToken();
 ```
 
 Never set an API key in Vite/`NEXT_PUBLIC_` env vars for production.
+
+## React Native
+
+`@finatic/client` runs in React Native (Hermes) without React or DOM APIs. It has
+no peer dependencies, so a plain `npm install @finatic/client` works in an RN
+project (no `--legacy-peer-deps`).
+
+The flow is the same as the browser: your backend creates the session and sends
+the app a one-time token. The API key never ships in the app bundle.
+
+`openPortal()` renders an iframe and only works on the web. On React Native, ask
+for the portal URL and open it in the system browser (or an in-app browser such
+as `expo-web-browser`):
+
+```ts
+import { Linking } from 'react-native';
+import { FinaticConnect } from '@finatic/client';
+
+// 1. Your backend calls the Server SDK and returns a one-time token.
+const { token } = await fetch('https://your-backend.example.com/finatic/token').then((r) =>
+  r.json()
+);
+
+// 2. Start the device session with the token.
+const finatic = await FinaticConnect.init(token, undefined, { apiEnvironment: 'sandbox' });
+
+// 3. Open Finatic Connect outside the app so the user can link a broker.
+await Linking.openURL(await finatic.v1.getPortalUrl({ mode: 'dark' }));
+
+// 4. When the app is active again, read the linked accounts.
+const accounts = await finatic.v1.listAccounts();
+```
+
+Portal events (`onEvent`, `portal.lifecycle`) are delivered over `postMessage`
+to the iframe host, so they are not available on React Native. Refresh with
+`listAccounts()` when the app returns to the foreground, or have your backend
+listen for the `account.grant.created` webhook.
+
+### Babel plugin for React Native 0.81
+
+The SDK depends on zod v4, whose ESM build uses `export * as ns from '...'`.
+The React Native 0.81 Babel preset does not transform that syntax, and Metro
+fails with a syntax error. Add the plugin once:
+
+```bash
+npm install --save-dev @babel/plugin-transform-export-namespace-from
+```
+
+```js
+// babel.config.js
+module.exports = {
+  presets: ['module:@react-native/babel-preset'],
+  plugins: ['@babel/plugin-transform-export-namespace-from'],
+};
+```
 
 ## Migrating from beta
 
