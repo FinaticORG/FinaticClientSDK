@@ -16,7 +16,6 @@
  * Public webhook event catalog entry.
  */
 export interface FDXWebhookEventDefinition {
-  _id?: string;
   category: string;
   description: string;
   environments?: Array<FDXWebhookEventDefinitionEnvironmentsEnum>;

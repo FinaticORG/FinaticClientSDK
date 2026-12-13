@@ -16,7 +16,6 @@
  * Mutable webhook subscription fields.
  */
 export interface FDXWebhookSubscriptionUpdate {
-  _id?: string;
   description?: string | null;
   eventTypes?: Array<FDXWebhookSubscriptionUpdateEventTypesEnum> | null;
   status?: FDXWebhookSubscriptionUpdateStatusEnum | null;
@@ -33,9 +32,12 @@ export enum FDXWebhookSubscriptionUpdateEventTypesEnum {
   AccountBalanceUpdated = 'account.balance.updated',
   AccountPositionUpdated = 'account.position.updated',
   AccountTransactionCreated = 'account.transaction.created',
+  AccountOrdersUpdated = 'account.orders.updated',
+  AccountTransactionsUpdated = 'account.transactions.updated',
   OrderCreated = 'order.created',
   OrderUpdated = 'order.updated',
   OrderFilled = 'order.filled',
+  OrderFillCreated = 'order.fill.created',
   OrderCancelled = 'order.cancelled',
   OrderRejected = 'order.rejected',
   ConnectionReauthRequired = 'connection.reauth.required',
