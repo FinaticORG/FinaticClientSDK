@@ -16,7 +16,6 @@
  * Create a webhook subscription for customer event delivery.
  */
 export interface FDXWebhookSubscriptionCreate {
-  _id?: string;
   description?: string | null;
   environment?: FDXWebhookSubscriptionCreateEnvironmentEnum;
   eventTypes: Array<FDXWebhookSubscriptionCreateEventTypesEnum>;
@@ -37,9 +36,12 @@ export enum FDXWebhookSubscriptionCreateEventTypesEnum {
   AccountBalanceUpdated = 'account.balance.updated',
   AccountPositionUpdated = 'account.position.updated',
   AccountTransactionCreated = 'account.transaction.created',
+  AccountOrdersUpdated = 'account.orders.updated',
+  AccountTransactionsUpdated = 'account.transactions.updated',
   OrderCreated = 'order.created',
   OrderUpdated = 'order.updated',
   OrderFilled = 'order.filled',
+  OrderFillCreated = 'order.fill.created',
   OrderCancelled = 'order.cancelled',
   OrderRejected = 'order.rejected',
   ConnectionReauthRequired = 'connection.reauth.required',

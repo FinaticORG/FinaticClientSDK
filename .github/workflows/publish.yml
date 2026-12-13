@@ -168,3 +168,56 @@ jobs:
           else
             echo "::warning::npm publish of v${VERSION} succeeded, but could not open the version bump PR (org may block Actions from creating PRs)."
           fi
+
+      # main only receives the bump through the PR above; develop never would,
+      # so the next release (and the X-Finatic-SDK header) would start from a
+      # stale version. Merge the release commit back into develop as well.
+      - name: Open version bump pull request to develop
+        if: steps.mode.outputs.dry_run != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          RELEASE_BRANCH="chore/release-v${VERSION}"
+          BRANCH="chore/release-v${VERSION}-develop"
+          if [[ "$(git log -1 --format=%s "$RELEASE_BRANCH" 2>/dev/null || true)" != "chore(release): v${VERSION}" ]]; then
+            echo "No release commit to merge back (version files were unchanged)."
+            exit 0
+          fi
+          git fetch origin develop
+          git checkout -B "$BRANCH" origin/develop
+          MODE="merge"
+          if ! git merge --no-ff --no-edit -m "chore(release): merge v${VERSION} back into develop" "$RELEASE_BRANCH"; then
+            # CHANGELOG can conflict when develop gained notes after the
+            # promotion. Fall back to a version-only commit so develop still
+            # carries the published version; the changelog entry arrives with
+            # the next main -> develop sync.
+            git merge --abort
+            MODE="version-only"
+            npm version "$VERSION" --no-git-tag-version --allow-same-version
+            node scripts/sync-sdk-version.mjs
+            if [[ -f .release-please-manifest.json ]]; then
+              printf '{\n  ".": "%s"\n}\n' "$VERSION" > .release-please-manifest.json
+            fi
+            git add package.json package-lock.json src/version.ts .release-please-manifest.json || true
+            if git diff --cached --quiet; then
+              echo "develop already carries v${VERSION}."
+              exit 0
+            fi
+            git commit -m "chore(release): sync develop to v${VERSION}"
+          fi
+          if ! git push -u origin "HEAD:${BRANCH}"; then
+            echo "::warning::Could not push ${BRANCH}; sync develop to v${VERSION} by hand."
+            exit 0
+          fi
+          if gh pr create \
+            --base develop \
+            --head "$BRANCH" \
+            --title "chore(release): sync develop to v${VERSION}" \
+            --body "Brings the published \`@finatic/client@${VERSION}\` version (package.json, lockfile, \`src/version.ts\`, changelog) back to develop (${MODE}). Merge after the main bump PR."; then
+            echo "Opened develop sync PR for v${VERSION}."
+          else
+            echo "::warning::Could not open the develop sync PR for v${VERSION}; open it by hand from ${BRANCH}."
+          fi

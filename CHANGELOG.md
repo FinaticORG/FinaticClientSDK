@@ -15,6 +15,14 @@
 - The release workflow now writes changelog entries grouped from
   conventional commits (`scripts/release-changelog.cjs`) instead of
   "Release from <sha>".
+- Regenerate the webhook models from the current FinaticAPI contract: the
+  payload and subscription event-type enums now include `order.fill.created`,
+  `account.orders.updated` and `account.transactions.updated`, and the payload
+  `data` is typed as the grouped sync summary (including
+  `completionEvidence`). Models follow the API's closed schemas: the
+  catch-all index signatures and the stale `_id` field are gone.
+- develop now carries the published version (1.1.7), and the release workflow
+  merges each version bump back into develop as well as main.
 
 ## 1.1.7 (2026-11-28)
 
