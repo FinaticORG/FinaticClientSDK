@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Licensed under the Apache License, Version 2.0 (was a proprietary license
+  that forbade publishing to package registries). Adds a NOTICE file.
 - Every request now sends `X-Finatic-SDK: @finatic/client/<version>` so Finatic
   can see which SDK versions are in use. The header is added by a wrapped axios
   instance; the caller's axios instance is never mutated.
