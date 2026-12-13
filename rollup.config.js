@@ -4,8 +4,6 @@ import commonjs from '@rollup/plugin-commonjs';
 import dts from 'rollup-plugin-dts';
 
 const external = [
-  'react',
-  'react-dom',
   'axios', // Keep external - consumers likely have their own axios instance
   'zod',
   // Bundle these smaller dependencies so consumers don't need to install them
