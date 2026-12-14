@@ -195,7 +195,8 @@ export class FinaticConnect extends EventEmitter {
   }
 
   /**
-   * The realtime client: one shared WebSocket per instance, opened by the first
+   * The realtime client (beta: rolling out, may not be enabled on every
+   * environment yet): one shared WebSocket per instance, opened by the first
    * `subscribe()` and closed with the last `unsubscribe()`. Pass `WebSocket` on
    * the first call to inject a constructor (Node, tests).
    */

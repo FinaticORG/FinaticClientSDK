@@ -629,7 +629,8 @@ export class V1Wrapper {
   }
 
   /**
-   * One-time WebSocket ticket for `finatic.realtime()` (valid for 30 seconds).
+   * One-time WebSocket ticket for `finatic.realtime()` (beta; valid for 30
+   * seconds).
    * Uses the same session headers as the account routes.
    */
   async createRealtimeTicket(options?: FinaticV1CallOptions): Promise<RealtimeTicket> {

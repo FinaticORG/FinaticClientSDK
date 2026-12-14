@@ -1,6 +1,9 @@
 /**
  * React hook for Finatic realtime events (`@finatic/client/react`).
  * Needs `react` >= 17; works in React Native.
+ *
+ * Beta: realtime is rolling out and may not be enabled on every environment
+ * yet.
  */
 
 import { useEffect, useRef, useState } from 'react';
@@ -18,6 +21,7 @@ export interface RealtimeSource {
   realtime(): RealtimeClient;
 }
 
+/** Filters for `useFinaticRealtime`, plus the resume-gap callback. */
 export interface UseFinaticRealtimeOptions extends RealtimeSubscribeOptions {
   /** Missed events could not be replayed: reload state through the REST API. */
   onResumeGap?: (gap: RealtimeResumeGap) => void;
