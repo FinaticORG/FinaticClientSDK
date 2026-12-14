@@ -1,13 +1,20 @@
 import type { FDXWebhookPayload, FDXWebhookPayloadEventTypeEnum } from '../openapi/models';
 
+/**
+ * Realtime types (beta: realtime is rolling out and may not be enabled on
+ * every environment yet).
+ */
+
 /** Event types delivered over realtime: the public webhook catalog. */
 export type RealtimeEventType = `${FDXWebhookPayloadEventTypeEnum}`;
 
 /** The exact webhook body for the event (`schemaVersion: "v1"`). */
 export type RealtimeEvent = FDXWebhookPayload;
 
+/** Connection state: `idle` until the first subscription, `error` after a close that is not retried. */
 export type RealtimeStatus = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'closed' | 'error';
 
+/** Filters for one `subscribe()` call. */
 export interface RealtimeSubscribeOptions {
   /** Event types to receive. Omitted = all. Sent as `eventTypes`. */
   events?: RealtimeEventType[];
@@ -15,17 +22,22 @@ export interface RealtimeSubscribeOptions {
   accounts?: string[];
 }
 
+/** One delivered frame: the event plus where it sits in the stream. */
 export interface RealtimeMessage {
   /** Position in your scope's event stream; strictly increasing, with gaps. */
   sequence: number;
+  /** The `id` of the subscription that matched. */
   subscriptionId: string;
   event: RealtimeEvent;
 }
 
+/** Called for each event. Deduped per subscription by `event.eventId`. */
 export type RealtimeHandler = (message: RealtimeMessage) => void;
 
+/** Returned by `subscribe()`. */
 export interface RealtimeSubscription {
   readonly id: string;
+  /** Stops this subscription; the socket closes with the last one. */
   unsubscribe(): void;
 }
 
@@ -53,6 +65,7 @@ export class RealtimeError extends Error {
   }
 }
 
+/** A one-time WebSocket ticket from `finatic.v1.createRealtimeTicket()`. Valid for 30 seconds. */
 export interface RealtimeTicket {
   ticket: string;
   url: string;
@@ -70,6 +83,7 @@ export interface RealtimeSocket {
 
 export type RealtimeSocketConstructor = new (url: string) => RealtimeSocket;
 
+/** Options for constructing a `RealtimeClient`; `finatic.realtime()` fills in `getTicket`. */
 export interface RealtimeClientOptions {
   /** Fetches a fresh one-time ticket; called on every connect. */
   getTicket: () => Promise<RealtimeTicket>;

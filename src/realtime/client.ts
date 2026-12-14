@@ -4,6 +4,10 @@
  * Opens on the first subscription and closes with the last. Uses only the
  * global `WebSocket` (or an injected constructor) and timers, so it runs in
  * browsers and React Native.
+ *
+ * Beta: realtime is rolling out and may not be enabled on every environment
+ * yet. Use it for live screens; keep webhooks for your backend and REST for
+ * the first load and for recovery after `onResumeGap`.
  */
 
 import axios from 'axios';
@@ -39,6 +43,7 @@ interface ActiveSubscription {
 
 type ServerFrame = { type?: unknown } & Record<string, unknown>;
 
+/** See the file comment. Get one with `finatic.realtime()`. */
 export class RealtimeClient {
   private readonly subscriptions = new Map<string, ActiveSubscription>();
   private readonly statusListeners = new Set<StatusListener>();
@@ -77,6 +82,7 @@ export class RealtimeClient {
     return { id, unsubscribe: () => this.unsubscribe(id) };
   }
 
+  /** `idle`, `connecting`, `open`, `reconnecting`, `closed` or `error`. */
   getStatus(): RealtimeStatus {
     return this.status;
   }

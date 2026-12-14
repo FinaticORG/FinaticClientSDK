@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Realtime events over WebSocket: `finatic.realtime().subscribe({ events,
+- Realtime events over WebSocket (beta: rolling out, may not be enabled on every
+  environment yet): `finatic.realtime().subscribe({ events,
   accounts }, handler)` delivers the same events as webhooks for the signed-in
   end user. One shared socket per client, a fresh ticket per connect,
   reconnect with backoff and `resume`, dedupe on `eventId`, a heartbeat, a

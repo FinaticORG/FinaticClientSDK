@@ -234,7 +234,7 @@ const accounts = await finatic.v1.listAccounts();
 ```
 
 Realtime events work on React Native: the SDK uses the platform `WebSocket`
-(see [Realtime events](#realtime-events)); the React hook works there too.
+(see [Realtime events (beta)](#realtime-events-beta)); the React hook works there too.
 
 Portal events (`onEvent`, `portal.lifecycle`) are delivered over `postMessage`
 to the iframe host, so they are not available on React Native. Refresh with
@@ -259,7 +259,9 @@ module.exports = {
 };
 ```
 
-## Realtime events
+## Realtime events (beta)
+
+> **Beta.** Realtime is rolling out and may not be enabled on every environment yet.
 
 `finatic.realtime()` streams the same events that webhooks deliver (the exact
 webhook body, `schemaVersion: "v1"`) over one WebSocket, without a server of
@@ -289,6 +291,9 @@ subscription.unsubscribe();
   Connect again); the status becomes `error` and `getError()` has the reason.
 - `onResumeGap` fires when missed events cannot be replayed. Live delivery
   continues; reload accounts, balances, positions and orders through REST.
+- Use realtime for live screens in your app. Your backend keeps webhooks for
+  durable, retried delivery, and REST for the first load and for recovery after
+  a gap. Webhooks and realtime can run together: dedupe on `eventId`.
 
 ```ts
 const realtime = finatic.realtime();
