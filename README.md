@@ -233,6 +233,9 @@ await Linking.openURL(await finatic.v1.getPortalUrl({ mode: 'dark' }));
 const accounts = await finatic.v1.listAccounts();
 ```
 
+Realtime events work on React Native: the SDK uses the platform `WebSocket`
+(see [Realtime events](#realtime-events)); the React hook works there too.
+
 Portal events (`onEvent`, `portal.lifecycle`) are delivered over `postMessage`
 to the iframe host, so they are not available on React Native. Refresh with
 `listAccounts()` when the app returns to the foreground, or have your backend
@@ -255,6 +258,71 @@ module.exports = {
   plugins: ['@babel/plugin-transform-export-namespace-from'],
 };
 ```
+
+## Realtime events
+
+`finatic.realtime()` streams the same events that webhooks deliver (the exact
+webhook body, `schemaVersion: "v1"`) over one WebSocket, without a server of
+yours in the loop. A connection only receives events for the signed-in end
+user and the accounts that user granted to your company. Orders and every
+other action stay on the REST API.
+
+```ts
+const subscription = finatic.realtime().subscribe(
+  { events: ['order.filled', 'order.cancelled'], accounts: [accountId] }, // both optional: omitted = all
+  ({ sequence, subscriptionId, event }) => {
+    console.log(event.eventType, event.accountId, event.data);
+  }
+);
+
+subscription.unsubscribe();
+```
+
+- One socket per client instance: it opens on the first `subscribe()` and closes
+  when the last subscription is removed. Each connect fetches a fresh one-time
+  ticket with the normal session headers; the session id is never put in a URL.
+- Reconnects use exponential backoff with full jitter (0.5 s to 30 s). After a
+  reconnect the SDK re-subscribes and resumes from the last processed
+  `sequence`. Delivery is at-least-once; the SDK drops repeated `eventId`s per
+  subscription.
+- Close `4400` and `4403` are not retried (`4403`: no granted account left, run
+  Connect again); the status becomes `error` and `getError()` has the reason.
+- `onResumeGap` fires when missed events cannot be replayed. Live delivery
+  continues; reload accounts, balances, positions and orders through REST.
+
+```ts
+const realtime = finatic.realtime();
+realtime.onStatusChange((status, error) => console.log(status, error)); // idle | connecting | open | reconnecting | closed | error
+realtime.onResumeGap((gap) => refreshFromRest());
+realtime.onError((error) => console.warn(error.code, error.message)); // server error frames, handler exceptions
+```
+
+The SDK uses the global `WebSocket` (browsers, React Native). On Node, pass a
+constructor the first time you call `realtime()`:
+
+```ts
+import WebSocket from 'ws';
+const realtime = finatic.realtime({ WebSocket });
+```
+
+### React
+
+```tsx
+import { useFinaticRealtime } from '@finatic/client/react';
+
+function Orders({ finatic }) {
+  const { status } = useFinaticRealtime(
+    finatic, // a FinaticConnect instance, or null until the session is ready
+    { events: ['order.filled'], onResumeGap: () => refetch() },
+    ({ event }) => setLastFill(event)
+  );
+  return <span>{status}</span>;
+}
+```
+
+The hook unsubscribes on unmount and only resubscribes when `finatic`, `events`
+or `accounts` change, so an inline handler is fine. `react` (17 or newer) is an
+optional peer dependency used only by the `@finatic/client/react` entry point.
 
 ## Migrating from beta
 

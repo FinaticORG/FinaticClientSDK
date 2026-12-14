@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Realtime events over WebSocket: `finatic.realtime().subscribe({ events,
+  accounts }, handler)` delivers the same events as webhooks for the signed-in
+  end user. One shared socket per client, a fresh ticket per connect,
+  reconnect with backoff and `resume`, dedupe on `eventId`, a heartbeat, a
+  status listener and a `resume_gap` signal. New `finatic.v1.createRealtimeTicket()`.
+  Works in browsers and React Native (global `WebSocket`; inject a constructor
+  on Node).
+- New `@finatic/client/react` entry point with `useFinaticRealtime`. `react`
+  (17 or newer) is an optional peer dependency used only by that entry point.
 - Licensed under the Apache License, Version 2.0 (was a proprietary license
   that forbade publishing to package registries). Adds a NOTICE file.
 - Every request now sends `X-Finatic-SDK: @finatic/client/<version>` so Finatic

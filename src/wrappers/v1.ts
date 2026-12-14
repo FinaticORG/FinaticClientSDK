@@ -34,6 +34,7 @@ import {
 import { generateRequestId } from '../utils/request-id';
 import { createFinaticTransport, DEFAULT_MAX_RETRIES } from '../utils/transport';
 import { unwrapAxiosResponse } from '../utils/response-utils';
+import type { RealtimeTicket } from '../realtime/types';
 
 export interface FinaticV1Response<T = unknown> {
   trace_id?: string;
@@ -601,6 +602,51 @@ export class V1Wrapper {
     return unwrapAxiosResponse(await call) as FinaticV1Response<T>;
   }
 
+  /**
+   * Session-authenticated request for v1 routes the generated client does not
+   * expose yet. Same URL rule and headers as the generated request functions.
+   */
+  private async sessionRequest(
+    method: 'GET' | 'POST',
+    path: string,
+    options?: FinaticV1CallOptions
+  ): Promise<unknown> {
+    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
+    const sessionHeaders: Record<string, string> = {};
+    await setApiKeyToObject(sessionHeaders, 'x-session-id', this.config);
+    return this.axiosInstance.request({
+      method,
+      ...(this.config?.baseOptions ?? {}),
+      ...axiosOptions,
+      url: (this.axiosInstance.defaults.baseURL ? '' : (this.config?.basePath ?? BASE_PATH)) + path,
+      headers: {
+        ...sessionHeaders,
+        'X-Finatic-Environment': xFinaticEnvironment,
+        ...(this.config?.baseOptions?.headers ?? {}),
+        ...(axiosOptions.headers ?? {}),
+      },
+    });
+  }
+
+  /**
+   * One-time WebSocket ticket for `finatic.realtime()` (valid for 30 seconds).
+   * Uses the same session headers as the account routes.
+   */
+  async createRealtimeTicket(options?: FinaticV1CallOptions): Promise<RealtimeTicket> {
+    const response = await this.unwrap<{ ticket: string; url: string; expires_at: string }>(
+      this.sessionRequest('POST', '/api/v1/realtime/ticket', options)
+    );
+    const data = response.success?.data;
+    if (!data?.ticket || !data.url) {
+      throw new Error(
+        typeof response.error?.['message'] === 'string'
+          ? response.error['message']
+          : 'Realtime ticket response was empty'
+      );
+    }
+    return { ticket: data.ticket, url: data.url, expiresAt: data.expires_at };
+  }
+
   private serverOnlySessionRoute(routeName: string): never {
     throw new Error(
       `${routeName} is server-only in the v1 API because it requires a company API key. ` +
@@ -697,27 +743,13 @@ export class V1Wrapper {
     params: { accountId: string },
     options?: FinaticV1CallOptions
   ): Promise<FinaticV1Response<AccountRiskStatus>> {
-    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
-    const sessionHeaders: Record<string, string> = {};
-    await setApiKeyToObject(sessionHeaders, 'x-session-id', this.config);
-    const path = `/api/v1/accounts/${encodeURIComponent(params.accountId)}/risk-status`;
-    const request = (): Promise<unknown> =>
-      this.axiosInstance.request({
-        method: 'GET',
-        ...(this.config?.baseOptions ?? {}),
-        ...axiosOptions,
-        // Same URL rule as the generated request function.
-        url:
-          (this.axiosInstance.defaults.baseURL ? '' : (this.config?.basePath ?? BASE_PATH)) + path,
-        headers: {
-          ...sessionHeaders,
-          'X-Finatic-Environment': xFinaticEnvironment,
-          ...(this.config?.baseOptions?.headers ?? {}),
-          ...(axiosOptions.headers ?? {}),
-        },
-      });
+    const request = this.sessionRequest(
+      'GET',
+      `/api/v1/accounts/${encodeURIComponent(params.accountId)}/risk-status`,
+      options
+    );
     try {
-      return await this.unwrap<AccountRiskStatus>(request());
+      return await this.unwrap<AccountRiskStatus>(request);
     } catch (error) {
       const body = axios.isAxiosError(error)
         ? (error.response?.data as

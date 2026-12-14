@@ -56,6 +56,21 @@ export {
 } from './openapi/models';
 
 export { FinaticConnect } from './FinaticConnect';
+export { RealtimeClient, RealtimeError } from './realtime';
+export type {
+  RealtimeClientOptions,
+  RealtimeEvent,
+  RealtimeEventType,
+  RealtimeHandler,
+  RealtimeMessage,
+  RealtimeResumeGap,
+  RealtimeSocket,
+  RealtimeSocketConstructor,
+  RealtimeStatus,
+  RealtimeSubscribeOptions,
+  RealtimeSubscription,
+  RealtimeTicket,
+} from './realtime';
 export type { FinaticConnectOptions } from './FinaticConnectCore';
 export { PORTAL_LIFECYCLE_SCHEMA_VERSION, isPortalLifecycleEventPayload } from './portal/PortalUI';
 export type {
