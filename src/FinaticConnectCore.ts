@@ -11,6 +11,7 @@ import { PortalUI } from './portal/PortalUI';
 import type { PortalEventCallback } from './portal/PortalUI';
 import { getLogger, type Logger } from './utils/logger';
 import { V1Wrapper } from './wrappers/v1';
+import { RealtimeClient, type RealtimeClientOptions } from './realtime';
 
 export interface FinaticConnectOptions {
   token: string;
@@ -25,6 +26,7 @@ export class FinaticConnect extends EventEmitter {
   private options: FinaticConnectOptions;
   private portalUI?: PortalUI;
   private logger: Logger;
+  private realtimeClient?: RealtimeClient;
   public v1: V1Wrapper;
 
   constructor(options: FinaticConnectOptions) {
@@ -190,6 +192,19 @@ export class FinaticConnect extends EventEmitter {
     if (previousUserId) {
       this.v1.setUserId(previousUserId);
     }
+  }
+
+  /**
+   * The realtime client: one shared WebSocket per instance, opened by the first
+   * `subscribe()` and closed with the last `unsubscribe()`. Pass `WebSocket` on
+   * the first call to inject a constructor (Node, tests).
+   */
+  realtime(options?: Pick<RealtimeClientOptions, 'WebSocket'>): RealtimeClient {
+    this.realtimeClient ??= new RealtimeClient({
+      ...options,
+      getTicket: () => this.v1.createRealtimeTicket(),
+    });
+    return this.realtimeClient;
   }
 
   /**
