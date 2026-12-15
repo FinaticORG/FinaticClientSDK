@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0 (2026-12-15)
+
+### Features
+
+- **sdk:** typed FinaticError, generic paginate, idempotency key guard, environment()
+
 ## 1.4.0 (2026-12-15)
 
 ### Features
