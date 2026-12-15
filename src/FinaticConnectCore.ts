@@ -5,12 +5,13 @@
  */
 
 import { Configuration } from './openapi';
-import { SdkConfig, SdkConfigOverrides, getConfig } from './config';
+import { SdkConfig, SdkConfigOverrides, getConfig, resolveApiEnvironment } from './config';
 import { EventEmitter } from './utils/events';
 import { PortalUI } from './portal/PortalUI';
 import type { PortalEventCallback } from './portal/PortalUI';
 import { getLogger, type Logger } from './utils/logger';
 import { V1Wrapper } from './wrappers/v1';
+import { RealtimeClient, type RealtimeClientOptions } from './realtime';
 
 export interface FinaticConnectOptions {
   token: string;
@@ -25,6 +26,7 @@ export class FinaticConnect extends EventEmitter {
   private options: FinaticConnectOptions;
   private portalUI?: PortalUI;
   private logger: Logger;
+  private realtimeClient?: RealtimeClient;
   public v1: V1Wrapper;
 
   constructor(options: FinaticConnectOptions) {
@@ -35,7 +37,7 @@ export class FinaticConnect extends EventEmitter {
       basePath: this.sdkConfig.baseUrl,
       baseOptions: { headers: this.sdkConfig.headers },
     });
-    this.logger = console;
+    this.logger = getLogger(this.sdkConfig);
     this.v1 = new V1Wrapper(this.config, this.sdkConfig);
     this.rebuildClients();
   }
@@ -45,11 +47,14 @@ export class FinaticConnect extends EventEmitter {
     userId?: string,
     sdkConfig?: SdkConfigOverrides
   ): Promise<FinaticConnect> {
-    const logger = console;
+    // Leveled SDK logger (default level: error). Never log the one-time token,
+    // session id, CSRF token, API keys or user ids: browser and device consoles
+    // are readable by extensions, crash reporters and support screenshots.
+    const logger = getLogger(getConfig(sdkConfig));
 
-    logger.debug?.('FinaticConnect.init() called', {
-      token: token ? `${token.substring(0, 20)}...` : 'missing',
-      userId,
+    logger.debug('FinaticConnect.init() called', {
+      hasToken: !!token,
+      hasUserId: !!userId,
       hasSdkConfig: !!sdkConfig,
     });
 
@@ -57,14 +62,14 @@ export class FinaticConnect extends EventEmitter {
       const baseClass = FinaticConnect as unknown as { instance: FinaticConnect | null };
 
       if (baseClass.instance && !baseClass.instance.v1.getSessionId()) {
-        logger.debug?.('Clearing existing instance without sessionId');
+        logger.debug('Clearing existing instance without sessionId');
         baseClass.instance = null;
       }
 
       let instance: FinaticConnect;
 
       if (!baseClass.instance) {
-        logger.debug?.('Creating new FinaticConnect instance');
+        logger.debug('Creating new FinaticConnect instance');
         const connectOptions: FinaticConnectOptions = {
           token,
           ...(sdkConfig !== undefined && { sdkConfig }),
@@ -73,11 +78,11 @@ export class FinaticConnect extends EventEmitter {
         instance = new FinaticConnect(connectOptions);
         baseClass.instance = instance;
 
-        logger.debug?.('Calling v1.startSession() inside init() with provided token');
+        logger.debug('Calling v1.startSession() inside init() with provided token');
         await instance.v1.startSession(token, userId);
-        logger.debug?.('v1.startSession() completed in init()');
+        logger.debug('v1.startSession() completed in init()');
       } else {
-        logger.debug?.('Using existing FinaticConnect instance');
+        logger.debug('Using existing FinaticConnect instance');
         instance = baseClass.instance;
         if (sdkConfig) {
           instance.configure(sdkConfig);
@@ -90,11 +95,11 @@ export class FinaticConnect extends EventEmitter {
           'Session initialization failed: v1.startSession() did not return a session_id. ' +
             'Please check that the API endpoint returned a valid session response.'
         );
-        logger.error?.('FinaticConnect.init() failed - no sessionId', error, {});
+        logger.error('FinaticConnect.init() failed - no sessionId', error, {});
         throw error;
       }
 
-      logger.debug?.('FinaticConnect.init() completed successfully', { sessionId });
+      logger.debug('FinaticConnect.init() completed successfully');
       return instance;
     } catch (error) {
       if (error instanceof Error && error.message.includes('Session not initialized')) {
@@ -150,6 +155,9 @@ export class FinaticConnect extends EventEmitter {
       }
       this.sdkConfig = getConfig(presetOverrides);
     } else {
+      if (sdkConfig.apiKey !== undefined && sdkConfig.apiEnvironment === undefined) {
+        mergedConfig.apiEnvironment = resolveApiEnvironment(sdkConfig.apiKey);
+      }
       this.sdkConfig = mergedConfig;
     }
 
@@ -187,6 +195,20 @@ export class FinaticConnect extends EventEmitter {
     if (previousUserId) {
       this.v1.setUserId(previousUserId);
     }
+  }
+
+  /**
+   * The realtime client (beta: rolling out, may not be enabled on every
+   * environment yet): one shared WebSocket per instance, opened by the first
+   * `subscribe()` and closed with the last `unsubscribe()`. Pass `WebSocket` on
+   * the first call to inject a constructor (Node, tests).
+   */
+  realtime(options?: Pick<RealtimeClientOptions, 'WebSocket'>): RealtimeClient {
+    this.realtimeClient ??= new RealtimeClient({
+      ...options,
+      getTicket: () => this.v1.createRealtimeTicket(),
+    });
+    return this.realtimeClient;
   }
 
   /**

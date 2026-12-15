@@ -4,22 +4,26 @@ import commonjs from '@rollup/plugin-commonjs';
 import dts from 'rollup-plugin-dts';
 
 const external = [
-  'react',
-  'react-dom',
   'axios', // Keep external - consumers likely have their own axios instance
   'zod',
+  'react', // Optional peer dependency of the `react` subpath
   // Bundle these smaller dependencies so consumers don't need to install them
   // 'crypto-js',  // Bundled - implementation detail
   // 'p-retry',    // Bundled - implementation detail
   // 'uuid',       // Bundled - implementation detail
 ];
 
-export default [
+const entries = [
+  { input: 'src/index.ts', name: 'index' },
+  { input: 'src/react/index.ts', name: 'react' },
+];
+
+export default entries.flatMap(({ input, name }) => [
   // ES Module build
   {
-    input: 'src/index.ts',
+    input,
     output: {
-      file: 'dist/index.mjs',
+      file: `dist/${name}.mjs`,
       format: 'es',
       sourcemap: true,
     },
@@ -40,9 +44,9 @@ export default [
   },
   // CommonJS build
   {
-    input: 'src/index.ts',
+    input,
     output: {
-      file: 'dist/index.cjs',
+      file: `dist/${name}.cjs`,
       format: 'cjs',
       sourcemap: true,
       exports: 'named',
@@ -64,22 +68,13 @@ export default [
   },
   // TypeScript declarations
   {
-    input: 'src/index.ts',
+    input,
     output: [
-      {
-        file: 'dist/index.d.ts',
-        format: 'es',
-      },
-      {
-        file: 'dist/index.d.mts',
-        format: 'es',
-      },
-      {
-        file: 'dist/index.d.cts',
-        format: 'es',
-      },
+      { file: `dist/${name}.d.ts`, format: 'es' },
+      { file: `dist/${name}.d.mts`, format: 'es' },
+      { file: `dist/${name}.d.cts`, format: 'es' },
     ],
     external,
     plugins: [dts()],
   },
-];
+]);

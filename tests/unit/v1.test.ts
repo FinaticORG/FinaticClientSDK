@@ -158,7 +158,7 @@ describe('V1 account-first wrapper', () => {
       3,
       expect.objectContaining({
         method: 'DELETE',
-        url: 'https://api.test/api/v1/accounts/acct_123/orders/order_123?broker=tastytrade&paperTradeConfirmed=true',
+        url: 'https://api.test/api/v1/accounts/acct_123/orders/order_123?broker=tastytrade',
         headers: expect.objectContaining({ 'Idempotency-Key': 'idem_789' }),
       })
     );
@@ -815,8 +815,7 @@ describe('V1 account-first wrapper', () => {
 
     expect(axios.request).toHaveBeenCalledWith(
       expect.objectContaining({
-        url: 'https://api.test/api/v1/accounts/acct_123/orders?limit=2',
-        params: { pageToken: 'tok-0' },
+        url: 'https://api.test/api/v1/accounts/acct_123/orders?limit=2&pageToken=tok-0',
       })
     );
     expect(result.success?.meta?.['next_page_token']).toBe('tok-1');
@@ -848,10 +847,11 @@ describe('V1 account-first wrapper', () => {
       ids.push(row.id);
     }
     expect(ids).toEqual(['a', 'b', 'c']);
-    expect(axios.request.mock.calls.map((call: any[]) => call[0].params)).toEqual([
-      undefined,
-      { pageToken: 'tok-1' },
-    ]);
+    expect(
+      axios.request.mock.calls.map((call: any[]) =>
+        new URL(call[0].url).searchParams.get('pageToken')
+      )
+    ).toEqual([null, 'tok-1']);
 
     axios.request.mockImplementation(async (config: unknown) => ({
       config,

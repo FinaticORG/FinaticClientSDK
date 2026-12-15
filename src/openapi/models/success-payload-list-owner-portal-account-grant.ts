@@ -17,7 +17,6 @@
 import type { OwnerPortalAccountGrant } from './owner-portal-account-grant';
 
 export interface SuccessPayloadListOwnerPortalAccountGrant {
-  _id?: string;
   data?: Array<OwnerPortalAccountGrant> | null;
   meta?: { [key: string]: any } | null;
 }

@@ -43,6 +43,8 @@ import type { CatalogEnvironment } from '../models';
 // @ts-ignore
 import type { FinaticAPIErrorResponse } from '../models';
 // @ts-ignore
+import type { FinaticResponseDictStrAny } from '../models';
+// @ts-ignore
 import type { FinaticResponsePublicIntegrationCatalog } from '../models';
 /**
  * IntegrationsApi - axios parameter creator
@@ -53,11 +55,13 @@ export const IntegrationsApiAxiosParamCreator = function (configuration?: Config
      * Return public capability and health metadata without authentication.
      * @summary List Public Integrations
      * @param {CatalogEnvironment} [environment] Finatic catalog environment.
+     * @param {Array<string> | null} [ifNoneMatch]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
     finaticV1GetIntegrations: async (
       environment?: CatalogEnvironment,
+      ifNoneMatch?: Array<string> | null,
       options: RawAxiosRequestConfig = {}
     ): Promise<RequestArgs> => {
       const localVarPath = `/api/v1/integrations`;
@@ -75,6 +79,69 @@ export const IntegrationsApiAxiosParamCreator = function (configuration?: Config
       if (environment !== undefined) {
         localVarQueryParameter['environment'] = environment;
       }
+
+      localVarHeaderParameter['Accept'] = 'application/json';
+
+      if (ifNoneMatch) {
+        let mapped = ifNoneMatch.map((value) =>
+          <any>'Array<string>' !== 'Array<string>' ? JSON.stringify(value) : value || ''
+        );
+        localVarHeaderParameter['if-none-match'] = mapped.join(COLLECTION_FORMATS['csv']);
+      }
+      setSearchParams(localVarUrlObj, localVarQueryParameter);
+      let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+      localVarRequestOptions.headers = {
+        ...localVarHeaderParameter,
+        ...headersFromBaseOptions,
+        ...options.headers,
+      };
+
+      return {
+        url: toPathString(localVarUrlObj),
+        options: localVarRequestOptions,
+      };
+    },
+    /**
+     * Return a broker\'s order schema and examples without authentication.  Same developer-facing schema as ``GET /api/v1/accounts/{accountId}/ order-schemas``, plus order types, time in force values, required fields and validated example bodies per asset type. It is broker-wide: a connected account can be narrower (see ``accountScope``). Every broker and asset class the public catalog lists with trading is served.
+     * @summary Get Public Order Schema
+     * @param {string} broker Integration id, e.g. robinhood or tasty_trade.
+     * @param {FinaticV1GetIntegrationsBrokerOrderSchemaActionEnum} [action] Order action the schema describes.
+     * @param {string | null} [assetType] Only this asset type, e.g. equity_option (place only).
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    finaticV1GetIntegrationsBrokerOrderSchema: async (
+      broker: string,
+      action?: FinaticV1GetIntegrationsBrokerOrderSchemaActionEnum,
+      assetType?: string | null,
+      options: RawAxiosRequestConfig = {}
+    ): Promise<RequestArgs> => {
+      // verify required parameter 'broker' is not null or undefined
+      assertParamExists('finaticV1GetIntegrationsBrokerOrderSchema', 'broker', broker);
+      const localVarPath = `/api/v1/integrations/{broker}/order-schema`.replace(
+        `{${'broker'}}`,
+        encodeURIComponent(String(broker))
+      );
+      // use dummy base URL string because the URL constructor only accepts absolute URLs.
+      const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+      let baseOptions;
+      if (configuration) {
+        baseOptions = configuration.baseOptions;
+      }
+
+      const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options };
+      const localVarHeaderParameter = {} as any;
+      const localVarQueryParameter = {} as any;
+
+      if (action !== undefined) {
+        localVarQueryParameter['action'] = action;
+      }
+
+      if (assetType !== undefined) {
+        localVarQueryParameter['assetType'] = assetType;
+      }
+
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       setSearchParams(localVarUrlObj, localVarQueryParameter);
       let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
@@ -102,11 +169,13 @@ export const IntegrationsApiFp = function (configuration?: Configuration) {
      * Return public capability and health metadata without authentication.
      * @summary List Public Integrations
      * @param {CatalogEnvironment} [environment] Finatic catalog environment.
+     * @param {Array<string> | null} [ifNoneMatch]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
     async finaticV1GetIntegrations(
       environment?: CatalogEnvironment,
+      ifNoneMatch?: Array<string> | null,
       options?: RawAxiosRequestConfig
     ): Promise<
       (
@@ -116,11 +185,49 @@ export const IntegrationsApiFp = function (configuration?: Configuration) {
     > {
       const localVarAxiosArgs = await localVarAxiosParamCreator.finaticV1GetIntegrations(
         environment,
+        ifNoneMatch,
         options
       );
       const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
       const localVarOperationServerBasePath =
         operationServerMap['IntegrationsApi.finaticV1GetIntegrations']?.[
+          localVarOperationServerIndex
+        ]?.url;
+      return (axios, basePath) =>
+        createRequestFunction(
+          localVarAxiosArgs,
+          globalAxios,
+          BASE_PATH,
+          configuration
+        )(axios, localVarOperationServerBasePath || basePath);
+    },
+    /**
+     * Return a broker\'s order schema and examples without authentication.  Same developer-facing schema as ``GET /api/v1/accounts/{accountId}/ order-schemas``, plus order types, time in force values, required fields and validated example bodies per asset type. It is broker-wide: a connected account can be narrower (see ``accountScope``). Every broker and asset class the public catalog lists with trading is served.
+     * @summary Get Public Order Schema
+     * @param {string} broker Integration id, e.g. robinhood or tasty_trade.
+     * @param {FinaticV1GetIntegrationsBrokerOrderSchemaActionEnum} [action] Order action the schema describes.
+     * @param {string | null} [assetType] Only this asset type, e.g. equity_option (place only).
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    async finaticV1GetIntegrationsBrokerOrderSchema(
+      broker: string,
+      action?: FinaticV1GetIntegrationsBrokerOrderSchemaActionEnum,
+      assetType?: string | null,
+      options?: RawAxiosRequestConfig
+    ): Promise<
+      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<FinaticResponseDictStrAny>
+    > {
+      const localVarAxiosArgs =
+        await localVarAxiosParamCreator.finaticV1GetIntegrationsBrokerOrderSchema(
+          broker,
+          action,
+          assetType,
+          options
+        );
+      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+      const localVarOperationServerBasePath =
+        operationServerMap['IntegrationsApi.finaticV1GetIntegrationsBrokerOrderSchema']?.[
           localVarOperationServerIndex
         ]?.url;
       return (axios, basePath) =>
@@ -156,28 +263,35 @@ export const IntegrationsApiFactory = function (
       options?: RawAxiosRequestConfig
     ): AxiosPromise<FinaticResponsePublicIntegrationCatalog> {
       return localVarFp
-        .finaticV1GetIntegrations(requestParameters.environment, options)
+        .finaticV1GetIntegrations(
+          requestParameters.environment,
+          requestParameters.ifNoneMatch,
+          options
+        )
+        .then((request) => request(axios, basePath));
+    },
+    /**
+     * Return a broker\'s order schema and examples without authentication.  Same developer-facing schema as ``GET /api/v1/accounts/{accountId}/ order-schemas``, plus order types, time in force values, required fields and validated example bodies per asset type. It is broker-wide: a connected account can be narrower (see ``accountScope``). Every broker and asset class the public catalog lists with trading is served.
+     * @summary Get Public Order Schema
+     * @param {IntegrationsApiFinaticV1GetIntegrationsBrokerOrderSchemaRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    finaticV1GetIntegrationsBrokerOrderSchema(
+      requestParameters: IntegrationsApiFinaticV1GetIntegrationsBrokerOrderSchemaRequest,
+      options?: RawAxiosRequestConfig
+    ): AxiosPromise<FinaticResponseDictStrAny> {
+      return localVarFp
+        .finaticV1GetIntegrationsBrokerOrderSchema(
+          requestParameters.broker,
+          requestParameters.action,
+          requestParameters.assetType,
+          options
+        )
         .then((request) => request(axios, basePath));
     },
   };
 };
-
-/**
- * IntegrationsApi - interface
- */
-export interface IntegrationsApiInterface {
-  /**
-   * Return public capability and health metadata without authentication.
-   * @summary List Public Integrations
-   * @param {IntegrationsApiFinaticV1GetIntegrationsRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1GetIntegrations(
-    requestParameters?: IntegrationsApiFinaticV1GetIntegrationsRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponsePublicIntegrationCatalog>;
-}
 
 /**
  * Request parameters for finaticV1GetIntegrations operation in IntegrationsApi.
@@ -187,12 +301,34 @@ export interface IntegrationsApiFinaticV1GetIntegrationsRequest {
    * Finatic catalog environment.
    */
   readonly environment?: CatalogEnvironment;
+
+  readonly ifNoneMatch?: Array<string> | null;
+}
+
+/**
+ * Request parameters for finaticV1GetIntegrationsBrokerOrderSchema operation in IntegrationsApi.
+ */
+export interface IntegrationsApiFinaticV1GetIntegrationsBrokerOrderSchemaRequest {
+  /**
+   * Integration id, e.g. robinhood or tasty_trade.
+   */
+  readonly broker: string;
+
+  /**
+   * Order action the schema describes.
+   */
+  readonly action?: FinaticV1GetIntegrationsBrokerOrderSchemaActionEnum;
+
+  /**
+   * Only this asset type, e.g. equity_option (place only).
+   */
+  readonly assetType?: string | null;
 }
 
 /**
  * IntegrationsApi - object-oriented interface
  */
-export class IntegrationsApi extends BaseAPI implements IntegrationsApiInterface {
+export class IntegrationsApi extends BaseAPI {
   /**
    * Return public capability and health metadata without authentication.
    * @summary List Public Integrations
@@ -205,7 +341,38 @@ export class IntegrationsApi extends BaseAPI implements IntegrationsApiInterface
     options?: RawAxiosRequestConfig
   ) {
     return IntegrationsApiFp(this.configuration)
-      .finaticV1GetIntegrations(requestParameters.environment, options)
+      .finaticV1GetIntegrations(
+        requestParameters.environment,
+        requestParameters.ifNoneMatch,
+        options
+      )
       .then((request) => request(this.axios, this.basePath));
   }
+
+  /**
+   * Return a broker\'s order schema and examples without authentication.  Same developer-facing schema as ``GET /api/v1/accounts/{accountId}/ order-schemas``, plus order types, time in force values, required fields and validated example bodies per asset type. It is broker-wide: a connected account can be narrower (see ``accountScope``). Every broker and asset class the public catalog lists with trading is served.
+   * @summary Get Public Order Schema
+   * @param {IntegrationsApiFinaticV1GetIntegrationsBrokerOrderSchemaRequest} requestParameters Request parameters.
+   * @param {*} [options] Override http request option.
+   * @throws {RequiredError}
+   */
+  public finaticV1GetIntegrationsBrokerOrderSchema(
+    requestParameters: IntegrationsApiFinaticV1GetIntegrationsBrokerOrderSchemaRequest,
+    options?: RawAxiosRequestConfig
+  ) {
+    return IntegrationsApiFp(this.configuration)
+      .finaticV1GetIntegrationsBrokerOrderSchema(
+        requestParameters.broker,
+        requestParameters.action,
+        requestParameters.assetType,
+        options
+      )
+      .then((request) => request(this.axios, this.basePath));
+  }
+}
+
+export enum FinaticV1GetIntegrationsBrokerOrderSchemaActionEnum {
+  Place = 'place',
+  Modify = 'modify',
+  Cancel = 'cancel',
 }

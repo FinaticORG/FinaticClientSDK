@@ -32,7 +32,9 @@ import {
   appendThemeToURL,
 } from '../utils/url-utils';
 import { generateRequestId } from '../utils/request-id';
+import { createFinaticTransport, DEFAULT_MAX_RETRIES } from '../utils/transport';
 import { unwrapAxiosResponse } from '../utils/response-utils';
+import type { RealtimeTicket } from '../realtime/types';
 
 export interface FinaticV1Response<T = unknown> {
   trace_id?: string;
@@ -99,6 +101,13 @@ export interface AccountScopedParams {
 export interface AccountOrderParams {
   accountId: string;
   orderId: string;
+}
+
+/** Order fills are offset-paged: `success.meta.has_more` + `success.meta.next_offset`. */
+export interface AccountOrderFillsParams extends AccountOrderParams {
+  /** Page size (API default 100, max 1000). */
+  limit?: number;
+  offset?: number;
 }
 
 /**
@@ -268,6 +277,7 @@ export interface AccountOrderCommandParams extends AccountOrderParams {
 export interface CancelAccountOrderParams extends AccountOrderParams {
   idempotencyKey: string;
   broker?: string;
+  /** @deprecated Ignored: paper and live orders need no confirmation. */
   paperTradeConfirmed?: boolean;
 }
 
@@ -359,6 +369,11 @@ export class V1Wrapper {
   protected userId?: string;
 
   constructor(config?: Configuration, sdkConfig?: SdkConfig, axiosInstance: AxiosInstance = axios) {
+    // All generated and hand-written calls go through this wrapped instance:
+    // it adds `X-Finatic-SDK` and retries idempotent requests.
+    axiosInstance = createFinaticTransport(axiosInstance, {
+      maxRetries: sdkConfig?.maxRetries ?? DEFAULT_MAX_RETRIES,
+    });
     this.axiosInstance = axiosInstance;
     this.accountsApi = new AccountsApi(config, undefined, axiosInstance);
     this.accountGrantsApi = new AccountGrantsApi(config, undefined, axiosInstance);
@@ -394,24 +409,6 @@ export class V1Wrapper {
   } {
     const { xFinaticEnvironment, headers } = this.headers(options);
     return { xFinaticEnvironment, axiosOptions: { headers } };
-  }
-
-  /**
-   * Request options for account list calls. `pageToken` is sent as a query
-   * param through axios until the generated client exposes it natively.
-   */
-  private listRequestOptions(
-    params: AccountScopedParams,
-    options?: FinaticV1CallOptions
-  ): ReturnType<V1Wrapper['requestOptions']> {
-    const resolved = this.requestOptions(options);
-    if (params.pageToken === undefined) {
-      return resolved;
-    }
-    return {
-      ...resolved,
-      axiosOptions: { ...resolved.axiosOptions, params: { pageToken: params.pageToken } },
-    };
   }
 
   private sessionEnvironment(): FinaticEnvironment {
@@ -511,7 +508,9 @@ export class V1Wrapper {
     try {
       new URL(portalUrl);
     } catch {
-      throw new Error(`Invalid portal URL received from API: ${portalUrl}`);
+      throw new Error(
+        'Invalid portal URL received from API (URL withheld: it carries session material)'
+      );
     }
 
     const { theme, brokers, kind, asset_types, asset_classes, capabilities, stage, email, mode } =
@@ -584,6 +583,52 @@ export class V1Wrapper {
 
   private async unwrap<T>(call: Promise<unknown>): Promise<FinaticV1Response<T>> {
     return unwrapAxiosResponse(await call) as FinaticV1Response<T>;
+  }
+
+  /**
+   * Session-authenticated request for v1 routes the generated client does not
+   * expose yet. Same URL rule and headers as the generated request functions.
+   */
+  private async sessionRequest(
+    method: 'GET' | 'POST',
+    path: string,
+    options?: FinaticV1CallOptions
+  ): Promise<unknown> {
+    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
+    const sessionHeaders: Record<string, string> = {};
+    await setApiKeyToObject(sessionHeaders, 'x-session-id', this.config);
+    return this.axiosInstance.request({
+      method,
+      ...(this.config?.baseOptions ?? {}),
+      ...axiosOptions,
+      url: (this.axiosInstance.defaults.baseURL ? '' : (this.config?.basePath ?? BASE_PATH)) + path,
+      headers: {
+        ...sessionHeaders,
+        'X-Finatic-Environment': xFinaticEnvironment,
+        ...(this.config?.baseOptions?.headers ?? {}),
+        ...(axiosOptions.headers ?? {}),
+      },
+    });
+  }
+
+  /**
+   * One-time WebSocket ticket for `finatic.realtime()` (beta; valid for 30
+   * seconds).
+   * Uses the same session headers as the account routes.
+   */
+  async createRealtimeTicket(options?: FinaticV1CallOptions): Promise<RealtimeTicket> {
+    const response = await this.unwrap<{ ticket: string; url: string; expires_at: string }>(
+      this.sessionRequest('POST', '/api/v1/realtime/ticket', options)
+    );
+    const data = response.success?.data;
+    if (!data?.ticket || !data.url) {
+      throw new Error(
+        typeof response.error?.['message'] === 'string'
+          ? response.error['message']
+          : 'Realtime ticket response was empty'
+      );
+    }
+    return { ticket: data.ticket, url: data.url, expiresAt: data.expires_at };
   }
 
   private serverOnlySessionRoute(routeName: string): never {
@@ -682,27 +727,13 @@ export class V1Wrapper {
     params: { accountId: string },
     options?: FinaticV1CallOptions
   ): Promise<FinaticV1Response<AccountRiskStatus>> {
-    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
-    const sessionHeaders: Record<string, string> = {};
-    await setApiKeyToObject(sessionHeaders, 'x-session-id', this.config);
-    const path = `/api/v1/accounts/${encodeURIComponent(params.accountId)}/risk-status`;
-    const request = (): Promise<unknown> =>
-      this.axiosInstance.request({
-        method: 'GET',
-        ...(this.config?.baseOptions ?? {}),
-        ...axiosOptions,
-        // Same URL rule as the generated request function.
-        url:
-          (this.axiosInstance.defaults.baseURL ? '' : (this.config?.basePath ?? BASE_PATH)) + path,
-        headers: {
-          ...sessionHeaders,
-          'X-Finatic-Environment': xFinaticEnvironment,
-          ...(this.config?.baseOptions?.headers ?? {}),
-          ...(axiosOptions.headers ?? {}),
-        },
-      });
+    const request = this.sessionRequest(
+      'GET',
+      `/api/v1/accounts/${encodeURIComponent(params.accountId)}/risk-status`,
+      options
+    );
     try {
-      return await this.unwrap<AccountRiskStatus>(request());
+      return await this.unwrap<AccountRiskStatus>(request);
     } catch (error) {
       const body = axios.isAxiosError(error)
         ? (error.response?.data as
@@ -737,7 +768,7 @@ export class V1Wrapper {
     params: AccountScopedParams,
     options?: FinaticV1CallOptions
   ): Promise<FinaticV1Response<T>> {
-    const { xFinaticEnvironment, axiosOptions } = this.listRequestOptions(params, options);
+    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
       this.accountsApi.finaticV1GetAccountsAccountIdBalances(
         { ...params, xFinaticEnvironment },
@@ -761,7 +792,7 @@ export class V1Wrapper {
     params: AccountScopedParams,
     options?: FinaticV1CallOptions
   ): Promise<FinaticV1Response<T>> {
-    const { xFinaticEnvironment, axiosOptions } = this.listRequestOptions(params, options);
+    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
       this.accountsApi.finaticV1GetAccountsAccountIdPositions(
         { ...params, xFinaticEnvironment },
@@ -774,7 +805,7 @@ export class V1Wrapper {
     params: AccountScopedParams,
     options?: FinaticV1CallOptions
   ): Promise<FinaticV1Response<T>> {
-    const { xFinaticEnvironment, axiosOptions } = this.listRequestOptions(params, options);
+    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
       this.accountsApi.finaticV1GetAccountsAccountIdTransactions(
         { ...params, xFinaticEnvironment },
@@ -787,7 +818,7 @@ export class V1Wrapper {
     params: AccountScopedParams,
     options?: FinaticV1CallOptions
   ): Promise<FinaticV1Response<T>> {
-    const { xFinaticEnvironment, axiosOptions } = this.listRequestOptions(params, options);
+    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
       this.accountsApi.finaticV1GetAccountsAccountIdOrders(
         { ...params, xFinaticEnvironment },
@@ -810,16 +841,66 @@ export class V1Wrapper {
   }
 
   getAccountOrderFills<T = FDXBrokerOrderFill[]>(
-    params: AccountOrderParams,
+    params: AccountOrderFillsParams,
     options?: FinaticV1CallOptions
   ): Promise<FinaticV1Response<T>> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
+    const { limit, offset, ...orderParams } = params;
+    // limit/offset are sent through axios until the generated client exposes them.
+    const query = {
+      ...(limit !== undefined ? { limit } : {}),
+      ...(offset !== undefined ? { offset } : {}),
+    };
     return this.unwrap<T>(
       this.accountsApi.finaticV1GetAccountsAccountIdOrdersOrderIdFills(
-        { ...params, xFinaticEnvironment },
-        axiosOptions
+        { ...orderParams, xFinaticEnvironment },
+        Object.keys(query).length > 0 ? { ...axiosOptions, params: query } : axiosOptions
       )
     );
+  }
+
+  /**
+   * Iterate every fill of one order using offset pagination. Throws if any
+   * page returns an API error.
+   *
+   * @example
+   * ```typescript-client
+   * for await (const fill of finatic.v1.iterateAccountOrderFills({ accountId, orderId })) {
+   *   console.log(fill);
+   * }
+   * ```
+   */
+  async *iterateAccountOrderFills<Row = FDXBrokerOrderFill>(
+    params: AccountOrderFillsParams,
+    options?: FinaticV1CallOptions
+  ): AsyncGenerator<Row, void, undefined> {
+    let offset = params.offset;
+    for (;;) {
+      const page = await this.getAccountOrderFills<Row[]>(
+        {
+          accountId: params.accountId,
+          orderId: params.orderId,
+          ...(params.limit !== undefined ? { limit: params.limit } : {}),
+          ...(offset !== undefined ? { offset } : {}),
+        },
+        options
+      );
+      if (page.error) {
+        const code = String(page.error['code'] ?? 'ERROR');
+        const message = String(page.error['message'] ?? 'request failed');
+        throw new Error(`Listing order fills failed: ${code}: ${message}`);
+      }
+      for (const row of page.success?.data ?? []) {
+        yield row;
+      }
+      const meta = page.success?.meta;
+      const next = meta?.['next_offset'];
+      if (!meta?.['has_more'] || typeof next !== 'number' || next <= (offset ?? 0)) {
+        // Missing or non-advancing offsets would loop forever; stop instead.
+        return;
+      }
+      offset = next;
+    }
   }
 
   getAccountOrderEvents<T = FDXBrokerOrderEvent[]>(
@@ -905,9 +986,6 @@ export class V1Wrapper {
           orderId: params.orderId,
           idempotencyKey: params.idempotencyKey,
           ...(params.broker !== undefined ? { broker: params.broker } : {}),
-          ...(params.paperTradeConfirmed !== undefined
-            ? { paperTradeConfirmed: params.paperTradeConfirmed }
-            : {}),
           xFinaticEnvironment,
         },
         axiosOptions
@@ -1057,7 +1135,7 @@ export class V1Wrapper {
     params: AccountScopedParams,
     options?: FinaticV1CallOptions
   ): Promise<FinaticV1Response<T>> {
-    const { xFinaticEnvironment, axiosOptions } = this.listRequestOptions(params, options);
+    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
       this.accountsApi.finaticV1GetAccountsAccountIdResource(
         { resource, ...params, xFinaticEnvironment },

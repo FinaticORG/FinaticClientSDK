@@ -12,11 +12,22 @@
  * Do not edit the class manually.
  */
 
+// May contain unused imports in some cases
+// @ts-ignore
+import type { OwnerPortalGrantPause } from './owner-portal-grant-pause';
+
 /**
- * Per-connection view of access for one company.
+ * Per-connection view of access for one company.  ``status`` is ``paused`` when the company holds only paused grants on the connection (``has_access`` is then False); ``paused`` explains why.
  */
 export interface OwnerPortalCompanyGrant {
   company_id: string;
   has_access?: boolean;
+  paused?: OwnerPortalGrantPause | null;
   permissions?: { [key: string]: boolean };
+  status?: OwnerPortalCompanyGrantStatusEnum;
+}
+
+export enum OwnerPortalCompanyGrantStatusEnum {
+  Active = 'active',
+  Paused = 'paused',
 }

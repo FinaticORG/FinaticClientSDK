@@ -94,6 +94,8 @@ export const SessionsApiAxiosParamCreator = function (configuration?: Configurat
       // authentication FinaticCompanyApiKey required
       await setApiKeyToObject(localVarHeaderParameter, 'x-api-key', configuration);
 
+      localVarHeaderParameter['Accept'] = 'application/json';
+
       if (xApiKey != null) {
         localVarHeaderParameter['x-api-key'] = String(xApiKey);
       }
@@ -152,6 +154,8 @@ export const SessionsApiAxiosParamCreator = function (configuration?: Configurat
 
       // authentication FinaticCompanyApiKey required
       await setApiKeyToObject(localVarHeaderParameter, 'x-api-key', configuration);
+
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       if (xApiKey != null) {
         localVarHeaderParameter['x-api-key'] = String(xApiKey);
@@ -212,6 +216,8 @@ export const SessionsApiAxiosParamCreator = function (configuration?: Configurat
       // authentication FinaticCompanyApiKey required
       await setApiKeyToObject(localVarHeaderParameter, 'x-api-key', configuration);
 
+      localVarHeaderParameter['Accept'] = 'application/json';
+
       if (xApiKey != null) {
         localVarHeaderParameter['x-api-key'] = String(xApiKey);
       }
@@ -235,18 +241,18 @@ export const SessionsApiAxiosParamCreator = function (configuration?: Configurat
       };
     },
     /**
-     * Create an account-first v1 session from a company API key.
+     * Create an account-first v1 session from a company or personal API key.  A personal API key opens a session over its owner\'s own accounts only (``userId`` may be omitted or must be the owner). Every request on that session re-checks the key, and order routes apply its trading settings.
      * @summary Create Session
      * @param {string} xApiKey Company API key
      * @param {FinaticEnvironment} [xFinaticEnvironment] Select the Finatic environment for account-first v1 calls. Defaults to the API-key environment when omitted.
-     * @param {CreateSessionRequest} [createSessionRequest]
+     * @param {CreateSessionRequest | null} [createSessionRequest]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
     finaticV1PostSessions: async (
       xApiKey: string,
       xFinaticEnvironment?: FinaticEnvironment,
-      createSessionRequest?: CreateSessionRequest,
+      createSessionRequest?: CreateSessionRequest | null,
       options: RawAxiosRequestConfig = {}
     ): Promise<RequestArgs> => {
       // verify required parameter 'xApiKey' is not null or undefined
@@ -267,6 +273,7 @@ export const SessionsApiAxiosParamCreator = function (configuration?: Configurat
       await setApiKeyToObject(localVarHeaderParameter, 'x-api-key', configuration);
 
       localVarHeaderParameter['Content-Type'] = 'application/json';
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       if (xApiKey != null) {
         localVarHeaderParameter['x-api-key'] = String(xApiKey);
@@ -331,6 +338,8 @@ export const SessionsApiAxiosParamCreator = function (configuration?: Configurat
 
       // authentication FinaticCompanyApiKey required
       await setApiKeyToObject(localVarHeaderParameter, 'x-api-key', configuration);
+
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       if (xApiKey != null) {
         localVarHeaderParameter['x-api-key'] = String(xApiKey);
@@ -479,18 +488,18 @@ export const SessionsApiFp = function (configuration?: Configuration) {
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * Create an account-first v1 session from a company API key.
+     * Create an account-first v1 session from a company or personal API key.  A personal API key opens a session over its owner\'s own accounts only (``userId`` may be omitted or must be the owner). Every request on that session re-checks the key, and order routes apply its trading settings.
      * @summary Create Session
      * @param {string} xApiKey Company API key
      * @param {FinaticEnvironment} [xFinaticEnvironment] Select the Finatic environment for account-first v1 calls. Defaults to the API-key environment when omitted.
-     * @param {CreateSessionRequest} [createSessionRequest]
+     * @param {CreateSessionRequest | null} [createSessionRequest]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
     async finaticV1PostSessions(
       xApiKey: string,
       xFinaticEnvironment?: FinaticEnvironment,
-      createSessionRequest?: CreateSessionRequest,
+      createSessionRequest?: CreateSessionRequest | null,
       options?: RawAxiosRequestConfig
     ): Promise<
       (axios?: AxiosInstance, basePath?: string) => AxiosPromise<FinaticResponseSessionResponseData>
@@ -624,7 +633,7 @@ export const SessionsApiFactory = function (
         .then((request) => request(axios, basePath));
     },
     /**
-     * Create an account-first v1 session from a company API key.
+     * Create an account-first v1 session from a company or personal API key.  A personal API key opens a session over its owner\'s own accounts only (``userId`` may be omitted or must be the owner). Every request on that session re-checks the key, and order routes apply its trading settings.
      * @summary Create Session
      * @param {SessionsApiFinaticV1PostSessionsRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -665,71 +674,6 @@ export const SessionsApiFactory = function (
     },
   };
 };
-
-/**
- * SessionsApi - interface
- */
-export interface SessionsApiInterface {
-  /**
-   * Get a v1 session by id.
-   * @summary Get Session
-   * @param {SessionsApiFinaticV1GetSessionsSessionIdRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1GetSessionsSessionId(
-    requestParameters: SessionsApiFinaticV1GetSessionsSessionIdRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseSessionResponseData>;
-
-  /**
-   * Poll selected-account sync readiness for a v1 session.
-   * @summary Get Session Sync Status
-   * @param {SessionsApiFinaticV1GetSessionsSessionIdSyncStatusRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1GetSessionsSessionIdSyncStatus(
-    requestParameters: SessionsApiFinaticV1GetSessionsSessionIdSyncStatusRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseSessionSyncStatusResponse>;
-
-  /**
-   * Compatibility user polling route for plural sessions.
-   * @summary Get Session User
-   * @param {SessionsApiFinaticV1GetSessionsSessionIdUserRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1GetSessionsSessionIdUser(
-    requestParameters: SessionsApiFinaticV1GetSessionsSessionIdUserRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseDictStrUnionStrNoneType>;
-
-  /**
-   * Create an account-first v1 session from a company API key.
-   * @summary Create Session
-   * @param {SessionsApiFinaticV1PostSessionsRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1PostSessions(
-    requestParameters: SessionsApiFinaticV1PostSessionsRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseSessionResponseData>;
-
-  /**
-   * Create a one-time portal link token for a v1 session.
-   * @summary Create Portal Link
-   * @param {SessionsApiFinaticV1PostSessionsSessionIdPortalLinksRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1PostSessionsSessionIdPortalLinks(
-    requestParameters: SessionsApiFinaticV1PostSessionsSessionIdPortalLinksRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseTokenResponseData>;
-}
 
 /**
  * Request parameters for finaticV1GetSessionsSessionId operation in SessionsApi.
@@ -796,7 +740,7 @@ export interface SessionsApiFinaticV1PostSessionsRequest {
    */
   readonly xFinaticEnvironment?: FinaticEnvironment;
 
-  readonly createSessionRequest?: CreateSessionRequest;
+  readonly createSessionRequest?: CreateSessionRequest | null;
 }
 
 /**
@@ -819,7 +763,7 @@ export interface SessionsApiFinaticV1PostSessionsSessionIdPortalLinksRequest {
 /**
  * SessionsApi - object-oriented interface
  */
-export class SessionsApi extends BaseAPI implements SessionsApiInterface {
+export class SessionsApi extends BaseAPI {
   /**
    * Get a v1 session by id.
    * @summary Get Session
@@ -884,7 +828,7 @@ export class SessionsApi extends BaseAPI implements SessionsApiInterface {
   }
 
   /**
-   * Create an account-first v1 session from a company API key.
+   * Create an account-first v1 session from a company or personal API key.  A personal API key opens a session over its owner\'s own accounts only (``userId`` may be omitted or must be the owner). Every request on that session re-checks the key, and order routes apply its trading settings.
    * @summary Create Session
    * @param {SessionsApiFinaticV1PostSessionsRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.

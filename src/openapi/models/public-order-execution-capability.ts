@@ -20,8 +20,6 @@ import type { ModifyStrategy } from './modify-strategy';
  * Explicit provider order-modification behavior.
  */
 export interface PublicOrderExecutionCapability {
-  [key: string]: any;
-
   /**
    * Conditions and behavior for the declared strategies.
    */

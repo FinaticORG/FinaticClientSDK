@@ -17,7 +17,6 @@
 import type { FDXAccountGrant } from './fdxaccount-grant';
 
 export interface SuccessPayloadFDXAccountGrant {
-  _id?: string;
   data?: FDXAccountGrant | null;
   meta?: { [key: string]: any } | null;
 }

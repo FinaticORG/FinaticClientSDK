@@ -43,100 +43,22 @@ import type { BrokerConnectionRequest } from '../models';
 // @ts-ignore
 import type { FinaticResponseAny } from '../models';
 // @ts-ignore
-import type { FinaticResponseDictStrStr } from '../models';
-// @ts-ignore
 import type { FinaticResponseFDXAccountGrant } from '../models';
 // @ts-ignore
 import type { FinaticResponseListDictStrAny } from '../models';
-// @ts-ignore
-import type { FinaticResponseListOwnerPortalAccountGrant } from '../models';
 // @ts-ignore
 import type { FinaticResponseOwnerPortalBootstrapResponse } from '../models';
 // @ts-ignore
 import type { FinaticResponseOwnerPortalRevokeAllCompaniesResult } from '../models';
 // @ts-ignore
-import type { FinaticResponseReauthNotificationPreference } from '../models';
-// @ts-ignore
 import type { HTTPValidationError } from '../models';
 // @ts-ignore
-import type { OwnerPortalAccountGrantCreate } from '../models';
-// @ts-ignore
 import type { OwnerPortalAccountGrantUpdate } from '../models';
-// @ts-ignore
-import type { OwnerPortalCompanyPermissionsUpdate } from '../models';
-// @ts-ignore
-import type { ReauthNotificationPreferenceUpdateRequest } from '../models';
 /**
  * OwnerPortalApi - axios parameter creator
  */
 export const OwnerPortalApiAxiosParamCreator = function (configuration?: Configuration) {
   return {
-    /**
-     * Create a fresh consent/grant for an owner-selected account.
-     * @summary Create Owner Connection Account Grant
-     * @param {string} connectionId
-     * @param {OwnerPortalAccountGrantCreate} ownerPortalAccountGrantCreate
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    createOwnerConnectionAccountGrantApiV1OwnerPortalConnectionsConnectionIdAccountGrantsPost:
-      async (
-        connectionId: string,
-        ownerPortalAccountGrantCreate: OwnerPortalAccountGrantCreate,
-        options: RawAxiosRequestConfig = {}
-      ): Promise<RequestArgs> => {
-        // verify required parameter 'connectionId' is not null or undefined
-        assertParamExists(
-          'createOwnerConnectionAccountGrantApiV1OwnerPortalConnectionsConnectionIdAccountGrantsPost',
-          'connectionId',
-          connectionId
-        );
-        // verify required parameter 'ownerPortalAccountGrantCreate' is not null or undefined
-        assertParamExists(
-          'createOwnerConnectionAccountGrantApiV1OwnerPortalConnectionsConnectionIdAccountGrantsPost',
-          'ownerPortalAccountGrantCreate',
-          ownerPortalAccountGrantCreate
-        );
-        const localVarPath =
-          `/api/v1/owner-portal/connections/{connection_id}/account-grants`.replace(
-            `{${'connection_id'}}`,
-            encodeURIComponent(String(connectionId))
-          );
-        // use dummy base URL string because the URL constructor only accepts absolute URLs.
-        const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-        let baseOptions;
-        if (configuration) {
-          baseOptions = configuration.baseOptions;
-        }
-
-        const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options };
-        const localVarHeaderParameter = {} as any;
-        const localVarQueryParameter = {} as any;
-
-        // authentication FinaticOwnerJWT required
-        // http bearer authentication required
-        await setBearerAuthToObject(localVarHeaderParameter, configuration);
-
-        localVarHeaderParameter['Content-Type'] = 'application/json';
-
-        setSearchParams(localVarUrlObj, localVarQueryParameter);
-        let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-        localVarRequestOptions.headers = {
-          ...localVarHeaderParameter,
-          ...headersFromBaseOptions,
-          ...options.headers,
-        };
-        localVarRequestOptions.data = serializeDataIfNeeded(
-          ownerPortalAccountGrantCreate,
-          localVarRequestOptions,
-          configuration
-        );
-
-        return {
-          url: toPathString(localVarUrlObj),
-          options: localVarRequestOptions,
-        };
-      },
     /**
      * Return all user connections and union company directory with per-connection grants.
      * @summary Get Owner Portal Bootstrap
@@ -162,103 +84,7 @@ export const OwnerPortalApiAxiosParamCreator = function (configuration?: Configu
       // http bearer authentication required
       await setBearerAuthToObject(localVarHeaderParameter, configuration);
 
-      setSearchParams(localVarUrlObj, localVarQueryParameter);
-      let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-      localVarRequestOptions.headers = {
-        ...localVarHeaderParameter,
-        ...headersFromBaseOptions,
-        ...options.headers,
-      };
-
-      return {
-        url: toPathString(localVarUrlObj),
-        options: localVarRequestOptions,
-      };
-    },
-    /**
-     * Read reauth email preference for a user-owned connection.
-     * @summary Get Owner Reauth Notification Preference
-     * @param {string} connectionId
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    getOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferenceGet:
-      async (connectionId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
-        // verify required parameter 'connectionId' is not null or undefined
-        assertParamExists(
-          'getOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferenceGet',
-          'connectionId',
-          connectionId
-        );
-        const localVarPath =
-          `/api/v1/owner-portal/connections/{connection_id}/reauth-notification-preference`.replace(
-            `{${'connection_id'}}`,
-            encodeURIComponent(String(connectionId))
-          );
-        // use dummy base URL string because the URL constructor only accepts absolute URLs.
-        const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-        let baseOptions;
-        if (configuration) {
-          baseOptions = configuration.baseOptions;
-        }
-
-        const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options };
-        const localVarHeaderParameter = {} as any;
-        const localVarQueryParameter = {} as any;
-
-        // authentication FinaticOwnerJWT required
-        // http bearer authentication required
-        await setBearerAuthToObject(localVarHeaderParameter, configuration);
-
-        setSearchParams(localVarUrlObj, localVarQueryParameter);
-        let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-        localVarRequestOptions.headers = {
-          ...localVarHeaderParameter,
-          ...headersFromBaseOptions,
-          ...options.headers,
-        };
-
-        return {
-          url: toPathString(localVarUrlObj),
-          options: localVarRequestOptions,
-        };
-      },
-    /**
-     * List FDX account grants for an owner-owned connection (manage UI).
-     * @summary List Owner Connection Account Grants
-     * @param {string} connectionId
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    listOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdAccountGrantsGet: async (
-      connectionId: string,
-      options: RawAxiosRequestConfig = {}
-    ): Promise<RequestArgs> => {
-      // verify required parameter 'connectionId' is not null or undefined
-      assertParamExists(
-        'listOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdAccountGrantsGet',
-        'connectionId',
-        connectionId
-      );
-      const localVarPath =
-        `/api/v1/owner-portal/connections/{connection_id}/account-grants`.replace(
-          `{${'connection_id'}}`,
-          encodeURIComponent(String(connectionId))
-        );
-      // use dummy base URL string because the URL constructor only accepts absolute URLs.
-      const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-      let baseOptions;
-      if (configuration) {
-        baseOptions = configuration.baseOptions;
-      }
-
-      const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options };
-      const localVarHeaderParameter = {} as any;
-      const localVarQueryParameter = {} as any;
-
-      // authentication FinaticOwnerJWT required
-      // http bearer authentication required
-      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       setSearchParams(localVarUrlObj, localVarQueryParameter);
       let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
@@ -273,54 +99,6 @@ export const OwnerPortalApiAxiosParamCreator = function (configuration?: Configu
         options: localVarRequestOptions,
       };
     },
-    /**
-     * List broker accounts for an owner-owned connection (no company session).
-     * @summary List Owner Connection Discovered Accounts
-     * @param {string} connectionId
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    listOwnerConnectionDiscoveredAccountsApiV1OwnerPortalConnectionsConnectionIdDiscoveredAccountsGet:
-      async (connectionId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
-        // verify required parameter 'connectionId' is not null or undefined
-        assertParamExists(
-          'listOwnerConnectionDiscoveredAccountsApiV1OwnerPortalConnectionsConnectionIdDiscoveredAccountsGet',
-          'connectionId',
-          connectionId
-        );
-        const localVarPath =
-          `/api/v1/owner-portal/connections/{connection_id}/discovered-accounts`.replace(
-            `{${'connection_id'}}`,
-            encodeURIComponent(String(connectionId))
-          );
-        // use dummy base URL string because the URL constructor only accepts absolute URLs.
-        const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-        let baseOptions;
-        if (configuration) {
-          baseOptions = configuration.baseOptions;
-        }
-
-        const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options };
-        const localVarHeaderParameter = {} as any;
-        const localVarQueryParameter = {} as any;
-
-        // authentication FinaticOwnerJWT required
-        // http bearer authentication required
-        await setBearerAuthToObject(localVarHeaderParameter, configuration);
-
-        setSearchParams(localVarUrlObj, localVarQueryParameter);
-        let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-        localVarRequestOptions.headers = {
-          ...localVarHeaderParameter,
-          ...headersFromBaseOptions,
-          ...options.headers,
-        };
-
-        return {
-          url: toPathString(localVarUrlObj),
-          options: localVarRequestOptions,
-        };
-      },
     /**
      * Return institution catalog for owner-portal connect/reconnect flows.
      * @summary List Owner Portal Institutions
@@ -345,6 +123,8 @@ export const OwnerPortalApiAxiosParamCreator = function (configuration?: Configu
       // authentication FinaticOwnerJWT required
       // http bearer authentication required
       await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       setSearchParams(localVarUrlObj, localVarQueryParameter);
       let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
@@ -393,6 +173,7 @@ export const OwnerPortalApiAxiosParamCreator = function (configuration?: Configu
       await setBearerAuthToObject(localVarHeaderParameter, configuration);
 
       localVarHeaderParameter['Content-Type'] = 'application/json';
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       setSearchParams(localVarUrlObj, localVarQueryParameter);
       let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
@@ -448,6 +229,8 @@ export const OwnerPortalApiAxiosParamCreator = function (configuration?: Configu
       // http bearer authentication required
       await setBearerAuthToObject(localVarHeaderParameter, configuration);
 
+      localVarHeaderParameter['Accept'] = 'application/json';
+
       setSearchParams(localVarUrlObj, localVarQueryParameter);
       let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
       localVarRequestOptions.headers = {
@@ -465,11 +248,20 @@ export const OwnerPortalApiAxiosParamCreator = function (configuration?: Configu
      * Revoke every account grant for a connection.
      * @summary Revoke All Owner Connection Account Grants
      * @param {string} connectionId
+     * @param {string | null} [idempotencyKey]
+     * @param {string | null} [xCorrelationID]
+     * @param {string | null} [xOperationID]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
     revokeAllOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesDelete:
-      async (connectionId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+      async (
+        connectionId: string,
+        idempotencyKey?: string | null,
+        xCorrelationID?: string | null,
+        xOperationID?: string | null,
+        options: RawAxiosRequestConfig = {}
+      ): Promise<RequestArgs> => {
         // verify required parameter 'connectionId' is not null or undefined
         assertParamExists(
           'revokeAllOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesDelete',
@@ -495,6 +287,17 @@ export const OwnerPortalApiAxiosParamCreator = function (configuration?: Configu
         // http bearer authentication required
         await setBearerAuthToObject(localVarHeaderParameter, configuration);
 
+        localVarHeaderParameter['Accept'] = 'application/json';
+
+        if (idempotencyKey != null) {
+          localVarHeaderParameter['Idempotency-Key'] = String(idempotencyKey);
+        }
+        if (xCorrelationID != null) {
+          localVarHeaderParameter['X-Correlation-ID'] = String(xCorrelationID);
+        }
+        if (xOperationID != null) {
+          localVarHeaderParameter['X-Operation-ID'] = String(xOperationID);
+        }
         setSearchParams(localVarUrlObj, localVarQueryParameter);
         let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
         localVarRequestOptions.headers = {
@@ -512,11 +315,17 @@ export const OwnerPortalApiAxiosParamCreator = function (configuration?: Configu
      * Revoke an account grant owned by the authenticated user.
      * @summary Revoke Owner Account Grant
      * @param {string} grantId
+     * @param {string | null} [idempotencyKey]
+     * @param {string | null} [xCorrelationID]
+     * @param {string | null} [xOperationID]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
     revokeOwnerAccountGrantApiV1OwnerPortalAccountGrantsGrantIdRevokePost: async (
       grantId: string,
+      idempotencyKey?: string | null,
+      xCorrelationID?: string | null,
+      xOperationID?: string | null,
       options: RawAxiosRequestConfig = {}
     ): Promise<RequestArgs> => {
       // verify required parameter 'grantId' is not null or undefined
@@ -544,6 +353,17 @@ export const OwnerPortalApiAxiosParamCreator = function (configuration?: Configu
       // http bearer authentication required
       await setBearerAuthToObject(localVarHeaderParameter, configuration);
 
+      localVarHeaderParameter['Accept'] = 'application/json';
+
+      if (idempotencyKey != null) {
+        localVarHeaderParameter['Idempotency-Key'] = String(idempotencyKey);
+      }
+      if (xCorrelationID != null) {
+        localVarHeaderParameter['X-Correlation-ID'] = String(xCorrelationID);
+      }
+      if (xOperationID != null) {
+        localVarHeaderParameter['X-Operation-ID'] = String(xOperationID);
+      }
       setSearchParams(localVarUrlObj, localVarQueryParameter);
       let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
       localVarRequestOptions.headers = {
@@ -557,64 +377,6 @@ export const OwnerPortalApiAxiosParamCreator = function (configuration?: Configu
         options: localVarRequestOptions,
       };
     },
-    /**
-     * Remove one company\'s access to a connection.
-     * @summary Revoke Owner Connection Account Grants
-     * @param {string} connectionId
-     * @param {string} companyId
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    revokeOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdDelete:
-      async (
-        connectionId: string,
-        companyId: string,
-        options: RawAxiosRequestConfig = {}
-      ): Promise<RequestArgs> => {
-        // verify required parameter 'connectionId' is not null or undefined
-        assertParamExists(
-          'revokeOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdDelete',
-          'connectionId',
-          connectionId
-        );
-        // verify required parameter 'companyId' is not null or undefined
-        assertParamExists(
-          'revokeOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdDelete',
-          'companyId',
-          companyId
-        );
-        const localVarPath =
-          `/api/v1/owner-portal/connections/{connection_id}/companies/{company_id}`
-            .replace(`{${'connection_id'}}`, encodeURIComponent(String(connectionId)))
-            .replace(`{${'company_id'}}`, encodeURIComponent(String(companyId)));
-        // use dummy base URL string because the URL constructor only accepts absolute URLs.
-        const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-        let baseOptions;
-        if (configuration) {
-          baseOptions = configuration.baseOptions;
-        }
-
-        const localVarRequestOptions = { method: 'DELETE', ...baseOptions, ...options };
-        const localVarHeaderParameter = {} as any;
-        const localVarQueryParameter = {} as any;
-
-        // authentication FinaticOwnerJWT required
-        // http bearer authentication required
-        await setBearerAuthToObject(localVarHeaderParameter, configuration);
-
-        setSearchParams(localVarUrlObj, localVarQueryParameter);
-        let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-        localVarRequestOptions.headers = {
-          ...localVarHeaderParameter,
-          ...headersFromBaseOptions,
-          ...options.headers,
-        };
-
-        return {
-          url: toPathString(localVarUrlObj),
-          options: localVarRequestOptions,
-        };
-      },
     /**
      * Update resource clusters / trade on an account grant the user owns.
      * @summary Update Owner Account Grant
@@ -660,6 +422,7 @@ export const OwnerPortalApiAxiosParamCreator = function (configuration?: Configu
       await setBearerAuthToObject(localVarHeaderParameter, configuration);
 
       localVarHeaderParameter['Content-Type'] = 'application/json';
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       setSearchParams(localVarUrlObj, localVarQueryParameter);
       let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
@@ -679,145 +442,6 @@ export const OwnerPortalApiAxiosParamCreator = function (configuration?: Configu
         options: localVarRequestOptions,
       };
     },
-    /**
-     * Create or update account grants for one company on a user-owned connection.
-     * @summary Update Owner Connection Company Permissions
-     * @param {string} connectionId
-     * @param {string} companyId
-     * @param {OwnerPortalCompanyPermissionsUpdate} ownerPortalCompanyPermissionsUpdate
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    updateOwnerConnectionCompanyPermissionsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdPermissionsPatch:
-      async (
-        connectionId: string,
-        companyId: string,
-        ownerPortalCompanyPermissionsUpdate: OwnerPortalCompanyPermissionsUpdate,
-        options: RawAxiosRequestConfig = {}
-      ): Promise<RequestArgs> => {
-        // verify required parameter 'connectionId' is not null or undefined
-        assertParamExists(
-          'updateOwnerConnectionCompanyPermissionsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdPermissionsPatch',
-          'connectionId',
-          connectionId
-        );
-        // verify required parameter 'companyId' is not null or undefined
-        assertParamExists(
-          'updateOwnerConnectionCompanyPermissionsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdPermissionsPatch',
-          'companyId',
-          companyId
-        );
-        // verify required parameter 'ownerPortalCompanyPermissionsUpdate' is not null or undefined
-        assertParamExists(
-          'updateOwnerConnectionCompanyPermissionsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdPermissionsPatch',
-          'ownerPortalCompanyPermissionsUpdate',
-          ownerPortalCompanyPermissionsUpdate
-        );
-        const localVarPath =
-          `/api/v1/owner-portal/connections/{connection_id}/companies/{company_id}/permissions`
-            .replace(`{${'connection_id'}}`, encodeURIComponent(String(connectionId)))
-            .replace(`{${'company_id'}}`, encodeURIComponent(String(companyId)));
-        // use dummy base URL string because the URL constructor only accepts absolute URLs.
-        const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-        let baseOptions;
-        if (configuration) {
-          baseOptions = configuration.baseOptions;
-        }
-
-        const localVarRequestOptions = { method: 'PATCH', ...baseOptions, ...options };
-        const localVarHeaderParameter = {} as any;
-        const localVarQueryParameter = {} as any;
-
-        // authentication FinaticOwnerJWT required
-        // http bearer authentication required
-        await setBearerAuthToObject(localVarHeaderParameter, configuration);
-
-        localVarHeaderParameter['Content-Type'] = 'application/json';
-
-        setSearchParams(localVarUrlObj, localVarQueryParameter);
-        let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-        localVarRequestOptions.headers = {
-          ...localVarHeaderParameter,
-          ...headersFromBaseOptions,
-          ...options.headers,
-        };
-        localVarRequestOptions.data = serializeDataIfNeeded(
-          ownerPortalCompanyPermissionsUpdate,
-          localVarRequestOptions,
-          configuration
-        );
-
-        return {
-          url: toPathString(localVarUrlObj),
-          options: localVarRequestOptions,
-        };
-      },
-    /**
-     * Persist reauth email preference for a user-owned connection.
-     * @summary Update Owner Reauth Notification Preference
-     * @param {string} connectionId
-     * @param {ReauthNotificationPreferenceUpdateRequest} reauthNotificationPreferenceUpdateRequest
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    updateOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferencePatch:
-      async (
-        connectionId: string,
-        reauthNotificationPreferenceUpdateRequest: ReauthNotificationPreferenceUpdateRequest,
-        options: RawAxiosRequestConfig = {}
-      ): Promise<RequestArgs> => {
-        // verify required parameter 'connectionId' is not null or undefined
-        assertParamExists(
-          'updateOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferencePatch',
-          'connectionId',
-          connectionId
-        );
-        // verify required parameter 'reauthNotificationPreferenceUpdateRequest' is not null or undefined
-        assertParamExists(
-          'updateOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferencePatch',
-          'reauthNotificationPreferenceUpdateRequest',
-          reauthNotificationPreferenceUpdateRequest
-        );
-        const localVarPath =
-          `/api/v1/owner-portal/connections/{connection_id}/reauth-notification-preference`.replace(
-            `{${'connection_id'}}`,
-            encodeURIComponent(String(connectionId))
-          );
-        // use dummy base URL string because the URL constructor only accepts absolute URLs.
-        const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-        let baseOptions;
-        if (configuration) {
-          baseOptions = configuration.baseOptions;
-        }
-
-        const localVarRequestOptions = { method: 'PATCH', ...baseOptions, ...options };
-        const localVarHeaderParameter = {} as any;
-        const localVarQueryParameter = {} as any;
-
-        // authentication FinaticOwnerJWT required
-        // http bearer authentication required
-        await setBearerAuthToObject(localVarHeaderParameter, configuration);
-
-        localVarHeaderParameter['Content-Type'] = 'application/json';
-
-        setSearchParams(localVarUrlObj, localVarQueryParameter);
-        let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-        localVarRequestOptions.headers = {
-          ...localVarHeaderParameter,
-          ...headersFromBaseOptions,
-          ...options.headers,
-        };
-        localVarRequestOptions.data = serializeDataIfNeeded(
-          reauthNotificationPreferenceUpdateRequest,
-          localVarRequestOptions,
-          configuration
-        );
-
-        return {
-          url: toPathString(localVarUrlObj),
-          options: localVarRequestOptions,
-        };
-      },
   };
 };
 
@@ -827,40 +451,6 @@ export const OwnerPortalApiAxiosParamCreator = function (configuration?: Configu
 export const OwnerPortalApiFp = function (configuration?: Configuration) {
   const localVarAxiosParamCreator = OwnerPortalApiAxiosParamCreator(configuration);
   return {
-    /**
-     * Create a fresh consent/grant for an owner-selected account.
-     * @summary Create Owner Connection Account Grant
-     * @param {string} connectionId
-     * @param {OwnerPortalAccountGrantCreate} ownerPortalAccountGrantCreate
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    async createOwnerConnectionAccountGrantApiV1OwnerPortalConnectionsConnectionIdAccountGrantsPost(
-      connectionId: string,
-      ownerPortalAccountGrantCreate: OwnerPortalAccountGrantCreate,
-      options?: RawAxiosRequestConfig
-    ): Promise<
-      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<FinaticResponseFDXAccountGrant>
-    > {
-      const localVarAxiosArgs =
-        await localVarAxiosParamCreator.createOwnerConnectionAccountGrantApiV1OwnerPortalConnectionsConnectionIdAccountGrantsPost(
-          connectionId,
-          ownerPortalAccountGrantCreate,
-          options
-        );
-      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-      const localVarOperationServerBasePath =
-        operationServerMap[
-          'OwnerPortalApi.createOwnerConnectionAccountGrantApiV1OwnerPortalConnectionsConnectionIdAccountGrantsPost'
-        ]?.[localVarOperationServerIndex]?.url;
-      return (axios, basePath) =>
-        createRequestFunction(
-          localVarAxiosArgs,
-          globalAxios,
-          BASE_PATH,
-          configuration
-        )(axios, localVarOperationServerBasePath || basePath);
-    },
     /**
      * Return all user connections and union company directory with per-connection grants.
      * @summary Get Owner Portal Bootstrap
@@ -884,105 +474,6 @@ export const OwnerPortalApiFp = function (configuration?: Configuration) {
         operationServerMap['OwnerPortalApi.getOwnerPortalBootstrapApiV1OwnerPortalBootstrapGet']?.[
           localVarOperationServerIndex
         ]?.url;
-      return (axios, basePath) =>
-        createRequestFunction(
-          localVarAxiosArgs,
-          globalAxios,
-          BASE_PATH,
-          configuration
-        )(axios, localVarOperationServerBasePath || basePath);
-    },
-    /**
-     * Read reauth email preference for a user-owned connection.
-     * @summary Get Owner Reauth Notification Preference
-     * @param {string} connectionId
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    async getOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferenceGet(
-      connectionId: string,
-      options?: RawAxiosRequestConfig
-    ): Promise<
-      (
-        axios?: AxiosInstance,
-        basePath?: string
-      ) => AxiosPromise<FinaticResponseReauthNotificationPreference>
-    > {
-      const localVarAxiosArgs =
-        await localVarAxiosParamCreator.getOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferenceGet(
-          connectionId,
-          options
-        );
-      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-      const localVarOperationServerBasePath =
-        operationServerMap[
-          'OwnerPortalApi.getOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferenceGet'
-        ]?.[localVarOperationServerIndex]?.url;
-      return (axios, basePath) =>
-        createRequestFunction(
-          localVarAxiosArgs,
-          globalAxios,
-          BASE_PATH,
-          configuration
-        )(axios, localVarOperationServerBasePath || basePath);
-    },
-    /**
-     * List FDX account grants for an owner-owned connection (manage UI).
-     * @summary List Owner Connection Account Grants
-     * @param {string} connectionId
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    async listOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdAccountGrantsGet(
-      connectionId: string,
-      options?: RawAxiosRequestConfig
-    ): Promise<
-      (
-        axios?: AxiosInstance,
-        basePath?: string
-      ) => AxiosPromise<FinaticResponseListOwnerPortalAccountGrant>
-    > {
-      const localVarAxiosArgs =
-        await localVarAxiosParamCreator.listOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdAccountGrantsGet(
-          connectionId,
-          options
-        );
-      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-      const localVarOperationServerBasePath =
-        operationServerMap[
-          'OwnerPortalApi.listOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdAccountGrantsGet'
-        ]?.[localVarOperationServerIndex]?.url;
-      return (axios, basePath) =>
-        createRequestFunction(
-          localVarAxiosArgs,
-          globalAxios,
-          BASE_PATH,
-          configuration
-        )(axios, localVarOperationServerBasePath || basePath);
-    },
-    /**
-     * List broker accounts for an owner-owned connection (no company session).
-     * @summary List Owner Connection Discovered Accounts
-     * @param {string} connectionId
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    async listOwnerConnectionDiscoveredAccountsApiV1OwnerPortalConnectionsConnectionIdDiscoveredAccountsGet(
-      connectionId: string,
-      options?: RawAxiosRequestConfig
-    ): Promise<
-      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<FinaticResponseListDictStrAny>
-    > {
-      const localVarAxiosArgs =
-        await localVarAxiosParamCreator.listOwnerConnectionDiscoveredAccountsApiV1OwnerPortalConnectionsConnectionIdDiscoveredAccountsGet(
-          connectionId,
-          options
-        );
-      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-      const localVarOperationServerBasePath =
-        operationServerMap[
-          'OwnerPortalApi.listOwnerConnectionDiscoveredAccountsApiV1OwnerPortalConnectionsConnectionIdDiscoveredAccountsGet'
-        ]?.[localVarOperationServerIndex]?.url;
       return (axios, basePath) =>
         createRequestFunction(
           localVarAxiosArgs,
@@ -1086,11 +577,17 @@ export const OwnerPortalApiFp = function (configuration?: Configuration) {
      * Revoke every account grant for a connection.
      * @summary Revoke All Owner Connection Account Grants
      * @param {string} connectionId
+     * @param {string | null} [idempotencyKey]
+     * @param {string | null} [xCorrelationID]
+     * @param {string | null} [xOperationID]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
     async revokeAllOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesDelete(
       connectionId: string,
+      idempotencyKey?: string | null,
+      xCorrelationID?: string | null,
+      xOperationID?: string | null,
       options?: RawAxiosRequestConfig
     ): Promise<
       (
@@ -1101,6 +598,9 @@ export const OwnerPortalApiFp = function (configuration?: Configuration) {
       const localVarAxiosArgs =
         await localVarAxiosParamCreator.revokeAllOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesDelete(
           connectionId,
+          idempotencyKey,
+          xCorrelationID,
+          xOperationID,
           options
         );
       const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
@@ -1120,11 +620,17 @@ export const OwnerPortalApiFp = function (configuration?: Configuration) {
      * Revoke an account grant owned by the authenticated user.
      * @summary Revoke Owner Account Grant
      * @param {string} grantId
+     * @param {string | null} [idempotencyKey]
+     * @param {string | null} [xCorrelationID]
+     * @param {string | null} [xOperationID]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
     async revokeOwnerAccountGrantApiV1OwnerPortalAccountGrantsGrantIdRevokePost(
       grantId: string,
+      idempotencyKey?: string | null,
+      xCorrelationID?: string | null,
+      xOperationID?: string | null,
       options?: RawAxiosRequestConfig
     ): Promise<
       (axios?: AxiosInstance, basePath?: string) => AxiosPromise<FinaticResponseFDXAccountGrant>
@@ -1132,46 +638,15 @@ export const OwnerPortalApiFp = function (configuration?: Configuration) {
       const localVarAxiosArgs =
         await localVarAxiosParamCreator.revokeOwnerAccountGrantApiV1OwnerPortalAccountGrantsGrantIdRevokePost(
           grantId,
+          idempotencyKey,
+          xCorrelationID,
+          xOperationID,
           options
         );
       const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
       const localVarOperationServerBasePath =
         operationServerMap[
           'OwnerPortalApi.revokeOwnerAccountGrantApiV1OwnerPortalAccountGrantsGrantIdRevokePost'
-        ]?.[localVarOperationServerIndex]?.url;
-      return (axios, basePath) =>
-        createRequestFunction(
-          localVarAxiosArgs,
-          globalAxios,
-          BASE_PATH,
-          configuration
-        )(axios, localVarOperationServerBasePath || basePath);
-    },
-    /**
-     * Remove one company\'s access to a connection.
-     * @summary Revoke Owner Connection Account Grants
-     * @param {string} connectionId
-     * @param {string} companyId
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    async revokeOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdDelete(
-      connectionId: string,
-      companyId: string,
-      options?: RawAxiosRequestConfig
-    ): Promise<
-      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<FinaticResponseDictStrStr>
-    > {
-      const localVarAxiosArgs =
-        await localVarAxiosParamCreator.revokeOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdDelete(
-          connectionId,
-          companyId,
-          options
-        );
-      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-      const localVarOperationServerBasePath =
-        operationServerMap[
-          'OwnerPortalApi.revokeOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdDelete'
         ]?.[localVarOperationServerIndex]?.url;
       return (axios, basePath) =>
         createRequestFunction(
@@ -1215,80 +690,6 @@ export const OwnerPortalApiFp = function (configuration?: Configuration) {
           configuration
         )(axios, localVarOperationServerBasePath || basePath);
     },
-    /**
-     * Create or update account grants for one company on a user-owned connection.
-     * @summary Update Owner Connection Company Permissions
-     * @param {string} connectionId
-     * @param {string} companyId
-     * @param {OwnerPortalCompanyPermissionsUpdate} ownerPortalCompanyPermissionsUpdate
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    async updateOwnerConnectionCompanyPermissionsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdPermissionsPatch(
-      connectionId: string,
-      companyId: string,
-      ownerPortalCompanyPermissionsUpdate: OwnerPortalCompanyPermissionsUpdate,
-      options?: RawAxiosRequestConfig
-    ): Promise<
-      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<FinaticResponseDictStrStr>
-    > {
-      const localVarAxiosArgs =
-        await localVarAxiosParamCreator.updateOwnerConnectionCompanyPermissionsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdPermissionsPatch(
-          connectionId,
-          companyId,
-          ownerPortalCompanyPermissionsUpdate,
-          options
-        );
-      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-      const localVarOperationServerBasePath =
-        operationServerMap[
-          'OwnerPortalApi.updateOwnerConnectionCompanyPermissionsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdPermissionsPatch'
-        ]?.[localVarOperationServerIndex]?.url;
-      return (axios, basePath) =>
-        createRequestFunction(
-          localVarAxiosArgs,
-          globalAxios,
-          BASE_PATH,
-          configuration
-        )(axios, localVarOperationServerBasePath || basePath);
-    },
-    /**
-     * Persist reauth email preference for a user-owned connection.
-     * @summary Update Owner Reauth Notification Preference
-     * @param {string} connectionId
-     * @param {ReauthNotificationPreferenceUpdateRequest} reauthNotificationPreferenceUpdateRequest
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    async updateOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferencePatch(
-      connectionId: string,
-      reauthNotificationPreferenceUpdateRequest: ReauthNotificationPreferenceUpdateRequest,
-      options?: RawAxiosRequestConfig
-    ): Promise<
-      (
-        axios?: AxiosInstance,
-        basePath?: string
-      ) => AxiosPromise<FinaticResponseReauthNotificationPreference>
-    > {
-      const localVarAxiosArgs =
-        await localVarAxiosParamCreator.updateOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferencePatch(
-          connectionId,
-          reauthNotificationPreferenceUpdateRequest,
-          options
-        );
-      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-      const localVarOperationServerBasePath =
-        operationServerMap[
-          'OwnerPortalApi.updateOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferencePatch'
-        ]?.[localVarOperationServerIndex]?.url;
-      return (axios, basePath) =>
-        createRequestFunction(
-          localVarAxiosArgs,
-          globalAxios,
-          BASE_PATH,
-          configuration
-        )(axios, localVarOperationServerBasePath || basePath);
-    },
   };
 };
 
@@ -1303,25 +704,6 @@ export const OwnerPortalApiFactory = function (
   const localVarFp = OwnerPortalApiFp(configuration);
   return {
     /**
-     * Create a fresh consent/grant for an owner-selected account.
-     * @summary Create Owner Connection Account Grant
-     * @param {OwnerPortalApiCreateOwnerConnectionAccountGrantApiV1OwnerPortalConnectionsConnectionIdAccountGrantsPostRequest} requestParameters Request parameters.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    createOwnerConnectionAccountGrantApiV1OwnerPortalConnectionsConnectionIdAccountGrantsPost(
-      requestParameters: OwnerPortalApiCreateOwnerConnectionAccountGrantApiV1OwnerPortalConnectionsConnectionIdAccountGrantsPostRequest,
-      options?: RawAxiosRequestConfig
-    ): AxiosPromise<FinaticResponseFDXAccountGrant> {
-      return localVarFp
-        .createOwnerConnectionAccountGrantApiV1OwnerPortalConnectionsConnectionIdAccountGrantsPost(
-          requestParameters.connectionId,
-          requestParameters.ownerPortalAccountGrantCreate,
-          options
-        )
-        .then((request) => request(axios, basePath));
-    },
-    /**
      * Return all user connections and union company directory with per-connection grants.
      * @summary Get Owner Portal Bootstrap
      * @param {*} [options] Override http request option.
@@ -1332,60 +714,6 @@ export const OwnerPortalApiFactory = function (
     ): AxiosPromise<FinaticResponseOwnerPortalBootstrapResponse> {
       return localVarFp
         .getOwnerPortalBootstrapApiV1OwnerPortalBootstrapGet(options)
-        .then((request) => request(axios, basePath));
-    },
-    /**
-     * Read reauth email preference for a user-owned connection.
-     * @summary Get Owner Reauth Notification Preference
-     * @param {OwnerPortalApiGetOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferenceGetRequest} requestParameters Request parameters.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    getOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferenceGet(
-      requestParameters: OwnerPortalApiGetOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferenceGetRequest,
-      options?: RawAxiosRequestConfig
-    ): AxiosPromise<FinaticResponseReauthNotificationPreference> {
-      return localVarFp
-        .getOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferenceGet(
-          requestParameters.connectionId,
-          options
-        )
-        .then((request) => request(axios, basePath));
-    },
-    /**
-     * List FDX account grants for an owner-owned connection (manage UI).
-     * @summary List Owner Connection Account Grants
-     * @param {OwnerPortalApiListOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdAccountGrantsGetRequest} requestParameters Request parameters.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    listOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdAccountGrantsGet(
-      requestParameters: OwnerPortalApiListOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdAccountGrantsGetRequest,
-      options?: RawAxiosRequestConfig
-    ): AxiosPromise<FinaticResponseListOwnerPortalAccountGrant> {
-      return localVarFp
-        .listOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdAccountGrantsGet(
-          requestParameters.connectionId,
-          options
-        )
-        .then((request) => request(axios, basePath));
-    },
-    /**
-     * List broker accounts for an owner-owned connection (no company session).
-     * @summary List Owner Connection Discovered Accounts
-     * @param {OwnerPortalApiListOwnerConnectionDiscoveredAccountsApiV1OwnerPortalConnectionsConnectionIdDiscoveredAccountsGetRequest} requestParameters Request parameters.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    listOwnerConnectionDiscoveredAccountsApiV1OwnerPortalConnectionsConnectionIdDiscoveredAccountsGet(
-      requestParameters: OwnerPortalApiListOwnerConnectionDiscoveredAccountsApiV1OwnerPortalConnectionsConnectionIdDiscoveredAccountsGetRequest,
-      options?: RawAxiosRequestConfig
-    ): AxiosPromise<FinaticResponseListDictStrAny> {
-      return localVarFp
-        .listOwnerConnectionDiscoveredAccountsApiV1OwnerPortalConnectionsConnectionIdDiscoveredAccountsGet(
-          requestParameters.connectionId,
-          options
-        )
         .then((request) => request(axios, basePath));
     },
     /**
@@ -1451,6 +779,9 @@ export const OwnerPortalApiFactory = function (
       return localVarFp
         .revokeAllOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesDelete(
           requestParameters.connectionId,
+          requestParameters.idempotencyKey,
+          requestParameters.xCorrelationID,
+          requestParameters.xOperationID,
           options
         )
         .then((request) => request(axios, basePath));
@@ -1469,25 +800,9 @@ export const OwnerPortalApiFactory = function (
       return localVarFp
         .revokeOwnerAccountGrantApiV1OwnerPortalAccountGrantsGrantIdRevokePost(
           requestParameters.grantId,
-          options
-        )
-        .then((request) => request(axios, basePath));
-    },
-    /**
-     * Remove one company\'s access to a connection.
-     * @summary Revoke Owner Connection Account Grants
-     * @param {OwnerPortalApiRevokeOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdDeleteRequest} requestParameters Request parameters.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    revokeOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdDelete(
-      requestParameters: OwnerPortalApiRevokeOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdDeleteRequest,
-      options?: RawAxiosRequestConfig
-    ): AxiosPromise<FinaticResponseDictStrStr> {
-      return localVarFp
-        .revokeOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdDelete(
-          requestParameters.connectionId,
-          requestParameters.companyId,
+          requestParameters.idempotencyKey,
+          requestParameters.xCorrelationID,
+          requestParameters.xOperationID,
           options
         )
         .then((request) => request(axios, basePath));
@@ -1511,246 +826,8 @@ export const OwnerPortalApiFactory = function (
         )
         .then((request) => request(axios, basePath));
     },
-    /**
-     * Create or update account grants for one company on a user-owned connection.
-     * @summary Update Owner Connection Company Permissions
-     * @param {OwnerPortalApiUpdateOwnerConnectionCompanyPermissionsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdPermissionsPatchRequest} requestParameters Request parameters.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    updateOwnerConnectionCompanyPermissionsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdPermissionsPatch(
-      requestParameters: OwnerPortalApiUpdateOwnerConnectionCompanyPermissionsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdPermissionsPatchRequest,
-      options?: RawAxiosRequestConfig
-    ): AxiosPromise<FinaticResponseDictStrStr> {
-      return localVarFp
-        .updateOwnerConnectionCompanyPermissionsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdPermissionsPatch(
-          requestParameters.connectionId,
-          requestParameters.companyId,
-          requestParameters.ownerPortalCompanyPermissionsUpdate,
-          options
-        )
-        .then((request) => request(axios, basePath));
-    },
-    /**
-     * Persist reauth email preference for a user-owned connection.
-     * @summary Update Owner Reauth Notification Preference
-     * @param {OwnerPortalApiUpdateOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferencePatchRequest} requestParameters Request parameters.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    updateOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferencePatch(
-      requestParameters: OwnerPortalApiUpdateOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferencePatchRequest,
-      options?: RawAxiosRequestConfig
-    ): AxiosPromise<FinaticResponseReauthNotificationPreference> {
-      return localVarFp
-        .updateOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferencePatch(
-          requestParameters.connectionId,
-          requestParameters.reauthNotificationPreferenceUpdateRequest,
-          options
-        )
-        .then((request) => request(axios, basePath));
-    },
   };
 };
-
-/**
- * OwnerPortalApi - interface
- */
-export interface OwnerPortalApiInterface {
-  /**
-   * Create a fresh consent/grant for an owner-selected account.
-   * @summary Create Owner Connection Account Grant
-   * @param {OwnerPortalApiCreateOwnerConnectionAccountGrantApiV1OwnerPortalConnectionsConnectionIdAccountGrantsPostRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  createOwnerConnectionAccountGrantApiV1OwnerPortalConnectionsConnectionIdAccountGrantsPost(
-    requestParameters: OwnerPortalApiCreateOwnerConnectionAccountGrantApiV1OwnerPortalConnectionsConnectionIdAccountGrantsPostRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseFDXAccountGrant>;
-
-  /**
-   * Return all user connections and union company directory with per-connection grants.
-   * @summary Get Owner Portal Bootstrap
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  getOwnerPortalBootstrapApiV1OwnerPortalBootstrapGet(
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseOwnerPortalBootstrapResponse>;
-
-  /**
-   * Read reauth email preference for a user-owned connection.
-   * @summary Get Owner Reauth Notification Preference
-   * @param {OwnerPortalApiGetOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferenceGetRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  getOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferenceGet(
-    requestParameters: OwnerPortalApiGetOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferenceGetRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseReauthNotificationPreference>;
-
-  /**
-   * List FDX account grants for an owner-owned connection (manage UI).
-   * @summary List Owner Connection Account Grants
-   * @param {OwnerPortalApiListOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdAccountGrantsGetRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  listOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdAccountGrantsGet(
-    requestParameters: OwnerPortalApiListOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdAccountGrantsGetRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseListOwnerPortalAccountGrant>;
-
-  /**
-   * List broker accounts for an owner-owned connection (no company session).
-   * @summary List Owner Connection Discovered Accounts
-   * @param {OwnerPortalApiListOwnerConnectionDiscoveredAccountsApiV1OwnerPortalConnectionsConnectionIdDiscoveredAccountsGetRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  listOwnerConnectionDiscoveredAccountsApiV1OwnerPortalConnectionsConnectionIdDiscoveredAccountsGet(
-    requestParameters: OwnerPortalApiListOwnerConnectionDiscoveredAccountsApiV1OwnerPortalConnectionsConnectionIdDiscoveredAccountsGetRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseListDictStrAny>;
-
-  /**
-   * Return institution catalog for owner-portal connect/reconnect flows.
-   * @summary List Owner Portal Institutions
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  listOwnerPortalInstitutionsApiV1OwnerPortalInstitutionsGet(
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseListDictStrAny>;
-
-  /**
-   * Connect or reauth a broker without granting company access (personal connection).
-   * @summary Owner Portal Connect Broker
-   * @param {OwnerPortalApiOwnerPortalConnectBrokerApiV1OwnerPortalBrokersConnectPostRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  ownerPortalConnectBrokerApiV1OwnerPortalBrokersConnectPost(
-    requestParameters: OwnerPortalApiOwnerPortalConnectBrokerApiV1OwnerPortalBrokersConnectPostRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseAny>;
-
-  /**
-   * Disconnect a user-owned broker connection (personal or after revoking company access).
-   * @summary Owner Portal Delete Connection
-   * @param {OwnerPortalApiOwnerPortalDeleteConnectionApiV1OwnerPortalConnectionsConnectionIdDeleteRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  ownerPortalDeleteConnectionApiV1OwnerPortalConnectionsConnectionIdDelete(
-    requestParameters: OwnerPortalApiOwnerPortalDeleteConnectionApiV1OwnerPortalConnectionsConnectionIdDeleteRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseOwnerPortalRevokeAllCompaniesResult>;
-
-  /**
-   * Revoke every account grant for a connection.
-   * @summary Revoke All Owner Connection Account Grants
-   * @param {OwnerPortalApiRevokeAllOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesDeleteRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  revokeAllOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesDelete(
-    requestParameters: OwnerPortalApiRevokeAllOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesDeleteRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseOwnerPortalRevokeAllCompaniesResult>;
-
-  /**
-   * Revoke an account grant owned by the authenticated user.
-   * @summary Revoke Owner Account Grant
-   * @param {OwnerPortalApiRevokeOwnerAccountGrantApiV1OwnerPortalAccountGrantsGrantIdRevokePostRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  revokeOwnerAccountGrantApiV1OwnerPortalAccountGrantsGrantIdRevokePost(
-    requestParameters: OwnerPortalApiRevokeOwnerAccountGrantApiV1OwnerPortalAccountGrantsGrantIdRevokePostRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseFDXAccountGrant>;
-
-  /**
-   * Remove one company\'s access to a connection.
-   * @summary Revoke Owner Connection Account Grants
-   * @param {OwnerPortalApiRevokeOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdDeleteRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  revokeOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdDelete(
-    requestParameters: OwnerPortalApiRevokeOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdDeleteRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseDictStrStr>;
-
-  /**
-   * Update resource clusters / trade on an account grant the user owns.
-   * @summary Update Owner Account Grant
-   * @param {OwnerPortalApiUpdateOwnerAccountGrantApiV1OwnerPortalAccountGrantsGrantIdPatchRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  updateOwnerAccountGrantApiV1OwnerPortalAccountGrantsGrantIdPatch(
-    requestParameters: OwnerPortalApiUpdateOwnerAccountGrantApiV1OwnerPortalAccountGrantsGrantIdPatchRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseFDXAccountGrant>;
-
-  /**
-   * Create or update account grants for one company on a user-owned connection.
-   * @summary Update Owner Connection Company Permissions
-   * @param {OwnerPortalApiUpdateOwnerConnectionCompanyPermissionsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdPermissionsPatchRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  updateOwnerConnectionCompanyPermissionsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdPermissionsPatch(
-    requestParameters: OwnerPortalApiUpdateOwnerConnectionCompanyPermissionsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdPermissionsPatchRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseDictStrStr>;
-
-  /**
-   * Persist reauth email preference for a user-owned connection.
-   * @summary Update Owner Reauth Notification Preference
-   * @param {OwnerPortalApiUpdateOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferencePatchRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  updateOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferencePatch(
-    requestParameters: OwnerPortalApiUpdateOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferencePatchRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseReauthNotificationPreference>;
-}
-
-/**
- * Request parameters for createOwnerConnectionAccountGrantApiV1OwnerPortalConnectionsConnectionIdAccountGrantsPost operation in OwnerPortalApi.
- */
-export interface OwnerPortalApiCreateOwnerConnectionAccountGrantApiV1OwnerPortalConnectionsConnectionIdAccountGrantsPostRequest {
-  readonly connectionId: string;
-
-  readonly ownerPortalAccountGrantCreate: OwnerPortalAccountGrantCreate;
-}
-
-/**
- * Request parameters for getOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferenceGet operation in OwnerPortalApi.
- */
-export interface OwnerPortalApiGetOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferenceGetRequest {
-  readonly connectionId: string;
-}
-
-/**
- * Request parameters for listOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdAccountGrantsGet operation in OwnerPortalApi.
- */
-export interface OwnerPortalApiListOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdAccountGrantsGetRequest {
-  readonly connectionId: string;
-}
-
-/**
- * Request parameters for listOwnerConnectionDiscoveredAccountsApiV1OwnerPortalConnectionsConnectionIdDiscoveredAccountsGet operation in OwnerPortalApi.
- */
-export interface OwnerPortalApiListOwnerConnectionDiscoveredAccountsApiV1OwnerPortalConnectionsConnectionIdDiscoveredAccountsGetRequest {
-  readonly connectionId: string;
-}
 
 /**
  * Request parameters for ownerPortalConnectBrokerApiV1OwnerPortalBrokersConnectPost operation in OwnerPortalApi.
@@ -1771,6 +848,12 @@ export interface OwnerPortalApiOwnerPortalDeleteConnectionApiV1OwnerPortalConnec
  */
 export interface OwnerPortalApiRevokeAllOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesDeleteRequest {
   readonly connectionId: string;
+
+  readonly idempotencyKey?: string | null;
+
+  readonly xCorrelationID?: string | null;
+
+  readonly xOperationID?: string | null;
 }
 
 /**
@@ -1778,15 +861,12 @@ export interface OwnerPortalApiRevokeAllOwnerConnectionAccountGrantsApiV1OwnerPo
  */
 export interface OwnerPortalApiRevokeOwnerAccountGrantApiV1OwnerPortalAccountGrantsGrantIdRevokePostRequest {
   readonly grantId: string;
-}
 
-/**
- * Request parameters for revokeOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdDelete operation in OwnerPortalApi.
- */
-export interface OwnerPortalApiRevokeOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdDeleteRequest {
-  readonly connectionId: string;
+  readonly idempotencyKey?: string | null;
 
-  readonly companyId: string;
+  readonly xCorrelationID?: string | null;
+
+  readonly xOperationID?: string | null;
 }
 
 /**
@@ -1799,49 +879,9 @@ export interface OwnerPortalApiUpdateOwnerAccountGrantApiV1OwnerPortalAccountGra
 }
 
 /**
- * Request parameters for updateOwnerConnectionCompanyPermissionsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdPermissionsPatch operation in OwnerPortalApi.
- */
-export interface OwnerPortalApiUpdateOwnerConnectionCompanyPermissionsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdPermissionsPatchRequest {
-  readonly connectionId: string;
-
-  readonly companyId: string;
-
-  readonly ownerPortalCompanyPermissionsUpdate: OwnerPortalCompanyPermissionsUpdate;
-}
-
-/**
- * Request parameters for updateOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferencePatch operation in OwnerPortalApi.
- */
-export interface OwnerPortalApiUpdateOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferencePatchRequest {
-  readonly connectionId: string;
-
-  readonly reauthNotificationPreferenceUpdateRequest: ReauthNotificationPreferenceUpdateRequest;
-}
-
-/**
  * OwnerPortalApi - object-oriented interface
  */
-export class OwnerPortalApi extends BaseAPI implements OwnerPortalApiInterface {
-  /**
-   * Create a fresh consent/grant for an owner-selected account.
-   * @summary Create Owner Connection Account Grant
-   * @param {OwnerPortalApiCreateOwnerConnectionAccountGrantApiV1OwnerPortalConnectionsConnectionIdAccountGrantsPostRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  public createOwnerConnectionAccountGrantApiV1OwnerPortalConnectionsConnectionIdAccountGrantsPost(
-    requestParameters: OwnerPortalApiCreateOwnerConnectionAccountGrantApiV1OwnerPortalConnectionsConnectionIdAccountGrantsPostRequest,
-    options?: RawAxiosRequestConfig
-  ) {
-    return OwnerPortalApiFp(this.configuration)
-      .createOwnerConnectionAccountGrantApiV1OwnerPortalConnectionsConnectionIdAccountGrantsPost(
-        requestParameters.connectionId,
-        requestParameters.ownerPortalAccountGrantCreate,
-        options
-      )
-      .then((request) => request(this.axios, this.basePath));
-  }
-
+export class OwnerPortalApi extends BaseAPI {
   /**
    * Return all user connections and union company directory with per-connection grants.
    * @summary Get Owner Portal Bootstrap
@@ -1851,63 +891,6 @@ export class OwnerPortalApi extends BaseAPI implements OwnerPortalApiInterface {
   public getOwnerPortalBootstrapApiV1OwnerPortalBootstrapGet(options?: RawAxiosRequestConfig) {
     return OwnerPortalApiFp(this.configuration)
       .getOwnerPortalBootstrapApiV1OwnerPortalBootstrapGet(options)
-      .then((request) => request(this.axios, this.basePath));
-  }
-
-  /**
-   * Read reauth email preference for a user-owned connection.
-   * @summary Get Owner Reauth Notification Preference
-   * @param {OwnerPortalApiGetOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferenceGetRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  public getOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferenceGet(
-    requestParameters: OwnerPortalApiGetOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferenceGetRequest,
-    options?: RawAxiosRequestConfig
-  ) {
-    return OwnerPortalApiFp(this.configuration)
-      .getOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferenceGet(
-        requestParameters.connectionId,
-        options
-      )
-      .then((request) => request(this.axios, this.basePath));
-  }
-
-  /**
-   * List FDX account grants for an owner-owned connection (manage UI).
-   * @summary List Owner Connection Account Grants
-   * @param {OwnerPortalApiListOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdAccountGrantsGetRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  public listOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdAccountGrantsGet(
-    requestParameters: OwnerPortalApiListOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdAccountGrantsGetRequest,
-    options?: RawAxiosRequestConfig
-  ) {
-    return OwnerPortalApiFp(this.configuration)
-      .listOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdAccountGrantsGet(
-        requestParameters.connectionId,
-        options
-      )
-      .then((request) => request(this.axios, this.basePath));
-  }
-
-  /**
-   * List broker accounts for an owner-owned connection (no company session).
-   * @summary List Owner Connection Discovered Accounts
-   * @param {OwnerPortalApiListOwnerConnectionDiscoveredAccountsApiV1OwnerPortalConnectionsConnectionIdDiscoveredAccountsGetRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  public listOwnerConnectionDiscoveredAccountsApiV1OwnerPortalConnectionsConnectionIdDiscoveredAccountsGet(
-    requestParameters: OwnerPortalApiListOwnerConnectionDiscoveredAccountsApiV1OwnerPortalConnectionsConnectionIdDiscoveredAccountsGetRequest,
-    options?: RawAxiosRequestConfig
-  ) {
-    return OwnerPortalApiFp(this.configuration)
-      .listOwnerConnectionDiscoveredAccountsApiV1OwnerPortalConnectionsConnectionIdDiscoveredAccountsGet(
-        requestParameters.connectionId,
-        options
-      )
       .then((request) => request(this.axios, this.basePath));
   }
 
@@ -1977,6 +960,9 @@ export class OwnerPortalApi extends BaseAPI implements OwnerPortalApiInterface {
     return OwnerPortalApiFp(this.configuration)
       .revokeAllOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesDelete(
         requestParameters.connectionId,
+        requestParameters.idempotencyKey,
+        requestParameters.xCorrelationID,
+        requestParameters.xOperationID,
         options
       )
       .then((request) => request(this.axios, this.basePath));
@@ -1996,26 +982,9 @@ export class OwnerPortalApi extends BaseAPI implements OwnerPortalApiInterface {
     return OwnerPortalApiFp(this.configuration)
       .revokeOwnerAccountGrantApiV1OwnerPortalAccountGrantsGrantIdRevokePost(
         requestParameters.grantId,
-        options
-      )
-      .then((request) => request(this.axios, this.basePath));
-  }
-
-  /**
-   * Remove one company\'s access to a connection.
-   * @summary Revoke Owner Connection Account Grants
-   * @param {OwnerPortalApiRevokeOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdDeleteRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  public revokeOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdDelete(
-    requestParameters: OwnerPortalApiRevokeOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdDeleteRequest,
-    options?: RawAxiosRequestConfig
-  ) {
-    return OwnerPortalApiFp(this.configuration)
-      .revokeOwnerConnectionAccountGrantsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdDelete(
-        requestParameters.connectionId,
-        requestParameters.companyId,
+        requestParameters.idempotencyKey,
+        requestParameters.xCorrelationID,
+        requestParameters.xOperationID,
         options
       )
       .then((request) => request(this.axios, this.basePath));
@@ -2036,47 +1005,6 @@ export class OwnerPortalApi extends BaseAPI implements OwnerPortalApiInterface {
       .updateOwnerAccountGrantApiV1OwnerPortalAccountGrantsGrantIdPatch(
         requestParameters.grantId,
         requestParameters.ownerPortalAccountGrantUpdate,
-        options
-      )
-      .then((request) => request(this.axios, this.basePath));
-  }
-
-  /**
-   * Create or update account grants for one company on a user-owned connection.
-   * @summary Update Owner Connection Company Permissions
-   * @param {OwnerPortalApiUpdateOwnerConnectionCompanyPermissionsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdPermissionsPatchRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  public updateOwnerConnectionCompanyPermissionsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdPermissionsPatch(
-    requestParameters: OwnerPortalApiUpdateOwnerConnectionCompanyPermissionsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdPermissionsPatchRequest,
-    options?: RawAxiosRequestConfig
-  ) {
-    return OwnerPortalApiFp(this.configuration)
-      .updateOwnerConnectionCompanyPermissionsApiV1OwnerPortalConnectionsConnectionIdCompaniesCompanyIdPermissionsPatch(
-        requestParameters.connectionId,
-        requestParameters.companyId,
-        requestParameters.ownerPortalCompanyPermissionsUpdate,
-        options
-      )
-      .then((request) => request(this.axios, this.basePath));
-  }
-
-  /**
-   * Persist reauth email preference for a user-owned connection.
-   * @summary Update Owner Reauth Notification Preference
-   * @param {OwnerPortalApiUpdateOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferencePatchRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  public updateOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferencePatch(
-    requestParameters: OwnerPortalApiUpdateOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferencePatchRequest,
-    options?: RawAxiosRequestConfig
-  ) {
-    return OwnerPortalApiFp(this.configuration)
-      .updateOwnerReauthNotificationPreferenceApiV1OwnerPortalConnectionsConnectionIdReauthNotificationPreferencePatch(
-        requestParameters.connectionId,
-        requestParameters.reauthNotificationPreferenceUpdateRequest,
         options
       )
       .then((request) => request(this.axios, this.basePath));

@@ -19,4 +19,5 @@
 export enum FDXPositionSide {
   Long = 'LONG',
   Short = 'SHORT',
+  Unknown = 'UNKNOWN',
 }

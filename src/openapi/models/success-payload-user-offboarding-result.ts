@@ -17,7 +17,6 @@
 import type { UserOffboardingResult } from './user-offboarding-result';
 
 export interface SuccessPayloadUserOffboardingResult {
-  _id?: string;
   data?: UserOffboardingResult | null;
   meta?: { [key: string]: any } | null;
 }

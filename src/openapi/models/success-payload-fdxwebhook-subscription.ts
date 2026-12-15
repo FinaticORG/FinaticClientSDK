@@ -17,7 +17,6 @@
 import type { FDXWebhookSubscription } from './fdxwebhook-subscription';
 
 export interface SuccessPayloadFDXWebhookSubscription {
-  _id?: string;
   data?: FDXWebhookSubscription | null;
   meta?: { [key: string]: any } | null;
 }

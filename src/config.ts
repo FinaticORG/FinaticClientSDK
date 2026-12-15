@@ -20,6 +20,13 @@ export interface SdkConfig {
   /** Custom headers to include in all requests */
   headers: Record<string, string>;
 
+  /**
+   * Retries after the first attempt for idempotent requests (GET/HEAD/OPTIONS,
+   * or writes that carry an Idempotency-Key) on 429/502/503/504 and network
+   * errors. 0 disables retries. Default 3.
+   */
+  maxRetries?: number;
+
   /** Log level */
   logLevel: 'debug' | 'info' | 'warn' | 'error' | 'silent';
 
@@ -92,6 +99,7 @@ export const defaultConfig: SdkConfig = {
   ...(process.env['FINATIC_API_KEY'] ? { apiKey: process.env['FINATIC_API_KEY'] } : {}),
   timeout: parseInt(process.env['FINATIC_TIMEOUT'] || '30000', 10),
   headers: {},
+  maxRetries: 3,
   logLevel: (process.env['FINATIC_LOG_LEVEL'] || 'error') as SdkConfig['logLevel'],
   structuredLogging: process.env['FINATIC_STRUCTURED_LOGGING'] === 'true',
   logRequestBody: process.env['FINATIC_LOG_REQUEST_BODY'] === 'true',
@@ -129,6 +137,25 @@ function applyEnvironmentPreset(config: SdkConfig, overrides?: SdkConfigOverride
   };
 }
 
+/**
+ * Environment implied by an API key prefix (`fntc_sandbox_` keys are sandbox).
+ * Precedence: explicit `apiEnvironment` > `FINATIC_API_ENVIRONMENT` > key prefix >
+ * the `sandbox` environment preset > live. Switching between sandbox and live
+ * therefore only needs a different key.
+ */
+export function resolveApiEnvironment(
+  apiKey: string | undefined,
+  explicit?: FinaticApiEnvironment,
+  presetEnvironment?: FinaticEnvironment
+): FinaticApiEnvironment {
+  if (explicit) return explicit;
+  const fromEnv = process.env['FINATIC_API_ENVIRONMENT'];
+  if (fromEnv === 'sandbox' || fromEnv === 'live') return fromEnv;
+  if (apiKey?.startsWith('fntc_sandbox_')) return 'sandbox';
+  if (apiKey) return 'live';
+  return presetEnvironment === 'sandbox' ? 'sandbox' : 'live';
+}
+
 export function getConfig(overrides?: SdkConfigOverrides): SdkConfig {
   const config: SdkConfig = applyEnvironmentPreset({ ...defaultConfig }, overrides);
 
@@ -150,6 +177,12 @@ export function getConfig(overrides?: SdkConfigOverrides): SdkConfig {
       }
     }
   }
+
+  config.apiEnvironment = resolveApiEnvironment(
+    config.apiKey,
+    overrides?.apiEnvironment,
+    config.environment
+  );
 
   return config;
 }

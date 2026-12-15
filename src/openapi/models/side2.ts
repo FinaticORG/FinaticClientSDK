@@ -17,6 +17,6 @@
 import type { FDXPositionSide } from './fdxposition-side';
 
 /**
- * Position side (LONG, SHORT)
+ * Lot side (LONG, SHORT)
  */
 export interface Side2 {}

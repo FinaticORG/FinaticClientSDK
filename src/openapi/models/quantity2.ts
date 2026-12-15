@@ -13,6 +13,6 @@
  */
 
 /**
- * Current position quantity (can be negative for short)
+ * Requested quantity
  */
 export interface Quantity2 {}

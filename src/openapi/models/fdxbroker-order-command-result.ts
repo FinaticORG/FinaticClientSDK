@@ -20,7 +20,6 @@ import type { FDXBrokerOrder } from './fdxbroker-order';
  * Result of an account-scoped order command (place, modify, or cancel).  The ``order`` field uses the same FDX public shape as ``GET /accounts/{id}/orders``.  Notes ----- CamelCase fields that differ from the Python name must use ``alias=`` (not only ``serialization_alias``). Account-grant handlers often return a camelCase public dict that ``FinaticResponse[FDXBrokerOrderCommandResult]`` re-validates; serialization-only aliases are dropped on that pass.
  */
 export interface FDXBrokerOrderCommandResult {
-  _id?: string;
   /**
    * Whether the broker accepted the command.
    */
