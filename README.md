@@ -432,6 +432,14 @@ the retry layer safely retry the write. Reuse the same key when you retry the sa
 import { newIdempotencyKey } from '@finatic/client';
 
 const idempotencyKey = newIdempotencyKey();
+const order = {
+  symbol: 'AAPL',
+  assetType: 'equity',
+  orderType: 'market',
+  action: 'buy',
+  orderQty: 1,
+  timeInForce: 'day',
+}; // the fields each account accepts: finatic.v1.getAccountOrderSchema({ accountId })
 await finatic.v1.createAccountOrder({ accountId, idempotencyKey, body: { order } });
 await finatic.v1.cancelAccountOrder({ accountId, orderId, idempotencyKey: newIdempotencyKey() });
 ```
@@ -449,7 +457,7 @@ no user data. The SDK wraps the axios instance it uses and never mutates yours.
 
 ## Sandbox vs live
 
-Precedence: explicit `apiEnvironment` option, then the `FINATIC_API_ENVIRONMENT` variable, then a `fntc_sandbox_` key prefix (when an API key is configured), then live. `finatic.environment()` returns what was resolved.
+Precedence: explicit `apiEnvironment` option, then the `FINATIC_API_ENVIRONMENT` variable, then a `fntc_sandbox_` key prefix (when an API key is configured), then live. `finatic.environment()` returns what was resolved. When nothing chose an environment, `X-Finatic-Environment` is not sent and the session decides (a sandbox session stays sandbox), so a client created from a sandbox one-time token needs no environment option.
 
 `apiEnvironment` is `live` | `sandbox` (`X-Finatic-Environment`) and selects the API data mode, not the API host. URL presets (`environment: 'staging' | 'production' | ...`) select the API host separately. The staging API preset is `https://api-staging.finatic.dev`. An explicit `baseUrl` overrides the preset, including when passed with `environment: 'staging'` to construction or `configure`.
 

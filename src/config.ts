@@ -7,6 +7,12 @@ export interface SdkConfig {
   environment: FinaticEnvironment;
   /** Account-first v1 API environment sent as X-Finatic-Environment */
   apiEnvironment: FinaticApiEnvironment;
+  /**
+   * True when `apiEnvironment` is only the `live` fallback (no `apiEnvironment` option,
+   * FINATIC_API_ENVIRONMENT, API key or `sandbox` preset chose it). In that case
+   * `X-Finatic-Environment` is not sent and the session decides the environment.
+   */
+  apiEnvironmentDefaulted?: boolean;
 
   /** Base URL for API requests */
   baseUrl: string;
@@ -95,6 +101,9 @@ export const environmentPresets: Record<
 export const defaultConfig: SdkConfig = {
   environment: 'production',
   apiEnvironment: process.env['FINATIC_API_ENVIRONMENT'] === 'sandbox' ? 'sandbox' : 'live',
+  apiEnvironmentDefaulted: !['sandbox', 'live'].includes(
+    process.env['FINATIC_API_ENVIRONMENT'] ?? ''
+  ),
   baseUrl: process.env['FINATIC_API_URL'] || 'https://api.finatic.dev',
   ...(process.env['FINATIC_API_KEY'] ? { apiKey: process.env['FINATIC_API_KEY'] } : {}),
   timeout: parseInt(process.env['FINATIC_TIMEOUT'] || '30000', 10),
@@ -148,12 +157,22 @@ export function resolveApiEnvironment(
   explicit?: FinaticApiEnvironment,
   presetEnvironment?: FinaticEnvironment
 ): FinaticApiEnvironment {
-  if (explicit) return explicit;
+  return resolveApiEnvironmentDetailed(apiKey, explicit, presetEnvironment).value;
+}
+
+/** Like `resolveApiEnvironment`, also reporting whether the value is just the `live` fallback. */
+export function resolveApiEnvironmentDetailed(
+  apiKey: string | undefined,
+  explicit?: FinaticApiEnvironment,
+  presetEnvironment?: FinaticEnvironment
+): { value: FinaticApiEnvironment; defaulted: boolean } {
+  if (explicit) return { value: explicit, defaulted: false };
   const fromEnv = process.env['FINATIC_API_ENVIRONMENT'];
-  if (fromEnv === 'sandbox' || fromEnv === 'live') return fromEnv;
-  if (apiKey?.startsWith('fntc_sandbox_')) return 'sandbox';
-  if (apiKey) return 'live';
-  return presetEnvironment === 'sandbox' ? 'sandbox' : 'live';
+  if (fromEnv === 'sandbox' || fromEnv === 'live') return { value: fromEnv, defaulted: false };
+  if (apiKey?.startsWith('fntc_sandbox_')) return { value: 'sandbox', defaulted: false };
+  if (apiKey) return { value: 'live', defaulted: false };
+  if (presetEnvironment === 'sandbox') return { value: 'sandbox', defaulted: false };
+  return { value: 'live', defaulted: true };
 }
 
 export function getConfig(overrides?: SdkConfigOverrides): SdkConfig {
@@ -178,11 +197,11 @@ export function getConfig(overrides?: SdkConfigOverrides): SdkConfig {
     }
   }
 
-  config.apiEnvironment = resolveApiEnvironment(
-    config.apiKey,
-    overrides?.apiEnvironment,
-    config.environment
-  );
+  // A carried-over defaulted value (from configure()) is not an explicit choice.
+  const explicit = overrides?.apiEnvironmentDefaulted ? undefined : overrides?.apiEnvironment;
+  const resolved = resolveApiEnvironmentDetailed(config.apiKey, explicit, config.environment);
+  config.apiEnvironment = resolved.value;
+  config.apiEnvironmentDefaulted = resolved.defaulted;
 
   return config;
 }

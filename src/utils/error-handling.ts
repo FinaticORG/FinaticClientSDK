@@ -4,6 +4,8 @@
  * Generated - do not edit directly.
  */
 
+import { AxiosError } from 'axios';
+
 export interface ParsedFinaticError {
   type?: string;
   code?: string;
@@ -24,10 +26,11 @@ export interface ParsedFinaticError {
  * network failures and non-JSON bodies surface as the same type with the
  * message and (when there is one) HTTP status.
  */
-export class FinaticError extends Error {
+export class FinaticError extends AxiosError {
   /** HTTP status (same value as `statusCode`); undefined for network failures. */
-  readonly status: number | undefined;
-  readonly code: string | undefined;
+  override status: number | undefined;
+  /** The API error code (for example `ORDER_NOT_FOUND`). */
+  override code: string | undefined;
   readonly field: string | undefined;
   readonly traceId: string | undefined;
   readonly details: any;
@@ -42,7 +45,16 @@ export class FinaticError extends Error {
     public originalError?: any,
     public finatic?: ParsedFinaticError
   ) {
-    super(message);
+    // Extends AxiosError so code written against the earlier raw axios errors keeps working:
+    // `err instanceof AxiosError`, `axios.isAxiosError(err)`, `err.isAxiosError`,
+    // `err.response?.status`, `err.response?.data`, `err.config`, `err.request`.
+    super(
+      message,
+      undefined,
+      originalError?.config,
+      originalError?.request,
+      originalError?.response
+    );
     this.name = 'FinaticError';
     this.status = statusCode;
     this.code = finatic?.code;
@@ -51,11 +63,6 @@ export class FinaticError extends Error {
     this.details = finatic?.details;
     this.category = finatic?.category ?? finatic?.type;
     this.retryAfter = undefined;
-  }
-
-  /** The underlying HTTP response, when the failure had one (compatibility with axios errors). */
-  get response(): any {
-    return this.originalError?.response;
   }
 }
 
@@ -94,6 +101,11 @@ function extractField(err: any, data: any): string | undefined {
   const first = Array.isArray(err?.fields) ? err.fields[0] : undefined;
   const fromFields = asText(first?.path);
   if (fromFields) return fromFields;
+  const firstValidation = Array.isArray(err?.details?.errors) ? err.details.errors[0] : undefined;
+  if (Array.isArray(firstValidation?.loc)) {
+    const loc = firstValidation.loc.map(String).join('.');
+    if (loc.length > 0) return loc;
+  }
   const detail = Array.isArray(data?.detail) ? data.detail[0] : undefined;
   if (Array.isArray(detail?.loc)) {
     const loc = detail.loc.map(String).join('.');
