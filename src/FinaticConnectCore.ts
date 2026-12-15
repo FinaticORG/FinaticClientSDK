@@ -119,6 +119,14 @@ export class FinaticConnect extends EventEmitter {
     (FinaticConnect as unknown as { instance: FinaticConnect | null }).instance = null;
   }
 
+  /**
+   * The API environment requests are sent to (`X-Finatic-Environment`):
+   * explicit `apiEnvironment` > FINATIC_API_ENVIRONMENT > `fntc_sandbox_` key prefix > live.
+   */
+  environment(): 'live' | 'sandbox' {
+    return this.sdkConfig.apiEnvironment;
+  }
+
   getConfig(): SdkConfig {
     return {
       ...this.sdkConfig,
