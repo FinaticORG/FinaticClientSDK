@@ -242,7 +242,7 @@ describe('order fills pagination', () => {
         // drain
       }
     };
-    await expect(iterate()).rejects.toThrow('NOT_FOUND');
+    await expect(iterate()).rejects.toMatchObject({ code: 'NOT_FOUND', message: 'nope' });
   });
 });
 

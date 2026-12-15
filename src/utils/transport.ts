@@ -4,11 +4,14 @@
  * `axios.request(...)`, so overriding `request` is the single choke point for:
  *
  * - SDK identification: `X-Finatic-SDK: @finatic/client/<version>`.
- * - Retries of idempotent requests on 429/502/503/504 and network errors.
+ * - Retries of idempotent requests on 429/502/503/504 and network errors,
+ *   honouring Retry-After.
+ * - One typed error (`FinaticError`) for every failed call.
  */
 
 import type { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
 
+import { toFinaticError } from './error-handling';
 import { SDK_HEADER_NAME, SDK_HEADER_VALUE } from '../version';
 
 export const DEFAULT_MAX_RETRIES = 3;
@@ -168,7 +171,7 @@ export function createFinaticTransport(
 
       if (delay === undefined) {
         if (failure !== undefined) {
-          throw failure;
+          throw isCancellation((failure ?? {}) as ErrorLike) ? failure : toFinaticError(failure);
         }
         return response as R;
       }
