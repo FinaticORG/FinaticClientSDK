@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0 (2026-12-15)
+
+### Features
+
+- **spec:** regenerate from FinaticAPI 3c69819a995e
+
 ## 1.3.0
 
 ### Features
