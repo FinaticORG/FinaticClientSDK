@@ -1,13 +1,19 @@
 # Changelog
 
-## Unreleased
+## 1.5.1 (2026-12-15)
 
-### Bug fixes
+### Fixes
+
+- **sdk:** keep helper layer backward compatible and let the session pick the environment
+
+### Notes
+
+#### Bug fixes
 
 - A sandbox session no longer fails with `VALIDATION_ERROR` when the client is created without an environment option. `X-Finatic-Environment` is now sent only when the environment was chosen explicitly (`apiEnvironment` option, `FINATIC_API_ENVIRONMENT`, an API key prefix, or the `sandbox` preset); otherwise it is omitted and the session decides. Explicit settings behave as before. Code that relied on the implicit `live` header still gets live sessions, because a live session is live without it.
 - `FinaticError.field` is now filled from `error.details.errors[0].loc` (for example `assetType`) when the API reports validation problems there.
 
-### Breaking changes
+#### Breaking changes
 
 - Failed calls throw `FinaticError`, which extends `AxiosError`: `instanceof AxiosError`, `axios.isAxiosError`, `err.response?.status` and `err.response?.data` keep working. The one difference: `err.code` is now the API error code (for example `ORDER_NOT_FOUND`) rather than axios's `ERR_BAD_REQUEST`; use `err.response?.status` or `err.status` for the HTTP status. This shipped in 1.5.0.
 
