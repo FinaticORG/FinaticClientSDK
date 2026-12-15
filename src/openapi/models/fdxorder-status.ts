@@ -24,7 +24,9 @@ export enum FDXOrderStatus {
   PartiallyFilled = 'PARTIALLY_FILLED',
   Filled = 'FILLED',
   PendingCancel = 'PENDING_CANCEL',
+  PendingReplace = 'PENDING_REPLACE',
   Cancelled = 'CANCELLED',
+  Replaced = 'REPLACED',
   Rejected = 'REJECTED',
   Expired = 'EXPIRED',
 }

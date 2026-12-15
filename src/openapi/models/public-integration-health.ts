@@ -14,26 +14,49 @@
 
 // May contain unused imports in some cases
 // @ts-ignore
+import type { HealthStatus } from './health-status';
+// May contain unused imports in some cases
+// @ts-ignore
+import type { PublicPlatformHealth } from './public-platform-health';
+// May contain unused imports in some cases
+// @ts-ignore
 import type { PublicResourceHealth } from './public-resource-health';
 
 /**
- * Complete health contract for the four measured resources.
+ * Versioned six-resource reduction; unavailable additions default closed.
  */
 export interface PublicIntegrationHealth {
-  [key: string]: any;
-
+  /**
+   * Health summary for account reads; absent legacy field is unknown.
+   */
+  accounts?: PublicResourceHealth;
+  /**
+   * provider-health/v1: any valid degraded wins; otherwise any missing, invalid, stale or duplicate required resource is unknown; healthy requires all six.
+   */
+  aggregateStatus?: HealthStatus;
   /**
    * Health summary for balance reads.
    */
   balances: PublicResourceHealth;
+  canonicalProviderId?: string | null;
+  contractVersion?: string | null;
+  /**
+   * Actual durable sync outcomes; absent legacy field is unknown.
+   */
+  durableSync?: PublicResourceHealth;
   /**
    * Health summary for order reads.
    */
   orders: PublicResourceHealth;
+  platform?: PublicPlatformHealth | null;
   /**
    * Health summary for position reads.
    */
   positions: PublicResourceHealth;
+  /**
+   * Shared human aggregate health label.
+   */
+  statusLabel?: string;
   /**
    * Health summary for transaction reads.
    */

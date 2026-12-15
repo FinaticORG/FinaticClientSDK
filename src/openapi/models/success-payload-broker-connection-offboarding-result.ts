@@ -17,7 +17,6 @@
 import type { BrokerConnectionOffboardingResult } from './broker-connection-offboarding-result';
 
 export interface SuccessPayloadBrokerConnectionOffboardingResult {
-  _id?: string;
   data?: BrokerConnectionOffboardingResult | null;
   meta?: { [key: string]: any } | null;
 }

@@ -124,7 +124,9 @@ function getBrowserSafeLogger(config?: SdkConfig): Logger {
     const configuredLevel = LOG_LEVELS[logLevel] ?? LOG_LEVELS['error'];
     const msgLevel = LOG_LEVELS[messageLevel] ?? LOG_LEVELS['error'];
     if (configuredLevel === undefined || msgLevel === undefined) return false;
-    return msgLevel >= configuredLevel;
+    // Lower number = more severe (error 10 ... debug 40): log a message when it is at
+    // least as severe as the configured level.
+    return msgLevel <= configuredLevel;
   };
 
   /**

@@ -16,8 +16,6 @@
  * Resource pointer included in outbound webhook payloads.
  */
 export interface FDXWebhookPayloadResource {
-  [key: string]: any;
-
   accountId?: string | null;
   grantId?: string | null;
   resourceId: string;

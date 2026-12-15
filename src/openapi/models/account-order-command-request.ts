@@ -26,7 +26,8 @@ export interface AccountOrderCommandRequest {
    */
   order: AccountOrderPayload;
   /**
-   * Explicit per-operation confirmation for paper-trading writes. Public sandbox orders are rejected unless this is true.
+   * Deprecated and ignored. Paper and live orders run the same way; no per-operation confirmation is required. Accepted so existing clients keep working.
+   * @deprecated
    */
   paperTradeConfirmed?: boolean;
 }

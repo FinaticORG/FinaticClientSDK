@@ -17,7 +17,6 @@
 import type { SessionSyncStatusResponse } from './session-sync-status-response';
 
 export interface SuccessPayloadSessionSyncStatusResponse {
-  _id?: string;
   data?: SessionSyncStatusResponse | null;
   meta?: { [key: string]: any } | null;
 }

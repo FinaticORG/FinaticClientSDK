@@ -77,6 +77,12 @@ export const AccountGrantsApiAxiosParamCreator = function (configuration?: Confi
       // authentication FinaticSession required
       await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
 
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      localVarHeaderParameter['Accept'] = 'application/json';
+
       if (xFinaticEnvironment != null) {
         localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
       }
@@ -125,6 +131,12 @@ export const AccountGrantsApiAxiosParamCreator = function (configuration?: Confi
 
       // authentication FinaticSession required
       await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
+
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       if (xFinaticEnvironment != null) {
         localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
@@ -183,7 +195,12 @@ export const AccountGrantsApiAxiosParamCreator = function (configuration?: Confi
       // authentication FinaticSession required
       await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
 
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
       localVarHeaderParameter['Content-Type'] = 'application/json';
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       if (xFinaticEnvironment != null) {
         localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
@@ -207,15 +224,21 @@ export const AccountGrantsApiAxiosParamCreator = function (configuration?: Confi
       };
     },
     /**
-     * Revoke one account grant for the current company account.
+     * Revoke one account grant for the current company account.  Callers that omit ``Idempotency-Key`` receive a stable server-managed grant scope, while explicit keys retain the stricter replay contract.
      * @summary Revoke Account Grant
      * @param {string} grantId
+     * @param {string | null} [idempotencyKey]
+     * @param {string | null} [xCorrelationID]
+     * @param {string | null} [xOperationID]
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
     finaticV1PostAccountGrantsGrantIdRevoke: async (
       grantId: string,
+      idempotencyKey?: string | null,
+      xCorrelationID?: string | null,
+      xOperationID?: string | null,
       xFinaticEnvironment?: string | null,
       options: RawAxiosRequestConfig = {}
     ): Promise<RequestArgs> => {
@@ -239,6 +262,21 @@ export const AccountGrantsApiAxiosParamCreator = function (configuration?: Confi
       // authentication FinaticSession required
       await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
 
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      localVarHeaderParameter['Accept'] = 'application/json';
+
+      if (idempotencyKey != null) {
+        localVarHeaderParameter['Idempotency-Key'] = String(idempotencyKey);
+      }
+      if (xCorrelationID != null) {
+        localVarHeaderParameter['X-Correlation-ID'] = String(xCorrelationID);
+      }
+      if (xOperationID != null) {
+        localVarHeaderParameter['X-Operation-ID'] = String(xOperationID);
+      }
       if (xFinaticEnvironment != null) {
         localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
       }
@@ -364,15 +402,21 @@ export const AccountGrantsApiFp = function (configuration?: Configuration) {
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * Revoke one account grant for the current company account.
+     * Revoke one account grant for the current company account.  Callers that omit ``Idempotency-Key`` receive a stable server-managed grant scope, while explicit keys retain the stricter replay contract.
      * @summary Revoke Account Grant
      * @param {string} grantId
+     * @param {string | null} [idempotencyKey]
+     * @param {string | null} [xCorrelationID]
+     * @param {string | null} [xOperationID]
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
     async finaticV1PostAccountGrantsGrantIdRevoke(
       grantId: string,
+      idempotencyKey?: string | null,
+      xCorrelationID?: string | null,
+      xOperationID?: string | null,
       xFinaticEnvironment?: string | null,
       options?: RawAxiosRequestConfig
     ): Promise<
@@ -381,6 +425,9 @@ export const AccountGrantsApiFp = function (configuration?: Configuration) {
       const localVarAxiosArgs =
         await localVarAxiosParamCreator.finaticV1PostAccountGrantsGrantIdRevoke(
           grantId,
+          idempotencyKey,
+          xCorrelationID,
+          xOperationID,
           xFinaticEnvironment,
           options
         );
@@ -465,7 +512,7 @@ export const AccountGrantsApiFactory = function (
         .then((request) => request(axios, basePath));
     },
     /**
-     * Revoke one account grant for the current company account.
+     * Revoke one account grant for the current company account.  Callers that omit ``Idempotency-Key`` receive a stable server-managed grant scope, while explicit keys retain the stricter replay contract.
      * @summary Revoke Account Grant
      * @param {AccountGrantsApiFinaticV1PostAccountGrantsGrantIdRevokeRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -478,6 +525,9 @@ export const AccountGrantsApiFactory = function (
       return localVarFp
         .finaticV1PostAccountGrantsGrantIdRevoke(
           requestParameters.grantId,
+          requestParameters.idempotencyKey,
+          requestParameters.xCorrelationID,
+          requestParameters.xOperationID,
           requestParameters.xFinaticEnvironment,
           options
         )
@@ -485,59 +535,6 @@ export const AccountGrantsApiFactory = function (
     },
   };
 };
-
-/**
- * AccountGrantsApi - interface
- */
-export interface AccountGrantsApiInterface {
-  /**
-   * List account grants for the current company account.
-   * @summary List Account Grants
-   * @param {AccountGrantsApiFinaticV1GetAccountGrantsRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1GetAccountGrants(
-    requestParameters?: AccountGrantsApiFinaticV1GetAccountGrantsRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseListFDXAccountGrant>;
-
-  /**
-   * Get one account grant for the current company account.
-   * @summary Get Account Grant
-   * @param {AccountGrantsApiFinaticV1GetAccountGrantsGrantIdRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1GetAccountGrantsGrantId(
-    requestParameters: AccountGrantsApiFinaticV1GetAccountGrantsGrantIdRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseFDXAccountGrant>;
-
-  /**
-   * Update mutable account grant fields.
-   * @summary Update Account Grant
-   * @param {AccountGrantsApiFinaticV1PatchAccountGrantsGrantIdRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1PatchAccountGrantsGrantId(
-    requestParameters: AccountGrantsApiFinaticV1PatchAccountGrantsGrantIdRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseFDXAccountGrant>;
-
-  /**
-   * Revoke one account grant for the current company account.
-   * @summary Revoke Account Grant
-   * @param {AccountGrantsApiFinaticV1PostAccountGrantsGrantIdRevokeRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1PostAccountGrantsGrantIdRevoke(
-    requestParameters: AccountGrantsApiFinaticV1PostAccountGrantsGrantIdRevokeRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseFDXAccountGrant>;
-}
 
 /**
  * Request parameters for finaticV1GetAccountGrants operation in AccountGrantsApi.
@@ -572,13 +569,19 @@ export interface AccountGrantsApiFinaticV1PatchAccountGrantsGrantIdRequest {
 export interface AccountGrantsApiFinaticV1PostAccountGrantsGrantIdRevokeRequest {
   readonly grantId: string;
 
+  readonly idempotencyKey?: string | null;
+
+  readonly xCorrelationID?: string | null;
+
+  readonly xOperationID?: string | null;
+
   readonly xFinaticEnvironment?: string | null;
 }
 
 /**
  * AccountGrantsApi - object-oriented interface
  */
-export class AccountGrantsApi extends BaseAPI implements AccountGrantsApiInterface {
+export class AccountGrantsApi extends BaseAPI {
   /**
    * List account grants for the current company account.
    * @summary List Account Grants
@@ -637,7 +640,7 @@ export class AccountGrantsApi extends BaseAPI implements AccountGrantsApiInterfa
   }
 
   /**
-   * Revoke one account grant for the current company account.
+   * Revoke one account grant for the current company account.  Callers that omit ``Idempotency-Key`` receive a stable server-managed grant scope, while explicit keys retain the stricter replay contract.
    * @summary Revoke Account Grant
    * @param {AccountGrantsApiFinaticV1PostAccountGrantsGrantIdRevokeRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
@@ -650,6 +653,9 @@ export class AccountGrantsApi extends BaseAPI implements AccountGrantsApiInterfa
     return AccountGrantsApiFp(this.configuration)
       .finaticV1PostAccountGrantsGrantIdRevoke(
         requestParameters.grantId,
+        requestParameters.idempotencyKey,
+        requestParameters.xCorrelationID,
+        requestParameters.xOperationID,
         requestParameters.xFinaticEnvironment,
         options
       )

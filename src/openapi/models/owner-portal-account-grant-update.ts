@@ -16,8 +16,6 @@
  * Owner-portal update for one account grant\'s resource clusters.
  */
 export interface OwnerPortalAccountGrantUpdate {
-  [key: string]: any;
-
   canRead?: boolean | null;
   canTrade?: boolean | null;
   dataClusters?: Array<string> | null;

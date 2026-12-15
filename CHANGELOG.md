@@ -1,9 +1,67 @@
 # Changelog
 
-## 1.1.7
+## Unreleased
 
-- Release from f3fe3312ef9866c6a6c21ea613826a0d4873b798.
+- Regenerated from FinaticAPI 6e52f604 (`scripts/generate-openapi.sh`, spec pinned
+  in `spec/`): standard error envelope, order-schema fixes, history partial fields,
+  `user.merged` webhook event, and generated clients for account allocation,
+  value history, realized P&L, account fills and the public order schema.
+  `paperTradeConfirmed` is deprecated and no longer sent on cancel.
+- `apiEnvironment` is inferred from `apiKey` (`fntc_sandbox_` keys use the
+  sandbox environment, everything else live); an explicit `apiEnvironment` or
+  `FINATIC_API_ENVIRONMENT` still wins, and `environment: 'sandbox'` now implies
+  the sandbox API environment.
+- Realtime events over WebSocket (beta: rolling out, may not be enabled on every
+  environment yet): `finatic.realtime().subscribe({ events,
+  accounts }, handler)` delivers the same events as webhooks for the signed-in
+  end user. One shared socket per client, a fresh ticket per connect,
+  reconnect with backoff and `resume`, dedupe on `eventId`, a heartbeat, a
+  status listener and a `resume_gap` signal. New `finatic.v1.createRealtimeTicket()`.
+  Works in browsers and React Native (global `WebSocket`; inject a constructor
+  on Node).
+- New `@finatic/client/react` entry point with `useFinaticRealtime`. `react`
+  (17 or newer) is an optional peer dependency used only by that entry point.
+- Licensed under the Apache License, Version 2.0 (was a proprietary license
+  that forbade publishing to package registries). Adds a NOTICE file.
+- Every request now sends `X-Finatic-SDK: @finatic/client/<version>` so Finatic
+  can see which SDK versions are in use. The header is added by a wrapped axios
+  instance; the caller's axios instance is never mutated.
+- Idempotent requests (GET/HEAD/OPTIONS, and POST/PUT/PATCH/DELETE carrying an
+  `Idempotency-Key`) are retried on 429/502/503/504 and network errors with
+  full-jitter exponential backoff (500 ms base, 8 s cap), honoring
+  `Retry-After` up to 60 s. Configure with `sdkConfig.maxRetries` (default 3,
+  `0` disables). Writes without an idempotency key are never retried.
+- `getAccountOrderFills` accepts `limit`/`offset`, and the new
+  `iterateAccountOrderFills` async iterator walks every page.
+- The release workflow now writes changelog entries grouped from
+  conventional commits (`scripts/release-changelog.cjs`) instead of
+  "Release from <sha>".
+- Regenerate the webhook models from the current FinaticAPI contract: the
+  payload and subscription event-type enums now include `order.fill.created`,
+  `account.orders.updated` and `account.transactions.updated`, and the payload
+  `data` is typed as the grouped sync summary (including
+  `completionEvidence`). Models follow the API's closed schemas: the
+  catch-all index signatures and the stale `_id` field are gone.
+- develop now carries the published version (1.1.7), and the release workflow
+  merges each version bump back into develop as well as main.
 
+## 1.1.7 (2026-11-28)
+
+### Features
+
+- **v1:** `getAccountRiskStatus` with a typed `FeatureNotSupportedError` (#168, #170)
+- **v1:** `pageToken` support and `iterateAccountResource` for account lists (#170)
+
+### Fixes
+
+- **v1:** expose the wire `trace_id` instead of `_id` on `FinaticV1Response` (#170)
+- **v1:** stop iterating when the next page token repeats (#170)
+
+### Other changes
+
+- **security:** enforce the patched axios floor for consumers (#154)
+- **security:** raise the patched zod floor (#160)
+- **deps:** bump follow-redirects to 1.16.2 (#159, #165)
 
 ## 1.1.6
 

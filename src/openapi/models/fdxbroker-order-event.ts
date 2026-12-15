@@ -29,7 +29,6 @@ import type { Previousstatus } from './previousstatus';
  * FDX-style order event schema for lifecycle tracking.  Represents order lifecycle events and state changes.
  */
 export interface FDXBrokerOrderEvent {
-  _id?: string;
   affectedInstruments?: Array<FDXInstrumentDescriptor> | null;
   affectedLegs?: Array<number> | null;
   confidence?: number | null;

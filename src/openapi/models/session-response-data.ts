@@ -28,6 +28,7 @@ export interface SessionResponseData {
    * Session expiration time
    */
   expires_at: string;
+  mt_ingest_origin?: string | null;
   /**
    * True when a valid provisional user_id was applied: trading/data may proceed, but portal connection-management still requires link-user / OTP step-up.
    */

@@ -17,7 +17,6 @@
 import type { AccountOrderSchemaResponse } from './account-order-schema-response';
 
 export interface SuccessPayloadAccountOrderSchemaResponse {
-  _id?: string;
   data?: AccountOrderSchemaResponse | null;
   meta?: { [key: string]: any } | null;
 }

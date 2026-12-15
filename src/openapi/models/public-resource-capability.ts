@@ -23,8 +23,6 @@ import type { SyncMode } from './sync-mode';
  * Public behavior contract for one canonical resource.
  */
 export interface PublicResourceCapability {
-  [key: string]: any;
-
   /**
    * Provider delivery mechanism for the resource.
    */
