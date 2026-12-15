@@ -1,6 +1,41 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 (2026-12-15)
+
+### Features
+
+- **spec:** regenerate from FinaticAPI 6e52f604; infer environment from the API key
+- **sdk:** realtime WebSocket events and React hook (#201)
+- **sdk:** X-Finatic-SDK header, safe retries, fills pagination, real changelogs (#193)
+- **v1:** pageToken support and iterateAccountResource for account lists
+- **v1:** getAccountRiskStatus with a typed FeatureNotSupportedError (#168)
+
+### Fixes
+
+- **ci:** carry inert dependency workflow repair to staging
+- **ci:** remove unconditional dependency auto-enable (#199)
+- **sdk:** stop logging token material, drop React peer deps, document React Native (#196)
+- correct staging API preset to api-staging.finatic.dev
+- **v1:** ignore inherited order asset and intent aliases
+- **v1:** reject conflicting order asset aliases
+- **v1:** send canonical lowercase order asset types, keep uppercase aliases (#176) (#177)
+- send Event Contract orders as event_contract with explicit intent (#175)
+- preserve asset filters while adding functional capability filters (#173)
+- **v1:** expose wire trace_id instead of _id on FinaticV1Response
+- **v1:** stop iterating when the next page token repeats
+
+### Other changes
+
+- **realtime:** label realtime as beta and complete the TSDoc on the realtime exports (#202)
+- license the SDK under Apache-2.0
+- **changelog:** note the Apache-2.0 license
+- generated broker matrix in README (#194)
+- remove portal.finatic.dev presets and FINATIC_PORTAL_URL
+- **deps-dev:** bump cross-spawn from 7.0.6 to 7.1.2 (#187)
+- run CI on develop/staging pushes so lane heads get exact-SHA checks
+- revert incidental yarn.lock churn
+
+### Notes
 
 - Regenerated from FinaticAPI 6e52f604 (`scripts/generate-openapi.sh`, spec pinned
   in `spec/`): standard error envelope, order-schema fixes, history partial fields,
@@ -67,41 +102,33 @@
 
 - Release from 86bb07346100edc83c96ddcc699c22768fdd2a1c.
 
-
 ## 1.1.5
 
 - Release from bb06c842f9902763dbf127b709b1481b2f961ee8.
-
 
 ## 1.1.4
 
 - Release from 2328aafcce2a364212f068c72837a433d03e481b.
 
-
 ## 1.1.3
 
 - Release from b22dc5df721088ed2f9cd611866ea15c02ec5e09.
-
 
 ## 1.1.2
 
 - Release from 716f54d1f795c7c3aefd0a02f92cecf2624ad46d.
 
-
 ## 1.1.1
 
 - Release from 7b57d7559284702505fe233159ea4c3c5e73c298.
-
 
 ## 1.1.0
 
 - Release from 371e0f89be8d5c35e3d85100370cbe2489c010dd.
 
-
 ## 1.0.1
 
 - Release from 7ae30c729bf87fb25a84646dea773121e3b9e212.
-
 
 ## Unreleased
 
