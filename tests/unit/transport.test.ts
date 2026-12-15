@@ -245,3 +245,100 @@ describe('order fills pagination', () => {
     await expect(iterate()).rejects.toThrow('NOT_FOUND');
   });
 });
+
+describe('portfolio, fills and catalog facade methods', () => {
+  function wrapperFor(results: unknown[]) {
+    const base = makeBase(results);
+    const wrapper = new V1Wrapper(
+      new Configuration({ basePath: 'https://api.test' }),
+      { apiEnvironment: 'live' } as any,
+      base
+    );
+    const call = (index: number) => {
+      const request = base.request.mock.calls[index][0];
+      const url = new URL(request.url);
+      return {
+        request,
+        path: url.pathname,
+        query: Object.fromEntries(url.searchParams.entries()),
+      };
+    };
+    return { wrapper, call };
+  }
+
+  it('calls history, allocation and realized P&L routes with their query', async () => {
+    const { wrapper, call } = wrapperFor(Array.from({ length: 6 }, () => ok()));
+    await wrapper.getAccountsValueHistory({ startDate: '2026-01-01', groupBy: 'account' });
+    await wrapper.getAccountValueHistory({ accountId: 'a', endDate: '2026-02-01' });
+    await wrapper.getAccountsAllocation({ asOf: '2026-03-01' });
+    await wrapper.getAccountAllocation({ accountId: 'a' });
+    await wrapper.getAccountsRealizedPnl({ startDate: '2026-01-01' });
+    await wrapper.getAccountRealizedPnl({ accountId: 'a' });
+    expect(call(0)).toMatchObject({
+      path: '/api/v1/accounts/history',
+      query: { startDate: '2026-01-01', groupBy: 'account' },
+    });
+    expect(call(1)).toMatchObject({
+      path: '/api/v1/accounts/a/history',
+      query: { endDate: '2026-02-01' },
+    });
+    expect(call(2)).toMatchObject({
+      path: '/api/v1/accounts/allocation',
+      query: { asOf: '2026-03-01' },
+    });
+    expect(call(3).path).toBe('/api/v1/accounts/a/allocation');
+    expect(call(4).path).toBe('/api/v1/accounts/realized-pnl');
+    expect(call(5).path).toBe('/api/v1/accounts/a/realized-pnl');
+  });
+
+  it('walks account fills by page token', async () => {
+    const { wrapper, call } = wrapperFor([
+      ok({ success: { data: [{ id: 1 }], meta: { has_more: true, next_page_token: 't1' } } }),
+      ok({ success: { data: [{ id: 2 }], meta: { has_more: false, next_page_token: null } } }),
+    ]);
+    const rows: unknown[] = [];
+    for await (const row of wrapper.iterateAccountFills({
+      accountId: 'a',
+      startDate: '2026-01-01T00:00:00Z',
+      limit: 1,
+    })) {
+      rows.push(row);
+    }
+    expect(rows).toEqual([{ id: 1 }, { id: 2 }]);
+    expect(call(0).path).toBe('/api/v1/accounts/a/fills');
+    expect(call(0).query).toEqual({ startDate: '2026-01-01T00:00:00Z', limit: '1' });
+    expect(call(1).query).toEqual({
+      startDate: '2026-01-01T00:00:00Z',
+      limit: '1',
+      pageToken: 't1',
+    });
+  });
+
+  it('batch revokes grants with an idempotency key and rejects a missing one', async () => {
+    const { wrapper, call } = wrapperFor([ok()]);
+    const body = { grantIds: ['g1'], declaredCount: 1, confirmation: 'REVOKE 1 GRANTS' };
+    await expect(wrapper.batchRevokeAccountGrants({ body, idempotencyKey: ' ' })).rejects.toThrow(
+      'idempotencyKey'
+    );
+    await wrapper.batchRevokeAccountGrants({ body, idempotencyKey: 'k1' });
+    const { request, path } = call(0);
+    expect(request.method).toBe('POST');
+    expect(path).toBe('/api/v1/account-grants/batch-revoke');
+    expect(request.data).toEqual(body);
+    expect(request.headers['Idempotency-Key']).toBe('k1');
+  });
+
+  it('reads the public catalog and a broker order schema', async () => {
+    const { wrapper, call } = wrapperFor([ok(), ok()]);
+    await wrapper.listIntegrations({ environment: 'sandbox' });
+    await wrapper.getPublicOrderSchema({ broker: 'alpaca', action: 'place', assetType: 'equity' });
+    expect(call(0)).toMatchObject({
+      path: '/api/v1/integrations',
+      query: { environment: 'sandbox' },
+    });
+    expect(call(1)).toMatchObject({
+      path: '/api/v1/integrations/alpaca/order-schema',
+      query: { action: 'place', assetType: 'equity' },
+    });
+  });
+});

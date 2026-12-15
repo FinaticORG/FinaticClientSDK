@@ -3,6 +3,7 @@ import { BASE_PATH } from '../openapi/base';
 import { setApiKeyToObject } from '../openapi/common';
 import { AccountGrantsApi } from '../openapi/api/account-grants-api';
 import { AccountsApi } from '../openapi/api/accounts-api';
+import { IntegrationsApi } from '../openapi/api/integrations-api';
 import { SessionApi } from '../openapi/api/session-api';
 import { UserLifecycleApi } from '../openapi/api/user-lifecycle-api';
 import { WebhooksApi } from '../openapi/api/webhooks-api';
@@ -354,9 +355,46 @@ function extractFinaticData(
   throw new Error('Invalid response structure from API');
 }
 
+/** Range query for account value history and realized P&L (YYYY-MM-DD, America/New_York). */
+export interface AccountDateRangeParams {
+  startDate?: string;
+  endDate?: string;
+}
+
+export interface AccountsHistoryParams extends AccountDateRangeParams {
+  /** Add one rollup per account or per end user. */
+  groupBy?: 'account' | 'user';
+}
+
+export interface AccountsAllocationParams {
+  /** Day to report (YYYY-MM-DD, America/New_York). */
+  asOf?: string;
+}
+
+/** Account fills: keyset-paged by `pageToken`; `startDate` inclusive, `endDate` exclusive (ISO-8601). */
+export interface AccountFillsParams {
+  accountId: string;
+  startDate?: string;
+  endDate?: string;
+  limit?: number;
+  pageToken?: string;
+}
+
+export interface BatchRevokeAccountGrantsParams {
+  body: { grantIds: string[]; declaredCount: number; confirmation: string };
+  idempotencyKey: string;
+}
+
+export interface PublicOrderSchemaParams {
+  broker: string;
+  action?: 'place' | 'modify' | 'cancel';
+  assetType?: string;
+}
+
 export class V1Wrapper {
   protected accountsApi: AccountsApi;
   protected accountGrantsApi: AccountGrantsApi;
+  protected integrationsApi: IntegrationsApi;
   protected sessionApi: SessionApi;
   protected userLifecycleApi: UserLifecycleApi;
   protected webhooksApi: WebhooksApi;
@@ -377,6 +415,7 @@ export class V1Wrapper {
     this.axiosInstance = axiosInstance;
     this.accountsApi = new AccountsApi(config, undefined, axiosInstance);
     this.accountGrantsApi = new AccountGrantsApi(config, undefined, axiosInstance);
+    this.integrationsApi = new IntegrationsApi(config, undefined, axiosInstance);
     this.sessionApi = new SessionApi(config, undefined, axiosInstance);
     this.userLifecycleApi = new UserLifecycleApi(config, undefined, axiosInstance);
     this.webhooksApi = new WebhooksApi(config, undefined, axiosInstance);
@@ -592,7 +631,8 @@ export class V1Wrapper {
   private async sessionRequest(
     method: 'GET' | 'POST',
     path: string,
-    options?: FinaticV1CallOptions
+    options?: FinaticV1CallOptions,
+    request: { data?: unknown; headers?: Record<string, string> } = {}
   ): Promise<unknown> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     const sessionHeaders: Record<string, string> = {};
@@ -601,12 +641,14 @@ export class V1Wrapper {
       method,
       ...(this.config?.baseOptions ?? {}),
       ...axiosOptions,
+      ...(request.data !== undefined ? { data: request.data } : {}),
       url: (this.axiosInstance.defaults.baseURL ? '' : (this.config?.basePath ?? BASE_PATH)) + path,
       headers: {
         ...sessionHeaders,
         'X-Finatic-Environment': xFinaticEnvironment,
         ...(this.config?.baseOptions?.headers ?? {}),
         ...(axiosOptions.headers ?? {}),
+        ...(request.headers ?? {}),
       },
     });
   }
@@ -901,6 +943,200 @@ export class V1Wrapper {
       }
       offset = next;
     }
+  }
+
+  /**
+   * GET /api/v1/accounts/history: value over time of every readable account, per currency.
+   *
+   * @example
+   * ```typescript-client
+   * const history = await finatic.v1.getAccountsValueHistory({ startDate: '2026-01-01' });
+   * ```
+   */
+  getAccountsValueHistory<T = unknown>(
+    params: AccountsHistoryParams = {},
+    options?: FinaticV1CallOptions
+  ): Promise<FinaticV1Response<T>> {
+    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
+    return this.unwrap<T>(
+      this.accountsApi.finaticV1GetAccountsHistory(
+        { ...params, groupBy: params.groupBy as never, xFinaticEnvironment },
+        axiosOptions
+      )
+    );
+  }
+
+  /** GET /api/v1/accounts/{accountId}/history: value over time of one account. */
+  getAccountValueHistory<T = unknown>(
+    params: { accountId: string } & AccountDateRangeParams,
+    options?: FinaticV1CallOptions
+  ): Promise<FinaticV1Response<T>> {
+    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
+    return this.unwrap<T>(
+      this.accountsApi.finaticV1GetAccountsAccountIdHistory(
+        { ...params, xFinaticEnvironment },
+        axiosOptions
+      )
+    );
+  }
+
+  /** GET /api/v1/accounts/allocation: allocation and concentration of every readable account. */
+  getAccountsAllocation<T = unknown>(
+    params: AccountsAllocationParams = {},
+    options?: FinaticV1CallOptions
+  ): Promise<FinaticV1Response<T>> {
+    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
+    return this.unwrap<T>(
+      this.accountsApi.finaticV1GetAccountsAllocation(
+        { ...params, xFinaticEnvironment },
+        axiosOptions
+      )
+    );
+  }
+
+  /** GET /api/v1/accounts/{accountId}/allocation */
+  getAccountAllocation<T = unknown>(
+    params: { accountId: string } & AccountsAllocationParams,
+    options?: FinaticV1CallOptions
+  ): Promise<FinaticV1Response<T>> {
+    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
+    return this.unwrap<T>(
+      this.accountsApi.finaticV1GetAccountsAccountIdAllocation(
+        { ...params, xFinaticEnvironment },
+        axiosOptions
+      )
+    );
+  }
+
+  /** GET /api/v1/accounts/realized-pnl: FIFO realized P&L and trade statistics of every readable account. */
+  getAccountsRealizedPnl<T = unknown>(
+    params: AccountDateRangeParams = {},
+    options?: FinaticV1CallOptions
+  ): Promise<FinaticV1Response<T>> {
+    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
+    return this.unwrap<T>(
+      this.accountsApi.finaticV1GetAccountsRealizedPnl(
+        { ...params, xFinaticEnvironment },
+        axiosOptions
+      )
+    );
+  }
+
+  /** GET /api/v1/accounts/{accountId}/realized-pnl */
+  getAccountRealizedPnl<T = unknown>(
+    params: { accountId: string } & AccountDateRangeParams,
+    options?: FinaticV1CallOptions
+  ): Promise<FinaticV1Response<T>> {
+    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
+    return this.unwrap<T>(
+      this.accountsApi.finaticV1GetAccountsAccountIdRealizedPnl(
+        { ...params, xFinaticEnvironment },
+        axiosOptions
+      )
+    );
+  }
+
+  /**
+   * GET /api/v1/accounts/{accountId}/fills: every execution on the account, newest first
+   * (see iterateAccountFills to walk all pages).
+   */
+  listAccountFills<T = FDXBrokerOrderFill[]>(
+    params: AccountFillsParams,
+    options?: FinaticV1CallOptions
+  ): Promise<FinaticV1Response<T>> {
+    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
+    return this.unwrap<T>(
+      this.accountsApi.finaticV1GetAccountsAccountIdFills(
+        { ...params, xFinaticEnvironment },
+        axiosOptions
+      )
+    );
+  }
+
+  /**
+   * Iterate every fill of an account using keyset pagination. Throws on an API error.
+   *
+   * @example
+   * ```typescript-client
+   * for await (const fill of finatic.v1.iterateAccountFills({ accountId })) {
+   *   console.log(fill);
+   * }
+   * ```
+   */
+  async *iterateAccountFills<Row = FDXBrokerOrderFill>(
+    params: AccountFillsParams,
+    options?: FinaticV1CallOptions
+  ): AsyncGenerator<Row, void, undefined> {
+    let pageToken = params.pageToken;
+    for (;;) {
+      const page = await this.listAccountFills<Row[]>(
+        { ...params, ...(pageToken !== undefined ? { pageToken } : {}) },
+        options
+      );
+      if (page.error) {
+        const code = String(page.error['code'] ?? 'ERROR');
+        const message = String(page.error['message'] ?? 'request failed');
+        throw new Error(`Listing account fills failed: ${code}: ${message}`);
+      }
+      for (const row of page.success?.data ?? []) {
+        yield row;
+      }
+      const meta = page.success?.meta;
+      const next = meta?.['next_page_token'];
+      if (
+        !meta?.['has_more'] ||
+        typeof next !== 'string' ||
+        next.length === 0 ||
+        next === pageToken
+      ) {
+        return;
+      }
+      pageToken = next;
+    }
+  }
+
+  /** POST /api/v1/account-grants/batch-revoke: revoke several grants at once (confirmation required). */
+  async batchRevokeAccountGrants<T = unknown>(
+    params: BatchRevokeAccountGrantsParams,
+    options?: FinaticV1CallOptions
+  ): Promise<FinaticV1Response<T>> {
+    if (!params.idempotencyKey || params.idempotencyKey.trim().length === 0) {
+      throw new Error('idempotencyKey is required for batchRevokeAccountGrants');
+    }
+    return this.unwrap<T>(
+      this.sessionRequest('POST', '/api/v1/account-grants/batch-revoke', options, {
+        data: params.body,
+        headers: { 'Idempotency-Key': params.idempotencyKey },
+      })
+    );
+  }
+
+  /** GET /api/v1/integrations: public integration catalog (no session needed). */
+  listIntegrations<T = unknown>(
+    params: { environment?: 'live' | 'sandbox' } = {},
+    options?: FinaticV1CallOptions
+  ): Promise<FinaticV1Response<T>> {
+    const { axiosOptions } = this.requestOptions(options);
+    return this.unwrap<T>(
+      this.integrationsApi.finaticV1GetIntegrations(
+        { environment: params.environment as never },
+        axiosOptions
+      )
+    );
+  }
+
+  /** GET /api/v1/integrations/{broker}/order-schema: broker order schema from the public catalog. */
+  getPublicOrderSchema<T = unknown>(
+    params: PublicOrderSchemaParams,
+    options?: FinaticV1CallOptions
+  ): Promise<FinaticV1Response<T>> {
+    const { axiosOptions } = this.requestOptions(options);
+    return this.unwrap<T>(
+      this.integrationsApi.finaticV1GetIntegrationsBrokerOrderSchema(
+        { broker: params.broker, action: params.action as never, assetType: params.assetType },
+        axiosOptions
+      )
+    );
   }
 
   getAccountOrderEvents<T = FDXBrokerOrderEvent[]>(
