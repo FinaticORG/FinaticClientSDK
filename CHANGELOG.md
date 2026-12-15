@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+### Features
+
+- **facade:** new v1 methods `getAccountsValueHistory`, `getAccountValueHistory`, `getAccountsAllocation`, `getAccountAllocation`, `getAccountsRealizedPnl`, `getAccountRealizedPnl`, `listAccountFills` (and `iterateAccountFills`), `batchRevokeAccountGrants`, `listIntegrations` and `getPublicOrderSchema` (#211)
+
 ## 1.2.0 (2026-12-15)
 
 ### Features
