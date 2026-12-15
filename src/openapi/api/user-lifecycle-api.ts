@@ -100,7 +100,12 @@ export const UserLifecycleApiAxiosParamCreator = function (configuration?: Confi
       // authentication FinaticSession required
       await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
 
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
       localVarHeaderParameter['Content-Type'] = 'application/json';
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       if (idempotencyKey != null) {
         localVarHeaderParameter['Idempotency-Key'] = String(idempotencyKey);
@@ -162,6 +167,12 @@ export const UserLifecycleApiAxiosParamCreator = function (configuration?: Confi
 
       // authentication FinaticSession required
       await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
+
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       if (idempotencyKey != null) {
         localVarHeaderParameter['Idempotency-Key'] = String(idempotencyKey);
@@ -331,35 +342,6 @@ export const UserLifecycleApiFactory = function (
 };
 
 /**
- * UserLifecycleApi - interface
- */
-export interface UserLifecycleApiInterface {
-  /**
-   * Offboard only the broker connection selected by a public account ID.
-   * @summary Offboard Broker Connection
-   * @param {UserLifecycleApiFinaticV1PostUsersUserIdBrokerConnectionsOffboardingRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1PostUsersUserIdBrokerConnectionsOffboarding(
-    requestParameters: UserLifecycleApiFinaticV1PostUsersUserIdBrokerConnectionsOffboardingRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseBrokerConnectionOffboardingResult>;
-
-  /**
-   * Revoke caller access user-wide and queue orphaned connections.  Requires a device-bound Finatic session established by the calling company. The Finatic/Supabase identity and historical records are always preserved. A sibling company anywhere in the user\'s active grant union prevents all connection cleanup; only the caller\'s grants are then revoked.  The Idempotency-Key is scoped to the caller and environment. A same-key retry for this user replays the original result, while reusing the key for another user returns an IDEMPOTENCY_KEY_REUSED conflict.
-   * @summary Offboard User
-   * @param {UserLifecycleApiFinaticV1PostUsersUserIdOffboardingRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1PostUsersUserIdOffboarding(
-    requestParameters: UserLifecycleApiFinaticV1PostUsersUserIdOffboardingRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseUserOffboardingResult>;
-}
-
-/**
  * Request parameters for finaticV1PostUsersUserIdBrokerConnectionsOffboarding operation in UserLifecycleApi.
  */
 export interface UserLifecycleApiFinaticV1PostUsersUserIdBrokerConnectionsOffboardingRequest {
@@ -398,7 +380,7 @@ export interface UserLifecycleApiFinaticV1PostUsersUserIdOffboardingRequest {
 /**
  * UserLifecycleApi - object-oriented interface
  */
-export class UserLifecycleApi extends BaseAPI implements UserLifecycleApiInterface {
+export class UserLifecycleApi extends BaseAPI {
   /**
    * Offboard only the broker connection selected by a public account ID.
    * @summary Offboard Broker Connection

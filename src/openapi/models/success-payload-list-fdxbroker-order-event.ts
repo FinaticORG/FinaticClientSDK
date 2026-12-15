@@ -17,7 +17,6 @@
 import type { FDXBrokerOrderEvent } from './fdxbroker-order-event';
 
 export interface SuccessPayloadListFDXBrokerOrderEvent {
-  _id?: string;
   data?: Array<FDXBrokerOrderEvent> | null;
   meta?: { [key: string]: any } | null;
 }

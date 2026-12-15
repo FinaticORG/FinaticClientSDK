@@ -12,6 +12,10 @@
  * Do not edit the class manually.
  */
 
+// May contain unused imports in some cases
+// @ts-ignore
+import type { OwnerPortalGrantPause } from './owner-portal-grant-pause';
+
 /**
  * One FDX account grant on an owner-owned connection, for manage UI.
  */
@@ -28,5 +32,8 @@ export interface OwnerPortalAccountGrant {
   consent_id?: string | null;
   data_clusters?: Array<string>;
   grant_id: string;
+  paused?: OwnerPortalGrantPause | null;
+  required_data_clusters?: Array<string>;
+  requirements_unmet?: Array<string> | null;
   status: string;
 }

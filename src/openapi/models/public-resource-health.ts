@@ -20,22 +20,28 @@ import type { HealthFreshness } from './health-freshness';
 import type { HealthStatus } from './health-status';
 
 /**
- * Derived public health summary for one measured resource.
+ * Derived public health summary with truthful observation metadata.
  */
 export interface PublicResourceHealth {
-  [key: string]: any;
-
   /**
    * fresh, stale, or unavailable measurement state.
    */
-  freshness: HealthFreshness;
-  lastFailureAt: string | null;
-  lastSuccessAt: string | null;
-  measuredAt: string | null;
-  p50LatencyMs: number | null;
+  freshness?: HealthFreshness;
+  freshnessLimitSeconds?: number | null;
+  lastFailureAt?: string | null;
+  lastSuccessAt?: string | null;
+  measuredAt?: string | null;
+  observationWindowEnd?: string | null;
+  observationWindowStart?: string | null;
+  p50LatencyMs?: number | null;
   /**
    * healthy, degraded, or unknown derived health.
    */
-  status: HealthStatus;
-  successRate24h: number | null;
+  status?: HealthStatus;
+  /**
+   * Shared human health label; unknown is No recent signal.
+   */
+  statusLabel?: string;
+  successRate?: number | null;
+  successRate24h?: number | null;
 }

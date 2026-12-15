@@ -16,8 +16,6 @@
  * Trading capability for one provider asset class.
  */
 export interface PublicTradeCapability {
-  [key: string]: any;
-
   /**
    * Public provider-specific trading caveats.
    */

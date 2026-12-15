@@ -80,6 +80,8 @@ export const WebhooksApiAxiosParamCreator = function (configuration?: Configurat
       const localVarHeaderParameter = {} as any;
       const localVarQueryParameter = {} as any;
 
+      localVarHeaderParameter['Accept'] = 'application/json';
+
       if (xFinaticEnvironment != null) {
         localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
       }
@@ -118,6 +120,8 @@ export const WebhooksApiAxiosParamCreator = function (configuration?: Configurat
       const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options };
       const localVarHeaderParameter = {} as any;
       const localVarQueryParameter = {} as any;
+
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       if (xFinaticEnvironment != null) {
         localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
@@ -160,6 +164,12 @@ export const WebhooksApiAxiosParamCreator = function (configuration?: Configurat
 
       // authentication FinaticSession required
       await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
+
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       if (xFinaticEnvironment != null) {
         localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
@@ -222,7 +232,12 @@ export const WebhooksApiAxiosParamCreator = function (configuration?: Configurat
       // authentication FinaticSession required
       await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
 
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
       localVarHeaderParameter['Content-Type'] = 'application/json';
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       if (xFinaticEnvironment != null) {
         localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
@@ -279,7 +294,12 @@ export const WebhooksApiAxiosParamCreator = function (configuration?: Configurat
       // authentication FinaticSession required
       await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
 
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
       localVarHeaderParameter['Content-Type'] = 'application/json';
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       if (xFinaticEnvironment != null) {
         localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
@@ -338,6 +358,12 @@ export const WebhooksApiAxiosParamCreator = function (configuration?: Configurat
 
       // authentication FinaticSession required
       await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
+
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       if (xFinaticEnvironment != null) {
         localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
@@ -693,83 +719,6 @@ export const WebhooksApiFactory = function (
 };
 
 /**
- * WebhooksApi - interface
- */
-export interface WebhooksApiInterface {
-  /**
-   * List supported outbound webhook event types.
-   * @summary Get Webhook Catalog
-   * @param {WebhooksApiFinaticV1GetWebhooksCatalogRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1GetWebhooksCatalog(
-    requestParameters?: WebhooksApiFinaticV1GetWebhooksCatalogRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseListFDXWebhookEventDefinition>;
-
-  /**
-   * Return the documented outbound webhook payload JSON schema.
-   * @summary Get Webhook Payload Schema
-   * @param {WebhooksApiFinaticV1GetWebhooksPayloadSchemaRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1GetWebhooksPayloadSchema(
-    requestParameters?: WebhooksApiFinaticV1GetWebhooksPayloadSchemaRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseDictStrObject>;
-
-  /**
-   * List webhook subscriptions for the current company account.
-   * @summary List Webhook Subscriptions
-   * @param {WebhooksApiFinaticV1GetWebhooksSubscriptionsRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1GetWebhooksSubscriptions(
-    requestParameters?: WebhooksApiFinaticV1GetWebhooksSubscriptionsRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseListFDXWebhookSubscription>;
-
-  /**
-   * Update a webhook subscription for the current company account.
-   * @summary Update Webhook Subscription
-   * @param {WebhooksApiFinaticV1PatchWebhooksSubscriptionsSubscriptionIdRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1PatchWebhooksSubscriptionsSubscriptionId(
-    requestParameters: WebhooksApiFinaticV1PatchWebhooksSubscriptionsSubscriptionIdRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseFDXWebhookSubscription>;
-
-  /**
-   * Create a webhook subscription for the current company account.
-   * @summary Create Webhook Subscription
-   * @param {WebhooksApiFinaticV1PostWebhooksSubscriptionsRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1PostWebhooksSubscriptions(
-    requestParameters: WebhooksApiFinaticV1PostWebhooksSubscriptionsRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseFDXWebhookSubscription>;
-
-  /**
-   * Revoke a webhook subscription for the current company account.
-   * @summary Revoke Webhook Subscription
-   * @param {WebhooksApiFinaticV1PostWebhooksSubscriptionsSubscriptionIdRevokeRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1PostWebhooksSubscriptionsSubscriptionIdRevoke(
-    requestParameters: WebhooksApiFinaticV1PostWebhooksSubscriptionsSubscriptionIdRevokeRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseFDXWebhookSubscription>;
-}
-
-/**
  * Request parameters for finaticV1GetWebhooksCatalog operation in WebhooksApi.
  */
 export interface WebhooksApiFinaticV1GetWebhooksCatalogRequest {
@@ -822,7 +771,7 @@ export interface WebhooksApiFinaticV1PostWebhooksSubscriptionsSubscriptionIdRevo
 /**
  * WebhooksApi - object-oriented interface
  */
-export class WebhooksApi extends BaseAPI implements WebhooksApiInterface {
+export class WebhooksApi extends BaseAPI {
   /**
    * List supported outbound webhook event types.
    * @summary Get Webhook Catalog

@@ -83,6 +83,7 @@ export const PortalApiAxiosParamCreator = function (configuration?: Configuratio
       const localVarQueryParameter = {} as any;
 
       localVarHeaderParameter['Content-Type'] = 'application/json';
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       if (xFinaticEnvironment != null) {
         localVarHeaderParameter['X-Finatic-Environment'] =
@@ -190,23 +191,6 @@ export const PortalApiFactory = function (
 };
 
 /**
- * PortalApi - interface
- */
-export interface PortalApiInterface {
-  /**
-   * Apply an email opt-out token through the API service boundary.
-   * @summary Apply Reauth Notification Opt Out
-   * @param {PortalApiFinaticV1PostPortalReauthNotificationOptOutRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1PostPortalReauthNotificationOptOut(
-    requestParameters: PortalApiFinaticV1PostPortalReauthNotificationOptOutRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseReauthNotificationOptOutResult>;
-}
-
-/**
  * Request parameters for finaticV1PostPortalReauthNotificationOptOut operation in PortalApi.
  */
 export interface PortalApiFinaticV1PostPortalReauthNotificationOptOutRequest {
@@ -221,7 +205,7 @@ export interface PortalApiFinaticV1PostPortalReauthNotificationOptOutRequest {
 /**
  * PortalApi - object-oriented interface
  */
-export class PortalApi extends BaseAPI implements PortalApiInterface {
+export class PortalApi extends BaseAPI {
   /**
    * Apply an email opt-out token through the API service boundary.
    * @summary Apply Reauth Notification Opt Out

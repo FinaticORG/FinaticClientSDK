@@ -43,13 +43,19 @@ import type { AccountOrderCommandRequest } from '../models';
 // @ts-ignore
 import type { FinaticAPIErrorResponse } from '../models';
 // @ts-ignore
+import type { FinaticResponseAccountAllocation } from '../models';
+// @ts-ignore
 import type { FinaticResponseAccountOrderSchemaResponse } from '../models';
 // @ts-ignore
-import type { FinaticResponseDictStrAny } from '../models';
+import type { FinaticResponseAccountRealizedPnl } from '../models';
+// @ts-ignore
+import type { FinaticResponseAccountValueHistory } from '../models';
 // @ts-ignore
 import type { FinaticResponseFDXBrokerOrder } from '../models';
 // @ts-ignore
 import type { FinaticResponseFDXBrokerOrderCommandResult } from '../models';
+// @ts-ignore
+import type { FinaticResponseFDXV1Account } from '../models';
 // @ts-ignore
 import type { FinaticResponseListDictStrAny } from '../models';
 // @ts-ignore
@@ -60,6 +66,12 @@ import type { FinaticResponseListFDXBrokerOrderEvent } from '../models';
 import type { FinaticResponseListFDXBrokerOrderFill } from '../models';
 // @ts-ignore
 import type { FinaticResponseListFDXBrokerPosition } from '../models';
+// @ts-ignore
+import type { FinaticResponseListFDXV1Account } from '../models';
+// @ts-ignore
+import type { FinaticResponseListFDXV1Balance } from '../models';
+// @ts-ignore
+import type { FinaticResponseListFDXV1Transaction } from '../models';
 /**
  * AccountsApi - axios parameter creator
  */
@@ -72,7 +84,6 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
      * @param {string} orderId
      * @param {string} idempotencyKey
      * @param {string | null} [broker] Optional broker id hint; must match account grant if set.
-     * @param {boolean} [paperTradeConfirmed] Explicit per-operation confirmation for a Public sandbox order cancellation.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -82,7 +93,6 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       orderId: string,
       idempotencyKey: string,
       broker?: string | null,
-      paperTradeConfirmed?: boolean,
       xFinaticEnvironment?: string | null,
       options: RawAxiosRequestConfig = {}
     ): Promise<RequestArgs> => {
@@ -113,13 +123,15 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       // authentication FinaticSession required
       await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
 
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
       if (broker !== undefined) {
         localVarQueryParameter['broker'] = broker;
       }
 
-      if (paperTradeConfirmed !== undefined) {
-        localVarQueryParameter['paperTradeConfirmed'] = paperTradeConfirmed;
-      }
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       if (idempotencyKey != null) {
         localVarHeaderParameter['Idempotency-Key'] = String(idempotencyKey);
@@ -165,6 +177,12 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
 
       // authentication FinaticSession required
       await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
+
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       if (xFinaticEnvironment != null) {
         localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
@@ -215,6 +233,74 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       // authentication FinaticSession required
       await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
 
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      localVarHeaderParameter['Accept'] = 'application/json';
+
+      if (xFinaticEnvironment != null) {
+        localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
+      }
+      setSearchParams(localVarUrlObj, localVarQueryParameter);
+      let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+      localVarRequestOptions.headers = {
+        ...localVarHeaderParameter,
+        ...headersFromBaseOptions,
+        ...options.headers,
+      };
+
+      return {
+        url: toPathString(localVarUrlObj),
+        options: localVarRequestOptions,
+      };
+    },
+    /**
+     * One account\'s allocation and concentration from its daily snapshots.  Needs the BALANCES and POSITIONS data clusters.
+     * @summary Get Account Allocation
+     * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+     * @param {string | null} [asOf] Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today.
+     * @param {string | null} [xFinaticEnvironment]
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    finaticV1GetAccountsAccountIdAllocation: async (
+      accountId: string,
+      asOf?: string | null,
+      xFinaticEnvironment?: string | null,
+      options: RawAxiosRequestConfig = {}
+    ): Promise<RequestArgs> => {
+      // verify required parameter 'accountId' is not null or undefined
+      assertParamExists('finaticV1GetAccountsAccountIdAllocation', 'accountId', accountId);
+      const localVarPath = `/api/v1/accounts/{accountId}/allocation`.replace(
+        `{${'accountId'}}`,
+        encodeURIComponent(String(accountId))
+      );
+      // use dummy base URL string because the URL constructor only accepts absolute URLs.
+      const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+      let baseOptions;
+      if (configuration) {
+        baseOptions = configuration.baseOptions;
+      }
+
+      const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options };
+      const localVarHeaderParameter = {} as any;
+      const localVarQueryParameter = {} as any;
+
+      // authentication FinaticSession required
+      await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
+
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      if (asOf !== undefined) {
+        localVarQueryParameter['asOf'] =
+          (asOf as any) instanceof Date ? (asOf as any).toISOString().substring(0, 10) : asOf;
+      }
+
+      localVarHeaderParameter['Accept'] = 'application/json';
+
       if (xFinaticEnvironment != null) {
         localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
       }
@@ -237,6 +323,7 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
      * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param {number} [limit]
      * @param {number} [offset]
+     * @param {string | null} [pageToken] Opaque keyset pagination token: pass the previous response\&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -245,6 +332,7 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       accountId: string,
       limit?: number,
       offset?: number,
+      pageToken?: string | null,
       xFinaticEnvironment?: string | null,
       options: RawAxiosRequestConfig = {}
     ): Promise<RequestArgs> => {
@@ -268,6 +356,10 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       // authentication FinaticSession required
       await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
 
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
       if (limit !== undefined) {
         localVarQueryParameter['limit'] = limit;
       }
@@ -275,6 +367,166 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       if (offset !== undefined) {
         localVarQueryParameter['offset'] = offset;
       }
+
+      if (pageToken !== undefined) {
+        localVarQueryParameter['pageToken'] = pageToken;
+      }
+
+      localVarHeaderParameter['Accept'] = 'application/json';
+
+      if (xFinaticEnvironment != null) {
+        localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
+      }
+      setSearchParams(localVarUrlObj, localVarQueryParameter);
+      let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+      localVarRequestOptions.headers = {
+        ...localVarHeaderParameter,
+        ...headersFromBaseOptions,
+        ...options.headers,
+      };
+
+      return {
+        url: toPathString(localVarUrlObj),
+        options: localVarRequestOptions,
+      };
+    },
+    /**
+     * Account-level fills for history imports; use instead of per-order fills.  Newest first by executedAt. Pass meta.next_page_token as pageToken to fetch the next page. startDate is inclusive, endDate exclusive.
+     * @summary List Account Fills
+     * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+     * @param {string | null} [startDate] Inclusive ISO-8601 lower bound on executedAt.
+     * @param {string | null} [endDate] Exclusive ISO-8601 upper bound on executedAt.
+     * @param {number} [limit]
+     * @param {string | null} [pageToken] Opaque keyset pagination token: pass the previous response\&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
+     * @param {string | null} [xFinaticEnvironment]
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    finaticV1GetAccountsAccountIdFills: async (
+      accountId: string,
+      startDate?: string | null,
+      endDate?: string | null,
+      limit?: number,
+      pageToken?: string | null,
+      xFinaticEnvironment?: string | null,
+      options: RawAxiosRequestConfig = {}
+    ): Promise<RequestArgs> => {
+      // verify required parameter 'accountId' is not null or undefined
+      assertParamExists('finaticV1GetAccountsAccountIdFills', 'accountId', accountId);
+      const localVarPath = `/api/v1/accounts/{accountId}/fills`.replace(
+        `{${'accountId'}}`,
+        encodeURIComponent(String(accountId))
+      );
+      // use dummy base URL string because the URL constructor only accepts absolute URLs.
+      const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+      let baseOptions;
+      if (configuration) {
+        baseOptions = configuration.baseOptions;
+      }
+
+      const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options };
+      const localVarHeaderParameter = {} as any;
+      const localVarQueryParameter = {} as any;
+
+      // authentication FinaticSession required
+      await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
+
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      if (startDate !== undefined) {
+        localVarQueryParameter['startDate'] =
+          (startDate as any) instanceof Date ? (startDate as any).toISOString() : startDate;
+      }
+
+      if (endDate !== undefined) {
+        localVarQueryParameter['endDate'] =
+          (endDate as any) instanceof Date ? (endDate as any).toISOString() : endDate;
+      }
+
+      if (limit !== undefined) {
+        localVarQueryParameter['limit'] = limit;
+      }
+
+      if (pageToken !== undefined) {
+        localVarQueryParameter['pageToken'] = pageToken;
+      }
+
+      localVarHeaderParameter['Accept'] = 'application/json';
+
+      if (xFinaticEnvironment != null) {
+        localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
+      }
+      setSearchParams(localVarUrlObj, localVarQueryParameter);
+      let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+      localVarRequestOptions.headers = {
+        ...localVarHeaderParameter,
+        ...headersFromBaseOptions,
+        ...options.headers,
+      };
+
+      return {
+        url: toPathString(localVarUrlObj),
+        options: localVarRequestOptions,
+      };
+    },
+    /**
+     * One account\'s value over time with time-weighted returns.  Daily snapshots of synced balances in the account\'s reported currency; days without a snapshot are null. Returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals (``netExternalFlows``). Needs the BALANCES data cluster.
+     * @summary Get Account Value History
+     * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+     * @param {string | null} [startDate] First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history.
+     * @param {string | null} [endDate] Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot.
+     * @param {string | null} [xFinaticEnvironment]
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    finaticV1GetAccountsAccountIdHistory: async (
+      accountId: string,
+      startDate?: string | null,
+      endDate?: string | null,
+      xFinaticEnvironment?: string | null,
+      options: RawAxiosRequestConfig = {}
+    ): Promise<RequestArgs> => {
+      // verify required parameter 'accountId' is not null or undefined
+      assertParamExists('finaticV1GetAccountsAccountIdHistory', 'accountId', accountId);
+      const localVarPath = `/api/v1/accounts/{accountId}/history`.replace(
+        `{${'accountId'}}`,
+        encodeURIComponent(String(accountId))
+      );
+      // use dummy base URL string because the URL constructor only accepts absolute URLs.
+      const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+      let baseOptions;
+      if (configuration) {
+        baseOptions = configuration.baseOptions;
+      }
+
+      const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options };
+      const localVarHeaderParameter = {} as any;
+      const localVarQueryParameter = {} as any;
+
+      // authentication FinaticSession required
+      await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
+
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      if (startDate !== undefined) {
+        localVarQueryParameter['startDate'] =
+          (startDate as any) instanceof Date
+            ? (startDate as any).toISOString().substring(0, 10)
+            : startDate;
+      }
+
+      if (endDate !== undefined) {
+        localVarQueryParameter['endDate'] =
+          (endDate as any) instanceof Date
+            ? (endDate as any).toISOString().substring(0, 10)
+            : endDate;
+      }
+
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       if (xFinaticEnvironment != null) {
         localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
@@ -331,6 +583,10 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       // authentication FinaticSession required
       await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
 
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
       if (action !== undefined) {
         localVarQueryParameter['action'] = action;
       }
@@ -338,6 +594,8 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       if (broker !== undefined) {
         localVarQueryParameter['broker'] = broker;
       }
+
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       if (xFinaticEnvironment != null) {
         localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
@@ -356,11 +614,15 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       };
     },
     /**
-     * List account-scoped orders.
+     * List account-scoped orders, optionally for one sync batch.
      * @summary List Account Orders
      * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param {number} [limit]
      * @param {number} [offset]
+     * @param {string | null} [syncBatchId]
+     * @param {string | null} [cursor]
+     * @param {string | null} [pageToken] Opaque keyset pagination token: pass the previous response\&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
+     * @param {string | null} [clientOrderId] Return only orders with this client order id (the Idempotency-Key of the placing request). Use it to find out what happened after an ORDER_EXECUTION_INDETERMINATE answer. Searches the account\&#39;s most recent orders; cannot be combined with paging or sync-batch parameters.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -369,6 +631,10 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       accountId: string,
       limit?: number,
       offset?: number,
+      syncBatchId?: string | null,
+      cursor?: string | null,
+      pageToken?: string | null,
+      clientOrderId?: string | null,
       xFinaticEnvironment?: string | null,
       options: RawAxiosRequestConfig = {}
     ): Promise<RequestArgs> => {
@@ -392,6 +658,10 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       // authentication FinaticSession required
       await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
 
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
       if (limit !== undefined) {
         localVarQueryParameter['limit'] = limit;
       }
@@ -399,6 +669,24 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       if (offset !== undefined) {
         localVarQueryParameter['offset'] = offset;
       }
+
+      if (syncBatchId !== undefined) {
+        localVarQueryParameter['syncBatchId'] = syncBatchId;
+      }
+
+      if (cursor !== undefined) {
+        localVarQueryParameter['cursor'] = cursor;
+      }
+
+      if (pageToken !== undefined) {
+        localVarQueryParameter['pageToken'] = pageToken;
+      }
+
+      if (clientOrderId !== undefined) {
+        localVarQueryParameter['clientOrderId'] = clientOrderId;
+      }
+
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       if (xFinaticEnvironment != null) {
         localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
@@ -452,6 +740,12 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       // authentication FinaticSession required
       await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
 
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      localVarHeaderParameter['Accept'] = 'application/json';
+
       if (xFinaticEnvironment != null) {
         localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
       }
@@ -504,6 +798,12 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       // authentication FinaticSession required
       await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
 
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      localVarHeaderParameter['Accept'] = 'application/json';
+
       if (xFinaticEnvironment != null) {
         localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
       }
@@ -525,6 +825,8 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
      * @summary Get Account Order Fills
      * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param {string} orderId
+     * @param {number} [limit]
+     * @param {number} [offset]
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -532,6 +834,8 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
     finaticV1GetAccountsAccountIdOrdersOrderIdFills: async (
       accountId: string,
       orderId: string,
+      limit?: number,
+      offset?: number,
       xFinaticEnvironment?: string | null,
       options: RawAxiosRequestConfig = {}
     ): Promise<RequestArgs> => {
@@ -556,6 +860,20 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       // authentication FinaticSession required
       await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
 
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      if (limit !== undefined) {
+        localVarQueryParameter['limit'] = limit;
+      }
+
+      if (offset !== undefined) {
+        localVarQueryParameter['offset'] = offset;
+      }
+
+      localVarHeaderParameter['Accept'] = 'application/json';
+
       if (xFinaticEnvironment != null) {
         localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
       }
@@ -578,6 +896,7 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
      * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param {number} [limit]
      * @param {number} [offset]
+     * @param {string | null} [pageToken] Opaque keyset pagination token: pass the previous response\&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -586,6 +905,7 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       accountId: string,
       limit?: number,
       offset?: number,
+      pageToken?: string | null,
       xFinaticEnvironment?: string | null,
       options: RawAxiosRequestConfig = {}
     ): Promise<RequestArgs> => {
@@ -609,6 +929,10 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       // authentication FinaticSession required
       await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
 
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
       if (limit !== undefined) {
         localVarQueryParameter['limit'] = limit;
       }
@@ -616,6 +940,85 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       if (offset !== undefined) {
         localVarQueryParameter['offset'] = offset;
       }
+
+      if (pageToken !== undefined) {
+        localVarQueryParameter['pageToken'] = pageToken;
+      }
+
+      localVarHeaderParameter['Accept'] = 'application/json';
+
+      if (xFinaticEnvironment != null) {
+        localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
+      }
+      setSearchParams(localVarUrlObj, localVarQueryParameter);
+      let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+      localVarRequestOptions.headers = {
+        ...localVarHeaderParameter,
+        ...headersFromBaseOptions,
+        ...options.headers,
+      };
+
+      return {
+        url: toPathString(localVarUrlObj),
+        options: localVarRequestOptions,
+      };
+    },
+    /**
+     * One account\'s realized P&L and trade statistics (FIFO over its fills).  Needs the ORDERS and POSITIONS data clusters.
+     * @summary Get Account Realized Pnl
+     * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+     * @param {string | null} [startDate] Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
+     * @param {string | null} [endDate] Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
+     * @param {string | null} [xFinaticEnvironment]
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    finaticV1GetAccountsAccountIdRealizedPnl: async (
+      accountId: string,
+      startDate?: string | null,
+      endDate?: string | null,
+      xFinaticEnvironment?: string | null,
+      options: RawAxiosRequestConfig = {}
+    ): Promise<RequestArgs> => {
+      // verify required parameter 'accountId' is not null or undefined
+      assertParamExists('finaticV1GetAccountsAccountIdRealizedPnl', 'accountId', accountId);
+      const localVarPath = `/api/v1/accounts/{accountId}/realized-pnl`.replace(
+        `{${'accountId'}}`,
+        encodeURIComponent(String(accountId))
+      );
+      // use dummy base URL string because the URL constructor only accepts absolute URLs.
+      const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+      let baseOptions;
+      if (configuration) {
+        baseOptions = configuration.baseOptions;
+      }
+
+      const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options };
+      const localVarHeaderParameter = {} as any;
+      const localVarQueryParameter = {} as any;
+
+      // authentication FinaticSession required
+      await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
+
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      if (startDate !== undefined) {
+        localVarQueryParameter['startDate'] =
+          (startDate as any) instanceof Date
+            ? (startDate as any).toISOString().substring(0, 10)
+            : startDate;
+      }
+
+      if (endDate !== undefined) {
+        localVarQueryParameter['endDate'] =
+          (endDate as any) instanceof Date
+            ? (endDate as any).toISOString().substring(0, 10)
+            : endDate;
+      }
+
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       if (xFinaticEnvironment != null) {
         localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
@@ -640,6 +1043,7 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
      * @param {string} resource
      * @param {number} [limit]
      * @param {number} [offset]
+     * @param {string | null} [pageToken] Opaque keyset pagination token: pass the previous response\&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -649,6 +1053,7 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       resource: string,
       limit?: number,
       offset?: number,
+      pageToken?: string | null,
       xFinaticEnvironment?: string | null,
       options: RawAxiosRequestConfig = {}
     ): Promise<RequestArgs> => {
@@ -673,6 +1078,10 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       // authentication FinaticSession required
       await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
 
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
       if (limit !== undefined) {
         localVarQueryParameter['limit'] = limit;
       }
@@ -680,6 +1089,12 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       if (offset !== undefined) {
         localVarQueryParameter['offset'] = offset;
       }
+
+      if (pageToken !== undefined) {
+        localVarQueryParameter['pageToken'] = pageToken;
+      }
+
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       if (xFinaticEnvironment != null) {
         localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
@@ -698,11 +1113,14 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       };
     },
     /**
-     * List account-scoped transactions.
+     * List account-scoped transactions, optionally for one sync batch.
      * @summary List Account Transactions
      * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param {number} [limit]
      * @param {number} [offset]
+     * @param {string | null} [syncBatchId]
+     * @param {string | null} [cursor]
+     * @param {string | null} [pageToken] Opaque keyset pagination token: pass the previous response\&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -711,6 +1129,9 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       accountId: string,
       limit?: number,
       offset?: number,
+      syncBatchId?: string | null,
+      cursor?: string | null,
+      pageToken?: string | null,
       xFinaticEnvironment?: string | null,
       options: RawAxiosRequestConfig = {}
     ): Promise<RequestArgs> => {
@@ -734,6 +1155,10 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       // authentication FinaticSession required
       await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
 
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
       if (limit !== undefined) {
         localVarQueryParameter['limit'] = limit;
       }
@@ -741,6 +1166,213 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       if (offset !== undefined) {
         localVarQueryParameter['offset'] = offset;
       }
+
+      if (syncBatchId !== undefined) {
+        localVarQueryParameter['syncBatchId'] = syncBatchId;
+      }
+
+      if (cursor !== undefined) {
+        localVarQueryParameter['cursor'] = cursor;
+      }
+
+      if (pageToken !== undefined) {
+        localVarQueryParameter['pageToken'] = pageToken;
+      }
+
+      localVarHeaderParameter['Accept'] = 'application/json';
+
+      if (xFinaticEnvironment != null) {
+        localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
+      }
+      setSearchParams(localVarUrlObj, localVarQueryParameter);
+      let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+      localVarRequestOptions.headers = {
+        ...localVarHeaderParameter,
+        ...headersFromBaseOptions,
+        ...options.headers,
+      };
+
+      return {
+        url: toPathString(localVarUrlObj),
+        options: localVarRequestOptions,
+      };
+    },
+    /**
+     * Allocation and concentration of every account the session can read.  From the daily snapshots of synced balances and positions (broker values, no market data), per currency with no FX. Breakdowns by asset class (cash and unattributed value included), broker, account and symbol, as shares of total value, plus concentration (largest position, top 5, Herfindahl). Needs the BALANCES and POSITIONS data clusters.
+     * @summary Get Accounts Allocation
+     * @param {string | null} [asOf] Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today.
+     * @param {string | null} [xFinaticEnvironment]
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    finaticV1GetAccountsAllocation: async (
+      asOf?: string | null,
+      xFinaticEnvironment?: string | null,
+      options: RawAxiosRequestConfig = {}
+    ): Promise<RequestArgs> => {
+      const localVarPath = `/api/v1/accounts/allocation`;
+      // use dummy base URL string because the URL constructor only accepts absolute URLs.
+      const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+      let baseOptions;
+      if (configuration) {
+        baseOptions = configuration.baseOptions;
+      }
+
+      const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options };
+      const localVarHeaderParameter = {} as any;
+      const localVarQueryParameter = {} as any;
+
+      // authentication FinaticSession required
+      await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
+
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      if (asOf !== undefined) {
+        localVarQueryParameter['asOf'] =
+          (asOf as any) instanceof Date ? (asOf as any).toISOString().substring(0, 10) : asOf;
+      }
+
+      localVarHeaderParameter['Accept'] = 'application/json';
+
+      if (xFinaticEnvironment != null) {
+        localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
+      }
+      setSearchParams(localVarUrlObj, localVarQueryParameter);
+      let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+      localVarRequestOptions.headers = {
+        ...localVarHeaderParameter,
+        ...headersFromBaseOptions,
+        ...options.headers,
+      };
+
+      return {
+        url: toPathString(localVarUrlObj),
+        options: localVarRequestOptions,
+      };
+    },
+    /**
+     * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency). Days without a snapshot are null, never filled. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is ``partial``: ``totalValue`` is null, ``observedTotalValue`` sums the rest and ``missingAccountIds`` names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at ``coverageStart``. Needs the BALANCES data cluster on each account\'s grant.
+     * @summary Get Accounts Value History
+     * @param {string | null} [startDate] First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history.
+     * @param {string | null} [endDate] Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot.
+     * @param {FinaticV1GetAccountsHistoryGroupByEnum} [groupBy] Add one rollup per account or per end user (latest value, returns and risk over each group\&#39;s own history) under each currency\&#39;s groups.
+     * @param {string | null} [xFinaticEnvironment]
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    finaticV1GetAccountsHistory: async (
+      startDate?: string | null,
+      endDate?: string | null,
+      groupBy?: FinaticV1GetAccountsHistoryGroupByEnum,
+      xFinaticEnvironment?: string | null,
+      options: RawAxiosRequestConfig = {}
+    ): Promise<RequestArgs> => {
+      const localVarPath = `/api/v1/accounts/history`;
+      // use dummy base URL string because the URL constructor only accepts absolute URLs.
+      const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+      let baseOptions;
+      if (configuration) {
+        baseOptions = configuration.baseOptions;
+      }
+
+      const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options };
+      const localVarHeaderParameter = {} as any;
+      const localVarQueryParameter = {} as any;
+
+      // authentication FinaticSession required
+      await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
+
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      if (startDate !== undefined) {
+        localVarQueryParameter['startDate'] =
+          (startDate as any) instanceof Date
+            ? (startDate as any).toISOString().substring(0, 10)
+            : startDate;
+      }
+
+      if (endDate !== undefined) {
+        localVarQueryParameter['endDate'] =
+          (endDate as any) instanceof Date
+            ? (endDate as any).toISOString().substring(0, 10)
+            : endDate;
+      }
+
+      if (groupBy !== undefined) {
+        localVarQueryParameter['groupBy'] = groupBy;
+      }
+
+      localVarHeaderParameter['Accept'] = 'application/json';
+
+      if (xFinaticEnvironment != null) {
+        localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
+      }
+      setSearchParams(localVarUrlObj, localVarQueryParameter);
+      let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+      localVarRequestOptions.headers = {
+        ...localVarHeaderParameter,
+        ...headersFromBaseOptions,
+        ...options.headers,
+      };
+
+      return {
+        url: toPathString(localVarUrlObj),
+        options: localVarRequestOptions,
+      };
+    },
+    /**
+     * Realized P&L and trade statistics of every account the session can read.  FIFO over each account\'s stored fills of equities, crypto and equity options, per currency. An instrument whose fills do not reconcile with the quantity held now is reported separately (partialRealizedPnl), and futures, forex and CFDs are listed under notComputed. Needs the ORDERS and POSITIONS data clusters.
+     * @summary Get Accounts Realized Pnl
+     * @param {string | null} [startDate] Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
+     * @param {string | null} [endDate] Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
+     * @param {string | null} [xFinaticEnvironment]
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    finaticV1GetAccountsRealizedPnl: async (
+      startDate?: string | null,
+      endDate?: string | null,
+      xFinaticEnvironment?: string | null,
+      options: RawAxiosRequestConfig = {}
+    ): Promise<RequestArgs> => {
+      const localVarPath = `/api/v1/accounts/realized-pnl`;
+      // use dummy base URL string because the URL constructor only accepts absolute URLs.
+      const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+      let baseOptions;
+      if (configuration) {
+        baseOptions = configuration.baseOptions;
+      }
+
+      const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options };
+      const localVarHeaderParameter = {} as any;
+      const localVarQueryParameter = {} as any;
+
+      // authentication FinaticSession required
+      await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
+
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      if (startDate !== undefined) {
+        localVarQueryParameter['startDate'] =
+          (startDate as any) instanceof Date
+            ? (startDate as any).toISOString().substring(0, 10)
+            : startDate;
+      }
+
+      if (endDate !== undefined) {
+        localVarQueryParameter['endDate'] =
+          (endDate as any) instanceof Date
+            ? (endDate as any).toISOString().substring(0, 10)
+            : endDate;
+      }
+
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       if (xFinaticEnvironment != null) {
         localVarHeaderParameter['X-Finatic-Environment'] = String(xFinaticEnvironment);
@@ -810,7 +1442,12 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       // authentication FinaticSession required
       await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
 
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
       localVarHeaderParameter['Content-Type'] = 'application/json';
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       if (idempotencyKey != null) {
         localVarHeaderParameter['Idempotency-Key'] = String(idempotencyKey);
@@ -881,7 +1518,12 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       // authentication FinaticSession required
       await setApiKeyToObject(localVarHeaderParameter, 'x-session-id', configuration);
 
+      // authentication FinaticSessionBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
       localVarHeaderParameter['Content-Type'] = 'application/json';
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       if (idempotencyKey != null) {
         localVarHeaderParameter['Idempotency-Key'] = String(idempotencyKey);
@@ -923,7 +1565,6 @@ export const AccountsApiFp = function (configuration?: Configuration) {
      * @param {string} orderId
      * @param {string} idempotencyKey
      * @param {string | null} [broker] Optional broker id hint; must match account grant if set.
-     * @param {boolean} [paperTradeConfirmed] Explicit per-operation confirmation for a Public sandbox order cancellation.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -933,7 +1574,6 @@ export const AccountsApiFp = function (configuration?: Configuration) {
       orderId: string,
       idempotencyKey: string,
       broker?: string | null,
-      paperTradeConfirmed?: boolean,
       xFinaticEnvironment?: string | null,
       options?: RawAxiosRequestConfig
     ): Promise<
@@ -948,7 +1588,6 @@ export const AccountsApiFp = function (configuration?: Configuration) {
           orderId,
           idempotencyKey,
           broker,
-          paperTradeConfirmed,
           xFinaticEnvironment,
           options
         );
@@ -976,7 +1615,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
       xFinaticEnvironment?: string | null,
       options?: RawAxiosRequestConfig
     ): Promise<
-      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<FinaticResponseListDictStrAny>
+      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<FinaticResponseListFDXV1Account>
     > {
       const localVarAxiosArgs = await localVarAxiosParamCreator.finaticV1GetAccounts(
         xFinaticEnvironment,
@@ -1006,7 +1645,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
       xFinaticEnvironment?: string | null,
       options?: RawAxiosRequestConfig
     ): Promise<
-      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<FinaticResponseDictStrAny>
+      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<FinaticResponseFDXV1Account>
     > {
       const localVarAxiosArgs = await localVarAxiosParamCreator.finaticV1GetAccountsAccountId(
         accountId,
@@ -1027,11 +1666,49 @@ export const AccountsApiFp = function (configuration?: Configuration) {
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
+     * One account\'s allocation and concentration from its daily snapshots.  Needs the BALANCES and POSITIONS data clusters.
+     * @summary Get Account Allocation
+     * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+     * @param {string | null} [asOf] Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today.
+     * @param {string | null} [xFinaticEnvironment]
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    async finaticV1GetAccountsAccountIdAllocation(
+      accountId: string,
+      asOf?: string | null,
+      xFinaticEnvironment?: string | null,
+      options?: RawAxiosRequestConfig
+    ): Promise<
+      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<FinaticResponseAccountAllocation>
+    > {
+      const localVarAxiosArgs =
+        await localVarAxiosParamCreator.finaticV1GetAccountsAccountIdAllocation(
+          accountId,
+          asOf,
+          xFinaticEnvironment,
+          options
+        );
+      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+      const localVarOperationServerBasePath =
+        operationServerMap['AccountsApi.finaticV1GetAccountsAccountIdAllocation']?.[
+          localVarOperationServerIndex
+        ]?.url;
+      return (axios, basePath) =>
+        createRequestFunction(
+          localVarAxiosArgs,
+          globalAxios,
+          BASE_PATH,
+          configuration
+        )(axios, localVarOperationServerBasePath || basePath);
+    },
+    /**
      * List account-scoped balances.
      * @summary List Account Balances
      * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param {number} [limit]
      * @param {number} [offset]
+     * @param {string | null} [pageToken] Opaque keyset pagination token: pass the previous response\&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -1040,22 +1717,112 @@ export const AccountsApiFp = function (configuration?: Configuration) {
       accountId: string,
       limit?: number,
       offset?: number,
+      pageToken?: string | null,
       xFinaticEnvironment?: string | null,
       options?: RawAxiosRequestConfig
     ): Promise<
-      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<FinaticResponseListDictStrAny>
+      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<FinaticResponseListFDXV1Balance>
     > {
       const localVarAxiosArgs =
         await localVarAxiosParamCreator.finaticV1GetAccountsAccountIdBalances(
           accountId,
           limit,
           offset,
+          pageToken,
           xFinaticEnvironment,
           options
         );
       const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
       const localVarOperationServerBasePath =
         operationServerMap['AccountsApi.finaticV1GetAccountsAccountIdBalances']?.[
+          localVarOperationServerIndex
+        ]?.url;
+      return (axios, basePath) =>
+        createRequestFunction(
+          localVarAxiosArgs,
+          globalAxios,
+          BASE_PATH,
+          configuration
+        )(axios, localVarOperationServerBasePath || basePath);
+    },
+    /**
+     * Account-level fills for history imports; use instead of per-order fills.  Newest first by executedAt. Pass meta.next_page_token as pageToken to fetch the next page. startDate is inclusive, endDate exclusive.
+     * @summary List Account Fills
+     * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+     * @param {string | null} [startDate] Inclusive ISO-8601 lower bound on executedAt.
+     * @param {string | null} [endDate] Exclusive ISO-8601 upper bound on executedAt.
+     * @param {number} [limit]
+     * @param {string | null} [pageToken] Opaque keyset pagination token: pass the previous response\&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
+     * @param {string | null} [xFinaticEnvironment]
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    async finaticV1GetAccountsAccountIdFills(
+      accountId: string,
+      startDate?: string | null,
+      endDate?: string | null,
+      limit?: number,
+      pageToken?: string | null,
+      xFinaticEnvironment?: string | null,
+      options?: RawAxiosRequestConfig
+    ): Promise<
+      (
+        axios?: AxiosInstance,
+        basePath?: string
+      ) => AxiosPromise<FinaticResponseListFDXBrokerOrderFill>
+    > {
+      const localVarAxiosArgs = await localVarAxiosParamCreator.finaticV1GetAccountsAccountIdFills(
+        accountId,
+        startDate,
+        endDate,
+        limit,
+        pageToken,
+        xFinaticEnvironment,
+        options
+      );
+      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+      const localVarOperationServerBasePath =
+        operationServerMap['AccountsApi.finaticV1GetAccountsAccountIdFills']?.[
+          localVarOperationServerIndex
+        ]?.url;
+      return (axios, basePath) =>
+        createRequestFunction(
+          localVarAxiosArgs,
+          globalAxios,
+          BASE_PATH,
+          configuration
+        )(axios, localVarOperationServerBasePath || basePath);
+    },
+    /**
+     * One account\'s value over time with time-weighted returns.  Daily snapshots of synced balances in the account\'s reported currency; days without a snapshot are null. Returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals (``netExternalFlows``). Needs the BALANCES data cluster.
+     * @summary Get Account Value History
+     * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+     * @param {string | null} [startDate] First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history.
+     * @param {string | null} [endDate] Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot.
+     * @param {string | null} [xFinaticEnvironment]
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    async finaticV1GetAccountsAccountIdHistory(
+      accountId: string,
+      startDate?: string | null,
+      endDate?: string | null,
+      xFinaticEnvironment?: string | null,
+      options?: RawAxiosRequestConfig
+    ): Promise<
+      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<FinaticResponseAccountValueHistory>
+    > {
+      const localVarAxiosArgs =
+        await localVarAxiosParamCreator.finaticV1GetAccountsAccountIdHistory(
+          accountId,
+          startDate,
+          endDate,
+          xFinaticEnvironment,
+          options
+        );
+      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+      const localVarOperationServerBasePath =
+        operationServerMap['AccountsApi.finaticV1GetAccountsAccountIdHistory']?.[
           localVarOperationServerIndex
         ]?.url;
       return (axios, basePath) =>
@@ -1110,11 +1877,15 @@ export const AccountsApiFp = function (configuration?: Configuration) {
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * List account-scoped orders.
+     * List account-scoped orders, optionally for one sync batch.
      * @summary List Account Orders
      * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param {number} [limit]
      * @param {number} [offset]
+     * @param {string | null} [syncBatchId]
+     * @param {string | null} [cursor]
+     * @param {string | null} [pageToken] Opaque keyset pagination token: pass the previous response\&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
+     * @param {string | null} [clientOrderId] Return only orders with this client order id (the Idempotency-Key of the placing request). Use it to find out what happened after an ORDER_EXECUTION_INDETERMINATE answer. Searches the account\&#39;s most recent orders; cannot be combined with paging or sync-batch parameters.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -1123,6 +1894,10 @@ export const AccountsApiFp = function (configuration?: Configuration) {
       accountId: string,
       limit?: number,
       offset?: number,
+      syncBatchId?: string | null,
+      cursor?: string | null,
+      pageToken?: string | null,
+      clientOrderId?: string | null,
       xFinaticEnvironment?: string | null,
       options?: RawAxiosRequestConfig
     ): Promise<
@@ -1132,6 +1907,10 @@ export const AccountsApiFp = function (configuration?: Configuration) {
         accountId,
         limit,
         offset,
+        syncBatchId,
+        cursor,
+        pageToken,
+        clientOrderId,
         xFinaticEnvironment,
         options
       );
@@ -1230,6 +2009,8 @@ export const AccountsApiFp = function (configuration?: Configuration) {
      * @summary Get Account Order Fills
      * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param {string} orderId
+     * @param {number} [limit]
+     * @param {number} [offset]
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -1237,6 +2018,8 @@ export const AccountsApiFp = function (configuration?: Configuration) {
     async finaticV1GetAccountsAccountIdOrdersOrderIdFills(
       accountId: string,
       orderId: string,
+      limit?: number,
+      offset?: number,
       xFinaticEnvironment?: string | null,
       options?: RawAxiosRequestConfig
     ): Promise<
@@ -1249,6 +2032,8 @@ export const AccountsApiFp = function (configuration?: Configuration) {
         await localVarAxiosParamCreator.finaticV1GetAccountsAccountIdOrdersOrderIdFills(
           accountId,
           orderId,
+          limit,
+          offset,
           xFinaticEnvironment,
           options
         );
@@ -1271,6 +2056,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
      * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param {number} [limit]
      * @param {number} [offset]
+     * @param {string | null} [pageToken] Opaque keyset pagination token: pass the previous response\&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -1279,6 +2065,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
       accountId: string,
       limit?: number,
       offset?: number,
+      pageToken?: string | null,
       xFinaticEnvironment?: string | null,
       options?: RawAxiosRequestConfig
     ): Promise<
@@ -1292,6 +2079,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
           accountId,
           limit,
           offset,
+          pageToken,
           xFinaticEnvironment,
           options
         );
@@ -1309,12 +2097,53 @@ export const AccountsApiFp = function (configuration?: Configuration) {
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
+     * One account\'s realized P&L and trade statistics (FIFO over its fills).  Needs the ORDERS and POSITIONS data clusters.
+     * @summary Get Account Realized Pnl
+     * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+     * @param {string | null} [startDate] Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
+     * @param {string | null} [endDate] Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
+     * @param {string | null} [xFinaticEnvironment]
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    async finaticV1GetAccountsAccountIdRealizedPnl(
+      accountId: string,
+      startDate?: string | null,
+      endDate?: string | null,
+      xFinaticEnvironment?: string | null,
+      options?: RawAxiosRequestConfig
+    ): Promise<
+      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<FinaticResponseAccountRealizedPnl>
+    > {
+      const localVarAxiosArgs =
+        await localVarAxiosParamCreator.finaticV1GetAccountsAccountIdRealizedPnl(
+          accountId,
+          startDate,
+          endDate,
+          xFinaticEnvironment,
+          options
+        );
+      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+      const localVarOperationServerBasePath =
+        operationServerMap['AccountsApi.finaticV1GetAccountsAccountIdRealizedPnl']?.[
+          localVarOperationServerIndex
+        ]?.url;
+      return (axios, basePath) =>
+        createRequestFunction(
+          localVarAxiosArgs,
+          globalAxios,
+          BASE_PATH,
+          configuration
+        )(axios, localVarOperationServerBasePath || basePath);
+    },
+    /**
      * List account-scoped balances, positions, transactions, or orders.
      * @summary List Account Resource
      * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param {string} resource
      * @param {number} [limit]
      * @param {number} [offset]
+     * @param {string | null} [pageToken] Opaque keyset pagination token: pass the previous response\&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -1324,6 +2153,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
       resource: string,
       limit?: number,
       offset?: number,
+      pageToken?: string | null,
       xFinaticEnvironment?: string | null,
       options?: RawAxiosRequestConfig
     ): Promise<
@@ -1335,6 +2165,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
           resource,
           limit,
           offset,
+          pageToken,
           xFinaticEnvironment,
           options
         );
@@ -1352,11 +2183,14 @@ export const AccountsApiFp = function (configuration?: Configuration) {
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * List account-scoped transactions.
+     * List account-scoped transactions, optionally for one sync batch.
      * @summary List Account Transactions
      * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param {number} [limit]
      * @param {number} [offset]
+     * @param {string | null} [syncBatchId]
+     * @param {string | null} [cursor]
+     * @param {string | null} [pageToken] Opaque keyset pagination token: pass the previous response\&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -1365,22 +2199,139 @@ export const AccountsApiFp = function (configuration?: Configuration) {
       accountId: string,
       limit?: number,
       offset?: number,
+      syncBatchId?: string | null,
+      cursor?: string | null,
+      pageToken?: string | null,
       xFinaticEnvironment?: string | null,
       options?: RawAxiosRequestConfig
     ): Promise<
-      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<FinaticResponseListDictStrAny>
+      (
+        axios?: AxiosInstance,
+        basePath?: string
+      ) => AxiosPromise<FinaticResponseListFDXV1Transaction>
     > {
       const localVarAxiosArgs =
         await localVarAxiosParamCreator.finaticV1GetAccountsAccountIdTransactions(
           accountId,
           limit,
           offset,
+          syncBatchId,
+          cursor,
+          pageToken,
           xFinaticEnvironment,
           options
         );
       const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
       const localVarOperationServerBasePath =
         operationServerMap['AccountsApi.finaticV1GetAccountsAccountIdTransactions']?.[
+          localVarOperationServerIndex
+        ]?.url;
+      return (axios, basePath) =>
+        createRequestFunction(
+          localVarAxiosArgs,
+          globalAxios,
+          BASE_PATH,
+          configuration
+        )(axios, localVarOperationServerBasePath || basePath);
+    },
+    /**
+     * Allocation and concentration of every account the session can read.  From the daily snapshots of synced balances and positions (broker values, no market data), per currency with no FX. Breakdowns by asset class (cash and unattributed value included), broker, account and symbol, as shares of total value, plus concentration (largest position, top 5, Herfindahl). Needs the BALANCES and POSITIONS data clusters.
+     * @summary Get Accounts Allocation
+     * @param {string | null} [asOf] Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today.
+     * @param {string | null} [xFinaticEnvironment]
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    async finaticV1GetAccountsAllocation(
+      asOf?: string | null,
+      xFinaticEnvironment?: string | null,
+      options?: RawAxiosRequestConfig
+    ): Promise<
+      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<FinaticResponseAccountAllocation>
+    > {
+      const localVarAxiosArgs = await localVarAxiosParamCreator.finaticV1GetAccountsAllocation(
+        asOf,
+        xFinaticEnvironment,
+        options
+      );
+      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+      const localVarOperationServerBasePath =
+        operationServerMap['AccountsApi.finaticV1GetAccountsAllocation']?.[
+          localVarOperationServerIndex
+        ]?.url;
+      return (axios, basePath) =>
+        createRequestFunction(
+          localVarAxiosArgs,
+          globalAxios,
+          BASE_PATH,
+          configuration
+        )(axios, localVarOperationServerBasePath || basePath);
+    },
+    /**
+     * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency). Days without a snapshot are null, never filled. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is ``partial``: ``totalValue`` is null, ``observedTotalValue`` sums the rest and ``missingAccountIds`` names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at ``coverageStart``. Needs the BALANCES data cluster on each account\'s grant.
+     * @summary Get Accounts Value History
+     * @param {string | null} [startDate] First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history.
+     * @param {string | null} [endDate] Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot.
+     * @param {FinaticV1GetAccountsHistoryGroupByEnum} [groupBy] Add one rollup per account or per end user (latest value, returns and risk over each group\&#39;s own history) under each currency\&#39;s groups.
+     * @param {string | null} [xFinaticEnvironment]
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    async finaticV1GetAccountsHistory(
+      startDate?: string | null,
+      endDate?: string | null,
+      groupBy?: FinaticV1GetAccountsHistoryGroupByEnum,
+      xFinaticEnvironment?: string | null,
+      options?: RawAxiosRequestConfig
+    ): Promise<
+      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<FinaticResponseAccountValueHistory>
+    > {
+      const localVarAxiosArgs = await localVarAxiosParamCreator.finaticV1GetAccountsHistory(
+        startDate,
+        endDate,
+        groupBy,
+        xFinaticEnvironment,
+        options
+      );
+      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+      const localVarOperationServerBasePath =
+        operationServerMap['AccountsApi.finaticV1GetAccountsHistory']?.[
+          localVarOperationServerIndex
+        ]?.url;
+      return (axios, basePath) =>
+        createRequestFunction(
+          localVarAxiosArgs,
+          globalAxios,
+          BASE_PATH,
+          configuration
+        )(axios, localVarOperationServerBasePath || basePath);
+    },
+    /**
+     * Realized P&L and trade statistics of every account the session can read.  FIFO over each account\'s stored fills of equities, crypto and equity options, per currency. An instrument whose fills do not reconcile with the quantity held now is reported separately (partialRealizedPnl), and futures, forex and CFDs are listed under notComputed. Needs the ORDERS and POSITIONS data clusters.
+     * @summary Get Accounts Realized Pnl
+     * @param {string | null} [startDate] Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
+     * @param {string | null} [endDate] Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
+     * @param {string | null} [xFinaticEnvironment]
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    async finaticV1GetAccountsRealizedPnl(
+      startDate?: string | null,
+      endDate?: string | null,
+      xFinaticEnvironment?: string | null,
+      options?: RawAxiosRequestConfig
+    ): Promise<
+      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<FinaticResponseAccountRealizedPnl>
+    > {
+      const localVarAxiosArgs = await localVarAxiosParamCreator.finaticV1GetAccountsRealizedPnl(
+        startDate,
+        endDate,
+        xFinaticEnvironment,
+        options
+      );
+      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+      const localVarOperationServerBasePath =
+        operationServerMap['AccountsApi.finaticV1GetAccountsRealizedPnl']?.[
           localVarOperationServerIndex
         ]?.url;
       return (axios, basePath) =>
@@ -1510,7 +2461,6 @@ export const AccountsApiFactory = function (
           requestParameters.orderId,
           requestParameters.idempotencyKey,
           requestParameters.broker,
-          requestParameters.paperTradeConfirmed,
           requestParameters.xFinaticEnvironment,
           options
         )
@@ -1526,7 +2476,7 @@ export const AccountsApiFactory = function (
     finaticV1GetAccounts(
       requestParameters: AccountsApiFinaticV1GetAccountsRequest = {},
       options?: RawAxiosRequestConfig
-    ): AxiosPromise<FinaticResponseListDictStrAny> {
+    ): AxiosPromise<FinaticResponseListFDXV1Account> {
       return localVarFp
         .finaticV1GetAccounts(requestParameters.xFinaticEnvironment, options)
         .then((request) => request(axios, basePath));
@@ -1541,10 +2491,30 @@ export const AccountsApiFactory = function (
     finaticV1GetAccountsAccountId(
       requestParameters: AccountsApiFinaticV1GetAccountsAccountIdRequest,
       options?: RawAxiosRequestConfig
-    ): AxiosPromise<FinaticResponseDictStrAny> {
+    ): AxiosPromise<FinaticResponseFDXV1Account> {
       return localVarFp
         .finaticV1GetAccountsAccountId(
           requestParameters.accountId,
+          requestParameters.xFinaticEnvironment,
+          options
+        )
+        .then((request) => request(axios, basePath));
+    },
+    /**
+     * One account\'s allocation and concentration from its daily snapshots.  Needs the BALANCES and POSITIONS data clusters.
+     * @summary Get Account Allocation
+     * @param {AccountsApiFinaticV1GetAccountsAccountIdAllocationRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    finaticV1GetAccountsAccountIdAllocation(
+      requestParameters: AccountsApiFinaticV1GetAccountsAccountIdAllocationRequest,
+      options?: RawAxiosRequestConfig
+    ): AxiosPromise<FinaticResponseAccountAllocation> {
+      return localVarFp
+        .finaticV1GetAccountsAccountIdAllocation(
+          requestParameters.accountId,
+          requestParameters.asOf,
           requestParameters.xFinaticEnvironment,
           options
         )
@@ -1560,12 +2530,57 @@ export const AccountsApiFactory = function (
     finaticV1GetAccountsAccountIdBalances(
       requestParameters: AccountsApiFinaticV1GetAccountsAccountIdBalancesRequest,
       options?: RawAxiosRequestConfig
-    ): AxiosPromise<FinaticResponseListDictStrAny> {
+    ): AxiosPromise<FinaticResponseListFDXV1Balance> {
       return localVarFp
         .finaticV1GetAccountsAccountIdBalances(
           requestParameters.accountId,
           requestParameters.limit,
           requestParameters.offset,
+          requestParameters.pageToken,
+          requestParameters.xFinaticEnvironment,
+          options
+        )
+        .then((request) => request(axios, basePath));
+    },
+    /**
+     * Account-level fills for history imports; use instead of per-order fills.  Newest first by executedAt. Pass meta.next_page_token as pageToken to fetch the next page. startDate is inclusive, endDate exclusive.
+     * @summary List Account Fills
+     * @param {AccountsApiFinaticV1GetAccountsAccountIdFillsRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    finaticV1GetAccountsAccountIdFills(
+      requestParameters: AccountsApiFinaticV1GetAccountsAccountIdFillsRequest,
+      options?: RawAxiosRequestConfig
+    ): AxiosPromise<FinaticResponseListFDXBrokerOrderFill> {
+      return localVarFp
+        .finaticV1GetAccountsAccountIdFills(
+          requestParameters.accountId,
+          requestParameters.startDate,
+          requestParameters.endDate,
+          requestParameters.limit,
+          requestParameters.pageToken,
+          requestParameters.xFinaticEnvironment,
+          options
+        )
+        .then((request) => request(axios, basePath));
+    },
+    /**
+     * One account\'s value over time with time-weighted returns.  Daily snapshots of synced balances in the account\'s reported currency; days without a snapshot are null. Returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals (``netExternalFlows``). Needs the BALANCES data cluster.
+     * @summary Get Account Value History
+     * @param {AccountsApiFinaticV1GetAccountsAccountIdHistoryRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    finaticV1GetAccountsAccountIdHistory(
+      requestParameters: AccountsApiFinaticV1GetAccountsAccountIdHistoryRequest,
+      options?: RawAxiosRequestConfig
+    ): AxiosPromise<FinaticResponseAccountValueHistory> {
+      return localVarFp
+        .finaticV1GetAccountsAccountIdHistory(
+          requestParameters.accountId,
+          requestParameters.startDate,
+          requestParameters.endDate,
           requestParameters.xFinaticEnvironment,
           options
         )
@@ -1593,7 +2608,7 @@ export const AccountsApiFactory = function (
         .then((request) => request(axios, basePath));
     },
     /**
-     * List account-scoped orders.
+     * List account-scoped orders, optionally for one sync batch.
      * @summary List Account Orders
      * @param {AccountsApiFinaticV1GetAccountsAccountIdOrdersRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -1608,6 +2623,10 @@ export const AccountsApiFactory = function (
           requestParameters.accountId,
           requestParameters.limit,
           requestParameters.offset,
+          requestParameters.syncBatchId,
+          requestParameters.cursor,
+          requestParameters.pageToken,
+          requestParameters.clientOrderId,
           requestParameters.xFinaticEnvironment,
           options
         )
@@ -1668,6 +2687,8 @@ export const AccountsApiFactory = function (
         .finaticV1GetAccountsAccountIdOrdersOrderIdFills(
           requestParameters.accountId,
           requestParameters.orderId,
+          requestParameters.limit,
+          requestParameters.offset,
           requestParameters.xFinaticEnvironment,
           options
         )
@@ -1689,6 +2710,28 @@ export const AccountsApiFactory = function (
           requestParameters.accountId,
           requestParameters.limit,
           requestParameters.offset,
+          requestParameters.pageToken,
+          requestParameters.xFinaticEnvironment,
+          options
+        )
+        .then((request) => request(axios, basePath));
+    },
+    /**
+     * One account\'s realized P&L and trade statistics (FIFO over its fills).  Needs the ORDERS and POSITIONS data clusters.
+     * @summary Get Account Realized Pnl
+     * @param {AccountsApiFinaticV1GetAccountsAccountIdRealizedPnlRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    finaticV1GetAccountsAccountIdRealizedPnl(
+      requestParameters: AccountsApiFinaticV1GetAccountsAccountIdRealizedPnlRequest,
+      options?: RawAxiosRequestConfig
+    ): AxiosPromise<FinaticResponseAccountRealizedPnl> {
+      return localVarFp
+        .finaticV1GetAccountsAccountIdRealizedPnl(
+          requestParameters.accountId,
+          requestParameters.startDate,
+          requestParameters.endDate,
           requestParameters.xFinaticEnvironment,
           options
         )
@@ -1711,13 +2754,14 @@ export const AccountsApiFactory = function (
           requestParameters.resource,
           requestParameters.limit,
           requestParameters.offset,
+          requestParameters.pageToken,
           requestParameters.xFinaticEnvironment,
           options
         )
         .then((request) => request(axios, basePath));
     },
     /**
-     * List account-scoped transactions.
+     * List account-scoped transactions, optionally for one sync batch.
      * @summary List Account Transactions
      * @param {AccountsApiFinaticV1GetAccountsAccountIdTransactionsRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -1726,12 +2770,75 @@ export const AccountsApiFactory = function (
     finaticV1GetAccountsAccountIdTransactions(
       requestParameters: AccountsApiFinaticV1GetAccountsAccountIdTransactionsRequest,
       options?: RawAxiosRequestConfig
-    ): AxiosPromise<FinaticResponseListDictStrAny> {
+    ): AxiosPromise<FinaticResponseListFDXV1Transaction> {
       return localVarFp
         .finaticV1GetAccountsAccountIdTransactions(
           requestParameters.accountId,
           requestParameters.limit,
           requestParameters.offset,
+          requestParameters.syncBatchId,
+          requestParameters.cursor,
+          requestParameters.pageToken,
+          requestParameters.xFinaticEnvironment,
+          options
+        )
+        .then((request) => request(axios, basePath));
+    },
+    /**
+     * Allocation and concentration of every account the session can read.  From the daily snapshots of synced balances and positions (broker values, no market data), per currency with no FX. Breakdowns by asset class (cash and unattributed value included), broker, account and symbol, as shares of total value, plus concentration (largest position, top 5, Herfindahl). Needs the BALANCES and POSITIONS data clusters.
+     * @summary Get Accounts Allocation
+     * @param {AccountsApiFinaticV1GetAccountsAllocationRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    finaticV1GetAccountsAllocation(
+      requestParameters: AccountsApiFinaticV1GetAccountsAllocationRequest = {},
+      options?: RawAxiosRequestConfig
+    ): AxiosPromise<FinaticResponseAccountAllocation> {
+      return localVarFp
+        .finaticV1GetAccountsAllocation(
+          requestParameters.asOf,
+          requestParameters.xFinaticEnvironment,
+          options
+        )
+        .then((request) => request(axios, basePath));
+    },
+    /**
+     * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency). Days without a snapshot are null, never filled. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is ``partial``: ``totalValue`` is null, ``observedTotalValue`` sums the rest and ``missingAccountIds`` names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at ``coverageStart``. Needs the BALANCES data cluster on each account\'s grant.
+     * @summary Get Accounts Value History
+     * @param {AccountsApiFinaticV1GetAccountsHistoryRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    finaticV1GetAccountsHistory(
+      requestParameters: AccountsApiFinaticV1GetAccountsHistoryRequest = {},
+      options?: RawAxiosRequestConfig
+    ): AxiosPromise<FinaticResponseAccountValueHistory> {
+      return localVarFp
+        .finaticV1GetAccountsHistory(
+          requestParameters.startDate,
+          requestParameters.endDate,
+          requestParameters.groupBy,
+          requestParameters.xFinaticEnvironment,
+          options
+        )
+        .then((request) => request(axios, basePath));
+    },
+    /**
+     * Realized P&L and trade statistics of every account the session can read.  FIFO over each account\'s stored fills of equities, crypto and equity options, per currency. An instrument whose fills do not reconcile with the quantity held now is reported separately (partialRealizedPnl), and futures, forex and CFDs are listed under notComputed. Needs the ORDERS and POSITIONS data clusters.
+     * @summary Get Accounts Realized Pnl
+     * @param {AccountsApiFinaticV1GetAccountsRealizedPnlRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    finaticV1GetAccountsRealizedPnl(
+      requestParameters: AccountsApiFinaticV1GetAccountsRealizedPnlRequest = {},
+      options?: RawAxiosRequestConfig
+    ): AxiosPromise<FinaticResponseAccountRealizedPnl> {
+      return localVarFp
+        .finaticV1GetAccountsRealizedPnl(
+          requestParameters.startDate,
+          requestParameters.endDate,
           requestParameters.xFinaticEnvironment,
           options
         )
@@ -1784,179 +2891,6 @@ export const AccountsApiFactory = function (
 };
 
 /**
- * AccountsApi - interface
- */
-export interface AccountsApiInterface {
-  /**
-   * Cancel an account-scoped order.
-   * @summary Cancel Account Order
-   * @param {AccountsApiFinaticV1DeleteAccountsAccountIdOrdersOrderIdRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1DeleteAccountsAccountIdOrdersOrderId(
-    requestParameters: AccountsApiFinaticV1DeleteAccountsAccountIdOrdersOrderIdRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseFDXBrokerOrderCommandResult>;
-
-  /**
-   * List broker accounts visible through active account grants.
-   * @summary List Accounts
-   * @param {AccountsApiFinaticV1GetAccountsRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1GetAccounts(
-    requestParameters?: AccountsApiFinaticV1GetAccountsRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseListDictStrAny>;
-
-  /**
-   * Get one broker account visible through an active account grant.
-   * @summary Get Account
-   * @param {AccountsApiFinaticV1GetAccountsAccountIdRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1GetAccountsAccountId(
-    requestParameters: AccountsApiFinaticV1GetAccountsAccountIdRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseDictStrAny>;
-
-  /**
-   * List account-scoped balances.
-   * @summary List Account Balances
-   * @param {AccountsApiFinaticV1GetAccountsAccountIdBalancesRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1GetAccountsAccountIdBalances(
-    requestParameters: AccountsApiFinaticV1GetAccountsAccountIdBalancesRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseListDictStrAny>;
-
-  /**
-   * Return JSON Schema for broker-specific order fields for this account.
-   * @summary Get Account Order Schema
-   * @param {AccountsApiFinaticV1GetAccountsAccountIdOrderSchemasRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1GetAccountsAccountIdOrderSchemas(
-    requestParameters: AccountsApiFinaticV1GetAccountsAccountIdOrderSchemasRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseAccountOrderSchemaResponse>;
-
-  /**
-   * List account-scoped orders.
-   * @summary List Account Orders
-   * @param {AccountsApiFinaticV1GetAccountsAccountIdOrdersRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1GetAccountsAccountIdOrders(
-    requestParameters: AccountsApiFinaticV1GetAccountsAccountIdOrdersRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseListFDXBrokerOrder>;
-
-  /**
-   * Get one order after account-grant authorization.
-   * @summary Get Account Order
-   * @param {AccountsApiFinaticV1GetAccountsAccountIdOrdersOrderIdRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1GetAccountsAccountIdOrdersOrderId(
-    requestParameters: AccountsApiFinaticV1GetAccountsAccountIdOrdersOrderIdRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseFDXBrokerOrder>;
-
-  /**
-   * List events for an account order.
-   * @summary Get Account Order Events
-   * @param {AccountsApiFinaticV1GetAccountsAccountIdOrdersOrderIdEventsRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1GetAccountsAccountIdOrdersOrderIdEvents(
-    requestParameters: AccountsApiFinaticV1GetAccountsAccountIdOrdersOrderIdEventsRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseListFDXBrokerOrderEvent>;
-
-  /**
-   * List fills for an account order.
-   * @summary Get Account Order Fills
-   * @param {AccountsApiFinaticV1GetAccountsAccountIdOrdersOrderIdFillsRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1GetAccountsAccountIdOrdersOrderIdFills(
-    requestParameters: AccountsApiFinaticV1GetAccountsAccountIdOrdersOrderIdFillsRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseListFDXBrokerOrderFill>;
-
-  /**
-   * List account-scoped positions.
-   * @summary List Account Positions
-   * @param {AccountsApiFinaticV1GetAccountsAccountIdPositionsRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1GetAccountsAccountIdPositions(
-    requestParameters: AccountsApiFinaticV1GetAccountsAccountIdPositionsRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseListFDXBrokerPosition>;
-
-  /**
-   * List account-scoped balances, positions, transactions, or orders.
-   * @summary List Account Resource
-   * @param {AccountsApiFinaticV1GetAccountsAccountIdResourceRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1GetAccountsAccountIdResource(
-    requestParameters: AccountsApiFinaticV1GetAccountsAccountIdResourceRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseListDictStrAny>;
-
-  /**
-   * List account-scoped transactions.
-   * @summary List Account Transactions
-   * @param {AccountsApiFinaticV1GetAccountsAccountIdTransactionsRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1GetAccountsAccountIdTransactions(
-    requestParameters: AccountsApiFinaticV1GetAccountsAccountIdTransactionsRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseListDictStrAny>;
-
-  /**
-   * Modify an account-scoped order.
-   * @summary Modify Account Order
-   * @param {AccountsApiFinaticV1PatchAccountsAccountIdOrdersOrderIdRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1PatchAccountsAccountIdOrdersOrderId(
-    requestParameters: AccountsApiFinaticV1PatchAccountsAccountIdOrdersOrderIdRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseFDXBrokerOrderCommandResult>;
-
-  /**
-   * Create an account-scoped order with grant and idempotency checks.
-   * @summary Create Account Order
-   * @param {AccountsApiFinaticV1PostAccountsAccountIdOrdersRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  finaticV1PostAccountsAccountIdOrders(
-    requestParameters: AccountsApiFinaticV1PostAccountsAccountIdOrdersRequest,
-    options?: RawAxiosRequestConfig
-  ): AxiosPromise<FinaticResponseFDXBrokerOrderCommandResult>;
-}
-
-/**
  * Request parameters for finaticV1DeleteAccountsAccountIdOrdersOrderId operation in AccountsApi.
  */
 export interface AccountsApiFinaticV1DeleteAccountsAccountIdOrdersOrderIdRequest {
@@ -1973,11 +2907,6 @@ export interface AccountsApiFinaticV1DeleteAccountsAccountIdOrdersOrderIdRequest
    * Optional broker id hint; must match account grant if set.
    */
   readonly broker?: string | null;
-
-  /**
-   * Explicit per-operation confirmation for a Public sandbox order cancellation.
-   */
-  readonly paperTradeConfirmed?: boolean;
 
   readonly xFinaticEnvironment?: string | null;
 }
@@ -2002,6 +2931,23 @@ export interface AccountsApiFinaticV1GetAccountsAccountIdRequest {
 }
 
 /**
+ * Request parameters for finaticV1GetAccountsAccountIdAllocation operation in AccountsApi.
+ */
+export interface AccountsApiFinaticV1GetAccountsAccountIdAllocationRequest {
+  /**
+   * Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+   */
+  readonly accountId: string;
+
+  /**
+   * Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today.
+   */
+  readonly asOf?: string | null;
+
+  readonly xFinaticEnvironment?: string | null;
+}
+
+/**
  * Request parameters for finaticV1GetAccountsAccountIdBalances operation in AccountsApi.
  */
 export interface AccountsApiFinaticV1GetAccountsAccountIdBalancesRequest {
@@ -2013,6 +2959,62 @@ export interface AccountsApiFinaticV1GetAccountsAccountIdBalancesRequest {
   readonly limit?: number;
 
   readonly offset?: number;
+
+  /**
+   * Opaque keyset pagination token: pass the previous response\&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
+   */
+  readonly pageToken?: string | null;
+
+  readonly xFinaticEnvironment?: string | null;
+}
+
+/**
+ * Request parameters for finaticV1GetAccountsAccountIdFills operation in AccountsApi.
+ */
+export interface AccountsApiFinaticV1GetAccountsAccountIdFillsRequest {
+  /**
+   * Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+   */
+  readonly accountId: string;
+
+  /**
+   * Inclusive ISO-8601 lower bound on executedAt.
+   */
+  readonly startDate?: string | null;
+
+  /**
+   * Exclusive ISO-8601 upper bound on executedAt.
+   */
+  readonly endDate?: string | null;
+
+  readonly limit?: number;
+
+  /**
+   * Opaque keyset pagination token: pass the previous response\&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
+   */
+  readonly pageToken?: string | null;
+
+  readonly xFinaticEnvironment?: string | null;
+}
+
+/**
+ * Request parameters for finaticV1GetAccountsAccountIdHistory operation in AccountsApi.
+ */
+export interface AccountsApiFinaticV1GetAccountsAccountIdHistoryRequest {
+  /**
+   * Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+   */
+  readonly accountId: string;
+
+  /**
+   * First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history.
+   */
+  readonly startDate?: string | null;
+
+  /**
+   * Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot.
+   */
+  readonly endDate?: string | null;
 
   readonly xFinaticEnvironment?: string | null;
 }
@@ -2051,6 +3053,20 @@ export interface AccountsApiFinaticV1GetAccountsAccountIdOrdersRequest {
   readonly limit?: number;
 
   readonly offset?: number;
+
+  readonly syncBatchId?: string | null;
+
+  readonly cursor?: string | null;
+
+  /**
+   * Opaque keyset pagination token: pass the previous response\&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
+   */
+  readonly pageToken?: string | null;
+
+  /**
+   * Return only orders with this client order id (the Idempotency-Key of the placing request). Use it to find out what happened after an ORDER_EXECUTION_INDETERMINATE answer. Searches the account\&#39;s most recent orders; cannot be combined with paging or sync-batch parameters.
+   */
+  readonly clientOrderId?: string | null;
 
   readonly xFinaticEnvironment?: string | null;
 }
@@ -2094,6 +3110,10 @@ export interface AccountsApiFinaticV1GetAccountsAccountIdOrdersOrderIdFillsReque
 
   readonly orderId: string;
 
+  readonly limit?: number;
+
+  readonly offset?: number;
+
   readonly xFinaticEnvironment?: string | null;
 }
 
@@ -2109,6 +3129,33 @@ export interface AccountsApiFinaticV1GetAccountsAccountIdPositionsRequest {
   readonly limit?: number;
 
   readonly offset?: number;
+
+  /**
+   * Opaque keyset pagination token: pass the previous response\&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
+   */
+  readonly pageToken?: string | null;
+
+  readonly xFinaticEnvironment?: string | null;
+}
+
+/**
+ * Request parameters for finaticV1GetAccountsAccountIdRealizedPnl operation in AccountsApi.
+ */
+export interface AccountsApiFinaticV1GetAccountsAccountIdRealizedPnlRequest {
+  /**
+   * Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+   */
+  readonly accountId: string;
+
+  /**
+   * Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
+   */
+  readonly startDate?: string | null;
+
+  /**
+   * Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
+   */
+  readonly endDate?: string | null;
 
   readonly xFinaticEnvironment?: string | null;
 }
@@ -2128,6 +3175,11 @@ export interface AccountsApiFinaticV1GetAccountsAccountIdResourceRequest {
 
   readonly offset?: number;
 
+  /**
+   * Opaque keyset pagination token: pass the previous response\&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
+   */
+  readonly pageToken?: string | null;
+
   readonly xFinaticEnvironment?: string | null;
 }
 
@@ -2143,6 +3195,66 @@ export interface AccountsApiFinaticV1GetAccountsAccountIdTransactionsRequest {
   readonly limit?: number;
 
   readonly offset?: number;
+
+  readonly syncBatchId?: string | null;
+
+  readonly cursor?: string | null;
+
+  /**
+   * Opaque keyset pagination token: pass the previous response\&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.
+   */
+  readonly pageToken?: string | null;
+
+  readonly xFinaticEnvironment?: string | null;
+}
+
+/**
+ * Request parameters for finaticV1GetAccountsAllocation operation in AccountsApi.
+ */
+export interface AccountsApiFinaticV1GetAccountsAllocationRequest {
+  /**
+   * Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today.
+   */
+  readonly asOf?: string | null;
+
+  readonly xFinaticEnvironment?: string | null;
+}
+
+/**
+ * Request parameters for finaticV1GetAccountsHistory operation in AccountsApi.
+ */
+export interface AccountsApiFinaticV1GetAccountsHistoryRequest {
+  /**
+   * First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history.
+   */
+  readonly startDate?: string | null;
+
+  /**
+   * Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot.
+   */
+  readonly endDate?: string | null;
+
+  /**
+   * Add one rollup per account or per end user (latest value, returns and risk over each group\&#39;s own history) under each currency\&#39;s groups.
+   */
+  readonly groupBy?: FinaticV1GetAccountsHistoryGroupByEnum;
+
+  readonly xFinaticEnvironment?: string | null;
+}
+
+/**
+ * Request parameters for finaticV1GetAccountsRealizedPnl operation in AccountsApi.
+ */
+export interface AccountsApiFinaticV1GetAccountsRealizedPnlRequest {
+  /**
+   * Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
+   */
+  readonly startDate?: string | null;
+
+  /**
+   * Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
+   */
+  readonly endDate?: string | null;
 
   readonly xFinaticEnvironment?: string | null;
 }
@@ -2184,7 +3296,7 @@ export interface AccountsApiFinaticV1PostAccountsAccountIdOrdersRequest {
 /**
  * AccountsApi - object-oriented interface
  */
-export class AccountsApi extends BaseAPI implements AccountsApiInterface {
+export class AccountsApi extends BaseAPI {
   /**
    * Cancel an account-scoped order.
    * @summary Cancel Account Order
@@ -2202,7 +3314,6 @@ export class AccountsApi extends BaseAPI implements AccountsApiInterface {
         requestParameters.orderId,
         requestParameters.idempotencyKey,
         requestParameters.broker,
-        requestParameters.paperTradeConfirmed,
         requestParameters.xFinaticEnvironment,
         options
       )
@@ -2246,6 +3357,27 @@ export class AccountsApi extends BaseAPI implements AccountsApiInterface {
   }
 
   /**
+   * One account\'s allocation and concentration from its daily snapshots.  Needs the BALANCES and POSITIONS data clusters.
+   * @summary Get Account Allocation
+   * @param {AccountsApiFinaticV1GetAccountsAccountIdAllocationRequest} requestParameters Request parameters.
+   * @param {*} [options] Override http request option.
+   * @throws {RequiredError}
+   */
+  public finaticV1GetAccountsAccountIdAllocation(
+    requestParameters: AccountsApiFinaticV1GetAccountsAccountIdAllocationRequest,
+    options?: RawAxiosRequestConfig
+  ) {
+    return AccountsApiFp(this.configuration)
+      .finaticV1GetAccountsAccountIdAllocation(
+        requestParameters.accountId,
+        requestParameters.asOf,
+        requestParameters.xFinaticEnvironment,
+        options
+      )
+      .then((request) => request(this.axios, this.basePath));
+  }
+
+  /**
    * List account-scoped balances.
    * @summary List Account Balances
    * @param {AccountsApiFinaticV1GetAccountsAccountIdBalancesRequest} requestParameters Request parameters.
@@ -2261,6 +3393,53 @@ export class AccountsApi extends BaseAPI implements AccountsApiInterface {
         requestParameters.accountId,
         requestParameters.limit,
         requestParameters.offset,
+        requestParameters.pageToken,
+        requestParameters.xFinaticEnvironment,
+        options
+      )
+      .then((request) => request(this.axios, this.basePath));
+  }
+
+  /**
+   * Account-level fills for history imports; use instead of per-order fills.  Newest first by executedAt. Pass meta.next_page_token as pageToken to fetch the next page. startDate is inclusive, endDate exclusive.
+   * @summary List Account Fills
+   * @param {AccountsApiFinaticV1GetAccountsAccountIdFillsRequest} requestParameters Request parameters.
+   * @param {*} [options] Override http request option.
+   * @throws {RequiredError}
+   */
+  public finaticV1GetAccountsAccountIdFills(
+    requestParameters: AccountsApiFinaticV1GetAccountsAccountIdFillsRequest,
+    options?: RawAxiosRequestConfig
+  ) {
+    return AccountsApiFp(this.configuration)
+      .finaticV1GetAccountsAccountIdFills(
+        requestParameters.accountId,
+        requestParameters.startDate,
+        requestParameters.endDate,
+        requestParameters.limit,
+        requestParameters.pageToken,
+        requestParameters.xFinaticEnvironment,
+        options
+      )
+      .then((request) => request(this.axios, this.basePath));
+  }
+
+  /**
+   * One account\'s value over time with time-weighted returns.  Daily snapshots of synced balances in the account\'s reported currency; days without a snapshot are null. Returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals (``netExternalFlows``). Needs the BALANCES data cluster.
+   * @summary Get Account Value History
+   * @param {AccountsApiFinaticV1GetAccountsAccountIdHistoryRequest} requestParameters Request parameters.
+   * @param {*} [options] Override http request option.
+   * @throws {RequiredError}
+   */
+  public finaticV1GetAccountsAccountIdHistory(
+    requestParameters: AccountsApiFinaticV1GetAccountsAccountIdHistoryRequest,
+    options?: RawAxiosRequestConfig
+  ) {
+    return AccountsApiFp(this.configuration)
+      .finaticV1GetAccountsAccountIdHistory(
+        requestParameters.accountId,
+        requestParameters.startDate,
+        requestParameters.endDate,
         requestParameters.xFinaticEnvironment,
         options
       )
@@ -2290,7 +3469,7 @@ export class AccountsApi extends BaseAPI implements AccountsApiInterface {
   }
 
   /**
-   * List account-scoped orders.
+   * List account-scoped orders, optionally for one sync batch.
    * @summary List Account Orders
    * @param {AccountsApiFinaticV1GetAccountsAccountIdOrdersRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
@@ -2305,6 +3484,10 @@ export class AccountsApi extends BaseAPI implements AccountsApiInterface {
         requestParameters.accountId,
         requestParameters.limit,
         requestParameters.offset,
+        requestParameters.syncBatchId,
+        requestParameters.cursor,
+        requestParameters.pageToken,
+        requestParameters.clientOrderId,
         requestParameters.xFinaticEnvironment,
         options
       )
@@ -2368,6 +3551,8 @@ export class AccountsApi extends BaseAPI implements AccountsApiInterface {
       .finaticV1GetAccountsAccountIdOrdersOrderIdFills(
         requestParameters.accountId,
         requestParameters.orderId,
+        requestParameters.limit,
+        requestParameters.offset,
         requestParameters.xFinaticEnvironment,
         options
       )
@@ -2390,6 +3575,29 @@ export class AccountsApi extends BaseAPI implements AccountsApiInterface {
         requestParameters.accountId,
         requestParameters.limit,
         requestParameters.offset,
+        requestParameters.pageToken,
+        requestParameters.xFinaticEnvironment,
+        options
+      )
+      .then((request) => request(this.axios, this.basePath));
+  }
+
+  /**
+   * One account\'s realized P&L and trade statistics (FIFO over its fills).  Needs the ORDERS and POSITIONS data clusters.
+   * @summary Get Account Realized Pnl
+   * @param {AccountsApiFinaticV1GetAccountsAccountIdRealizedPnlRequest} requestParameters Request parameters.
+   * @param {*} [options] Override http request option.
+   * @throws {RequiredError}
+   */
+  public finaticV1GetAccountsAccountIdRealizedPnl(
+    requestParameters: AccountsApiFinaticV1GetAccountsAccountIdRealizedPnlRequest,
+    options?: RawAxiosRequestConfig
+  ) {
+    return AccountsApiFp(this.configuration)
+      .finaticV1GetAccountsAccountIdRealizedPnl(
+        requestParameters.accountId,
+        requestParameters.startDate,
+        requestParameters.endDate,
         requestParameters.xFinaticEnvironment,
         options
       )
@@ -2413,6 +3621,7 @@ export class AccountsApi extends BaseAPI implements AccountsApiInterface {
         requestParameters.resource,
         requestParameters.limit,
         requestParameters.offset,
+        requestParameters.pageToken,
         requestParameters.xFinaticEnvironment,
         options
       )
@@ -2420,7 +3629,7 @@ export class AccountsApi extends BaseAPI implements AccountsApiInterface {
   }
 
   /**
-   * List account-scoped transactions.
+   * List account-scoped transactions, optionally for one sync batch.
    * @summary List Account Transactions
    * @param {AccountsApiFinaticV1GetAccountsAccountIdTransactionsRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
@@ -2435,6 +3644,72 @@ export class AccountsApi extends BaseAPI implements AccountsApiInterface {
         requestParameters.accountId,
         requestParameters.limit,
         requestParameters.offset,
+        requestParameters.syncBatchId,
+        requestParameters.cursor,
+        requestParameters.pageToken,
+        requestParameters.xFinaticEnvironment,
+        options
+      )
+      .then((request) => request(this.axios, this.basePath));
+  }
+
+  /**
+   * Allocation and concentration of every account the session can read.  From the daily snapshots of synced balances and positions (broker values, no market data), per currency with no FX. Breakdowns by asset class (cash and unattributed value included), broker, account and symbol, as shares of total value, plus concentration (largest position, top 5, Herfindahl). Needs the BALANCES and POSITIONS data clusters.
+   * @summary Get Accounts Allocation
+   * @param {AccountsApiFinaticV1GetAccountsAllocationRequest} requestParameters Request parameters.
+   * @param {*} [options] Override http request option.
+   * @throws {RequiredError}
+   */
+  public finaticV1GetAccountsAllocation(
+    requestParameters: AccountsApiFinaticV1GetAccountsAllocationRequest = {},
+    options?: RawAxiosRequestConfig
+  ) {
+    return AccountsApiFp(this.configuration)
+      .finaticV1GetAccountsAllocation(
+        requestParameters.asOf,
+        requestParameters.xFinaticEnvironment,
+        options
+      )
+      .then((request) => request(this.axios, this.basePath));
+  }
+
+  /**
+   * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency). Days without a snapshot are null, never filled. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is ``partial``: ``totalValue`` is null, ``observedTotalValue`` sums the rest and ``missingAccountIds`` names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at ``coverageStart``. Needs the BALANCES data cluster on each account\'s grant.
+   * @summary Get Accounts Value History
+   * @param {AccountsApiFinaticV1GetAccountsHistoryRequest} requestParameters Request parameters.
+   * @param {*} [options] Override http request option.
+   * @throws {RequiredError}
+   */
+  public finaticV1GetAccountsHistory(
+    requestParameters: AccountsApiFinaticV1GetAccountsHistoryRequest = {},
+    options?: RawAxiosRequestConfig
+  ) {
+    return AccountsApiFp(this.configuration)
+      .finaticV1GetAccountsHistory(
+        requestParameters.startDate,
+        requestParameters.endDate,
+        requestParameters.groupBy,
+        requestParameters.xFinaticEnvironment,
+        options
+      )
+      .then((request) => request(this.axios, this.basePath));
+  }
+
+  /**
+   * Realized P&L and trade statistics of every account the session can read.  FIFO over each account\'s stored fills of equities, crypto and equity options, per currency. An instrument whose fills do not reconcile with the quantity held now is reported separately (partialRealizedPnl), and futures, forex and CFDs are listed under notComputed. Needs the ORDERS and POSITIONS data clusters.
+   * @summary Get Accounts Realized Pnl
+   * @param {AccountsApiFinaticV1GetAccountsRealizedPnlRequest} requestParameters Request parameters.
+   * @param {*} [options] Override http request option.
+   * @throws {RequiredError}
+   */
+  public finaticV1GetAccountsRealizedPnl(
+    requestParameters: AccountsApiFinaticV1GetAccountsRealizedPnlRequest = {},
+    options?: RawAxiosRequestConfig
+  ) {
+    return AccountsApiFp(this.configuration)
+      .finaticV1GetAccountsRealizedPnl(
+        requestParameters.startDate,
+        requestParameters.endDate,
         requestParameters.xFinaticEnvironment,
         options
       )
@@ -2485,4 +3760,9 @@ export class AccountsApi extends BaseAPI implements AccountsApiInterface {
       )
       .then((request) => request(this.axios, this.basePath));
   }
+}
+
+export enum FinaticV1GetAccountsHistoryGroupByEnum {
+  Account = 'account',
+  User = 'user',
 }

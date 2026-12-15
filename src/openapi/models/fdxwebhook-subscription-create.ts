@@ -17,7 +17,7 @@
  */
 export interface FDXWebhookSubscriptionCreate {
   description?: string | null;
-  environment?: FDXWebhookSubscriptionCreateEnvironmentEnum;
+  environment?: FDXWebhookSubscriptionCreateEnvironmentEnum | null;
   eventTypes: Array<FDXWebhookSubscriptionCreateEventTypesEnum>;
   url: string;
 }
@@ -45,4 +45,5 @@ export enum FDXWebhookSubscriptionCreateEventTypesEnum {
   OrderCancelled = 'order.cancelled',
   OrderRejected = 'order.rejected',
   ConnectionReauthRequired = 'connection.reauth.required',
+  UserMerged = 'user.merged',
 }

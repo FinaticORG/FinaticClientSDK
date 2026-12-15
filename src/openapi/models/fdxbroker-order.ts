@@ -29,13 +29,12 @@ import type { Ordertype } from './ordertype';
 import type { Status } from './status';
 // May contain unused imports in some cases
 // @ts-ignore
-import type { Timeinforce } from './timeinforce';
+import type { Timeinforce1 } from './timeinforce1';
 
 /**
  * FDX-style broker order schema following FDX patterns.  New broker-specific schema for trading orders.
  */
 export interface FDXBrokerOrder {
-  _id?: string;
   /**
    * Broker account identifier
    */
@@ -63,5 +62,5 @@ export interface FDXBrokerOrder {
   orderUpdatedAt?: string | null;
   state?: string | null;
   status: Status;
-  timeInForce?: Timeinforce | null;
+  timeInForce?: Timeinforce1 | null;
 }

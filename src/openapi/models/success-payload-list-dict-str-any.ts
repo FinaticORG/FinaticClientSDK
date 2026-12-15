@@ -13,7 +13,6 @@
  */
 
 export interface SuccessPayloadListDictStrAny {
-  _id?: string;
   data?: Array<{ [key: string]: any }> | null;
   meta?: { [key: string]: any } | null;
 }
