@@ -13,10 +13,11 @@
  */
 
 /**
- * FDX broker order side.
+ * FDX broker order side.  ``UNKNOWN`` means the broker reported an order whose side Finatic could not prove. It is never a guessed BUY/SELL; the raw broker value is retained internally and the order is mapped once the broker\'s token is understood.
  */
 
 export enum FDXOrderSide {
   Buy = 'BUY',
   Sell = 'SELL',
+  Unknown = 'UNKNOWN',
 }

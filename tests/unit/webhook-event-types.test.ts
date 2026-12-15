@@ -24,6 +24,7 @@ const PUBLIC_EVENT_TYPES = [
   'order.cancelled',
   'order.rejected',
   'connection.reauth.required',
+  'user.merged',
 ];
 
 describe('webhook event types match the public API contract', () => {

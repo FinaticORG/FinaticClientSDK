@@ -58,6 +58,7 @@ export enum FDXWebhookPayloadEventTypeEnum {
   OrderCancelled = 'order.cancelled',
   OrderRejected = 'order.rejected',
   ConnectionReauthRequired = 'connection.reauth.required',
+  UserMerged = 'user.merged',
 }
 export enum FDXWebhookPayloadSchemaVersionEnum {
   V1 = 'v1',

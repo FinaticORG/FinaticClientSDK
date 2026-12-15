@@ -23,8 +23,6 @@ import type { PublicIntegration } from './public-integration';
  * Versioned public integration catalog response payload.
  */
 export interface PublicIntegrationCatalog {
-  [key: string]: any;
-
   /**
    * UTC time at which this response was assembled.
    */

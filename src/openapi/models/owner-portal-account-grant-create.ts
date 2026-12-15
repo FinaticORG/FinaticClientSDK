@@ -16,8 +16,6 @@
  * Create a fresh grant for one selected account on an owned connection.
  */
 export interface OwnerPortalAccountGrantCreate {
-  [key: string]: any;
-
   brokerAccountId: string;
   canRead?: boolean;
   canTrade?: boolean;

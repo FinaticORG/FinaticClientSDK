@@ -20,12 +20,18 @@ import type { Lastsyncedat } from './lastsyncedat';
  * Public sync status for one granted account in a session.
  */
 export interface SessionSyncAccountStatus {
-  [key: string]: any;
-
   accountId?: string | null;
+  availableResources?: Array<string>;
   brokerId?: string | null;
   lastSyncedAt?: Lastsyncedat | null;
   providerHealth?: string;
   syncError?: string | null;
   syncStatus: string;
+  unavailableResourceReason?: SessionSyncAccountStatusUnavailableResourceReasonEnum | null;
+  unavailableResources?: Array<string>;
+}
+
+export enum SessionSyncAccountStatusUnavailableResourceReasonEnum {
+  ProviderUnavailable = 'provider_unavailable',
+  SelectedAccountScopeUnimplemented = 'selected_account_scope_unimplemented',
 }

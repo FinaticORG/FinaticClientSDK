@@ -16,7 +16,5 @@
  * Public selector for one broker connection without exposing its ID.
  */
 export interface BrokerConnectionOffboardingRequest {
-  [key: string]: any;
-
   accountId: string;
 }

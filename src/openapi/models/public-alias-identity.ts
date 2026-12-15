@@ -16,10 +16,8 @@
  * Canonical identity information for provider aliases.
  */
 export interface PublicAliasIdentity {
-  [key: string]: any;
-
   /**
-   * Canonical provider identifier for capabilities and health.
+   * Legacy canonical provider identifier for capabilities; use health.canonicalProviderId for validated health identity.
    */
   canonicalId: string;
   /**

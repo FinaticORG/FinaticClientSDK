@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Regenerated from FinaticAPI 6e52f604 (`scripts/generate-openapi.sh`, spec pinned
+  in `spec/`): standard error envelope, order-schema fixes, history partial fields,
+  `user.merged` webhook event, and generated clients for account allocation,
+  value history, realized P&L, account fills and the public order schema.
+  `paperTradeConfirmed` is deprecated and no longer sent on cancel.
+- `apiEnvironment` is inferred from `apiKey` (`fntc_sandbox_` keys use the
+  sandbox environment, everything else live); an explicit `apiEnvironment` or
+  `FINATIC_API_ENVIRONMENT` still wins, and `environment: 'sandbox'` now implies
+  the sandbox API environment.
 - Realtime events over WebSocket (beta: rolling out, may not be enabled on every
   environment yet): `finatic.realtime().subscribe({ events,
   accounts }, handler)` delivers the same events as webhooks for the signed-in

@@ -17,7 +17,6 @@
 import type { PublicIntegrationCatalog } from './public-integration-catalog';
 
 export interface SuccessPayloadPublicIntegrationCatalog {
-  _id?: string;
   data?: PublicIntegrationCatalog | null;
   meta?: { [key: string]: any } | null;
 }

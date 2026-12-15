@@ -29,14 +29,15 @@ import type { PublicIntegrationCapabilities } from './public-integration-capabil
 import type { PublicIntegrationHealth } from './public-integration-health';
 // May contain unused imports in some cases
 // @ts-ignore
+import type { PublicIntegrationTimings } from './public-integration-timings';
+// May contain unused imports in some cases
+// @ts-ignore
 import type { ReleaseStage } from './release-stage';
 
 /**
  * One allowlisted browser-safe public integration entry.
  */
 export interface PublicIntegration {
-  [key: string]: any;
-
   /**
    * Whether the catalog entry is active.
    */
@@ -62,7 +63,7 @@ export interface PublicIntegration {
    */
   displayName: string;
   /**
-   * Health for balances, positions, orders, and transactions.
+   * Health for resource probes and actual durable sync outcomes.
    */
   health: PublicIntegrationHealth;
   /**
@@ -82,4 +83,8 @@ export interface PublicIntegration {
    * alpha, beta, or stable public release stage.
    */
   releaseStage: ReleaseStage;
+  /**
+   * Measured speed (provider-timings/v1), aggregated across all companies; metrics without enough data have no percentiles.
+   */
+  timings?: PublicIntegrationTimings;
 }

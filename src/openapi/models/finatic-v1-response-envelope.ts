@@ -13,13 +13,11 @@
  */
 
 export interface FinaticV1ResponseEnvelope {
-  [key: string]: any;
-
   error?: { [key: string]: any } | null;
   success?: { [key: string]: any } | null;
   /**
-   * Request trace identifier.
+   * Request id for this call. Always equals the X-Request-Id response header; quote it to support.
    */
   trace_id: string;
-  warning?: Array<{ [key: string]: any }> | null;
+  warning?: Array<{ [key: string]: any } | null> | null;
 }

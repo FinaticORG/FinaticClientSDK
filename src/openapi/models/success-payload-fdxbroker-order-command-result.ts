@@ -17,7 +17,6 @@
 import type { FDXBrokerOrderCommandResult } from './fdxbroker-order-command-result';
 
 export interface SuccessPayloadFDXBrokerOrderCommandResult {
-  _id?: string;
   data?: FDXBrokerOrderCommandResult | null;
   meta?: { [key: string]: any } | null;
 }

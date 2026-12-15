@@ -137,6 +137,25 @@ function applyEnvironmentPreset(config: SdkConfig, overrides?: SdkConfigOverride
   };
 }
 
+/**
+ * Environment implied by an API key prefix (`fntc_sandbox_` keys are sandbox).
+ * Precedence: explicit `apiEnvironment` > `FINATIC_API_ENVIRONMENT` > key prefix >
+ * the `sandbox` environment preset > live. Switching between sandbox and live
+ * therefore only needs a different key.
+ */
+export function resolveApiEnvironment(
+  apiKey: string | undefined,
+  explicit?: FinaticApiEnvironment,
+  presetEnvironment?: FinaticEnvironment
+): FinaticApiEnvironment {
+  if (explicit) return explicit;
+  const fromEnv = process.env['FINATIC_API_ENVIRONMENT'];
+  if (fromEnv === 'sandbox' || fromEnv === 'live') return fromEnv;
+  if (apiKey?.startsWith('fntc_sandbox_')) return 'sandbox';
+  if (apiKey) return 'live';
+  return presetEnvironment === 'sandbox' ? 'sandbox' : 'live';
+}
+
 export function getConfig(overrides?: SdkConfigOverrides): SdkConfig {
   const config: SdkConfig = applyEnvironmentPreset({ ...defaultConfig }, overrides);
 
@@ -158,6 +177,12 @@ export function getConfig(overrides?: SdkConfigOverrides): SdkConfig {
       }
     }
   }
+
+  config.apiEnvironment = resolveApiEnvironment(
+    config.apiKey,
+    overrides?.apiEnvironment,
+    config.environment
+  );
 
   return config;
 }

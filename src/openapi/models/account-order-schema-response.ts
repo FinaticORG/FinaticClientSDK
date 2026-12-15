@@ -20,8 +20,6 @@ import type { EventContractCapabilityResponse } from './event-contract-capabilit
  * Public broker order schema and account-specific capability response.
  */
 export interface AccountOrderSchemaResponse {
-  [key: string]: any;
-
   /**
    * Normalized order command action.
    */

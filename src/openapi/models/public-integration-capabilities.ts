@@ -14,6 +14,9 @@
 
 // May contain unused imports in some cases
 // @ts-ignore
+import type { PublicFeatureCapability } from './public-feature-capability';
+// May contain unused imports in some cases
+// @ts-ignore
 import type { PublicOrderExecutionCapability } from './public-order-execution-capability';
 // May contain unused imports in some cases
 // @ts-ignore
@@ -26,13 +29,31 @@ import type { PublicTradeCapability } from './public-trade-capability';
  * Normalized resource, trading, and order-execution capabilities.
  */
 export interface PublicIntegrationCapabilities {
-  [key: string]: any;
-
+  /**
+   * Whether the integration reports account risk / trading-restriction state.
+   */
+  accountRiskStatus: PublicFeatureCapability;
+  /**
+   * Whether orders can be cancelled through this integration.
+   */
+  cancelOrder: PublicFeatureCapability;
+  /**
+   * Whether orders can be modified; see notes for qualified behavior.
+   */
+  modifyOrder: PublicFeatureCapability;
   orderExecution: PublicOrderExecutionCapability;
+  /**
+   * Whether orders can be placed through this integration.
+   */
+  placeOrder: PublicFeatureCapability;
   /**
    * Capabilities keyed by canonical resource.
    */
   resources: { [key: string]: PublicResourceCapability };
+  /**
+   * Whether live updates are streamed rather than only polled.
+   */
+  streaming: PublicFeatureCapability;
   /**
    * Trading capabilities keyed by asset class.
    */

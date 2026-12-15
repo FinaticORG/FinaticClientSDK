@@ -277,6 +277,7 @@ export interface AccountOrderCommandParams extends AccountOrderParams {
 export interface CancelAccountOrderParams extends AccountOrderParams {
   idempotencyKey: string;
   broker?: string;
+  /** @deprecated Ignored: paper and live orders need no confirmation. */
   paperTradeConfirmed?: boolean;
 }
 
@@ -408,24 +409,6 @@ export class V1Wrapper {
   } {
     const { xFinaticEnvironment, headers } = this.headers(options);
     return { xFinaticEnvironment, axiosOptions: { headers } };
-  }
-
-  /**
-   * Request options for account list calls. `pageToken` is sent as a query
-   * param through axios until the generated client exposes it natively.
-   */
-  private listRequestOptions(
-    params: AccountScopedParams,
-    options?: FinaticV1CallOptions
-  ): ReturnType<V1Wrapper['requestOptions']> {
-    const resolved = this.requestOptions(options);
-    if (params.pageToken === undefined) {
-      return resolved;
-    }
-    return {
-      ...resolved,
-      axiosOptions: { ...resolved.axiosOptions, params: { pageToken: params.pageToken } },
-    };
   }
 
   private sessionEnvironment(): FinaticEnvironment {
@@ -785,7 +768,7 @@ export class V1Wrapper {
     params: AccountScopedParams,
     options?: FinaticV1CallOptions
   ): Promise<FinaticV1Response<T>> {
-    const { xFinaticEnvironment, axiosOptions } = this.listRequestOptions(params, options);
+    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
       this.accountsApi.finaticV1GetAccountsAccountIdBalances(
         { ...params, xFinaticEnvironment },
@@ -809,7 +792,7 @@ export class V1Wrapper {
     params: AccountScopedParams,
     options?: FinaticV1CallOptions
   ): Promise<FinaticV1Response<T>> {
-    const { xFinaticEnvironment, axiosOptions } = this.listRequestOptions(params, options);
+    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
       this.accountsApi.finaticV1GetAccountsAccountIdPositions(
         { ...params, xFinaticEnvironment },
@@ -822,7 +805,7 @@ export class V1Wrapper {
     params: AccountScopedParams,
     options?: FinaticV1CallOptions
   ): Promise<FinaticV1Response<T>> {
-    const { xFinaticEnvironment, axiosOptions } = this.listRequestOptions(params, options);
+    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
       this.accountsApi.finaticV1GetAccountsAccountIdTransactions(
         { ...params, xFinaticEnvironment },
@@ -835,7 +818,7 @@ export class V1Wrapper {
     params: AccountScopedParams,
     options?: FinaticV1CallOptions
   ): Promise<FinaticV1Response<T>> {
-    const { xFinaticEnvironment, axiosOptions } = this.listRequestOptions(params, options);
+    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
       this.accountsApi.finaticV1GetAccountsAccountIdOrders(
         { ...params, xFinaticEnvironment },
@@ -1003,9 +986,6 @@ export class V1Wrapper {
           orderId: params.orderId,
           idempotencyKey: params.idempotencyKey,
           ...(params.broker !== undefined ? { broker: params.broker } : {}),
-          ...(params.paperTradeConfirmed !== undefined
-            ? { paperTradeConfirmed: params.paperTradeConfirmed }
-            : {}),
           xFinaticEnvironment,
         },
         axiosOptions
@@ -1155,7 +1135,7 @@ export class V1Wrapper {
     params: AccountScopedParams,
     options?: FinaticV1CallOptions
   ): Promise<FinaticV1Response<T>> {
-    const { xFinaticEnvironment, axiosOptions } = this.listRequestOptions(params, options);
+    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
       this.accountsApi.finaticV1GetAccountsAccountIdResource(
         { resource, ...params, xFinaticEnvironment },

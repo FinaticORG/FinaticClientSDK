@@ -41,6 +41,7 @@ export enum FDXWebhookSubscriptionUpdateEventTypesEnum {
   OrderCancelled = 'order.cancelled',
   OrderRejected = 'order.rejected',
   ConnectionReauthRequired = 'connection.reauth.required',
+  UserMerged = 'user.merged',
 }
 export enum FDXWebhookSubscriptionUpdateStatusEnum {
   Active = 'active',
