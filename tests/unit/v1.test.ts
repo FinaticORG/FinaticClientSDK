@@ -970,7 +970,7 @@ describe('V1 account-first wrapper', () => {
       expect(RootFeatureNotSupportedError).toBe(FeatureNotSupportedError);
     });
 
-    it('rethrows other errors unchanged', async () => {
+    it('rethrows other errors as the typed error', async () => {
       const boom = Object.assign(new Error('404'), {
         isAxiosError: true,
         response: { status: 404, data: { error: { code: 'ACCOUNT_NOT_FOUND' } } },
@@ -978,9 +978,9 @@ describe('V1 account-first wrapper', () => {
       const request = jest.fn(async () => {
         throw boom;
       });
-      await expect(wrapperWith(request).getAccountRiskStatus({ accountId: 'x' })).rejects.toBe(
-        boom
-      );
+      await expect(
+        wrapperWith(request).getAccountRiskStatus({ accountId: 'x' })
+      ).rejects.toMatchObject({ status: 404, code: 'ACCOUNT_NOT_FOUND', originalError: boom });
     });
   });
 });

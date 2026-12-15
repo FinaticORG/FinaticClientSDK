@@ -33,6 +33,9 @@ import {
   appendThemeToURL,
 } from '../utils/url-utils';
 import { generateRequestId } from '../utils/request-id';
+import { FinaticError } from '../utils/error-handling';
+import { requireIdempotencyKey } from '../utils/idempotency';
+import { paginate } from '../utils/pagination';
 import { createFinaticTransport, DEFAULT_MAX_RETRIES } from '../utils/transport';
 import { unwrapAxiosResponse } from '../utils/response-utils';
 import type { RealtimeTicket } from '../realtime/types';
@@ -777,22 +780,20 @@ export class V1Wrapper {
     try {
       return await this.unwrap<AccountRiskStatus>(request);
     } catch (error) {
-      const body = axios.isAxiosError(error)
-        ? (error.response?.data as
-            { error?: Record<string, unknown> | null; trace_id?: string } | undefined)
-        : undefined;
-      const failure = body?.error;
-      if (failure && failure['code'] === 'FEATURE_NOT_SUPPORTED') {
-        const details = (failure['details'] ?? {}) as Record<string, unknown>;
+      const failure =
+        error instanceof FinaticError && error.code === 'FEATURE_NOT_SUPPORTED' ? error : undefined;
+      if (failure) {
+        const details = (failure.details ?? {}) as Record<string, unknown>;
         const text = (value: unknown): string | undefined =>
           typeof value === 'string' ? value : undefined;
-        throw new FeatureNotSupportedError(text(failure['message']) ?? 'Feature not supported', {
+        throw new FeatureNotSupportedError(failure.message || 'Feature not supported', {
           feature: text(details['feature']),
           supportLevel: text(details['support_level']),
           notes: text(details['notes']),
           accountId: text(details['account_id']) ?? params.accountId,
-          traceId: body?.trace_id,
-          error: failure,
+          traceId: failure.traceId,
+          error: (failure.originalError?.response?.data?.error ?? undefined) as
+            Record<string, unknown> | undefined,
         });
       }
       throw error;
@@ -916,33 +917,19 @@ export class V1Wrapper {
     params: AccountOrderFillsParams,
     options?: FinaticV1CallOptions
   ): AsyncGenerator<Row, void, undefined> {
-    let offset = params.offset;
-    for (;;) {
-      const page = await this.getAccountOrderFills<Row[]>(
-        {
-          accountId: params.accountId,
-          orderId: params.orderId,
-          ...(params.limit !== undefined ? { limit: params.limit } : {}),
-          ...(offset !== undefined ? { offset } : {}),
-        },
-        options
-      );
-      if (page.error) {
-        const code = String(page.error['code'] ?? 'ERROR');
-        const message = String(page.error['message'] ?? 'request failed');
-        throw new Error(`Listing order fills failed: ${code}: ${message}`);
-      }
-      for (const row of page.success?.data ?? []) {
-        yield row;
-      }
-      const meta = page.success?.meta;
-      const next = meta?.['next_offset'];
-      if (!meta?.['has_more'] || typeof next !== 'number' || next <= (offset ?? 0)) {
-        // Missing or non-advancing offsets would loop forever; stop instead.
-        return;
-      }
-      offset = next;
-    }
+    yield* paginate<Row>(
+      (cursor) =>
+        this.getAccountOrderFills<Row[]>(
+          {
+            accountId: params.accountId,
+            orderId: params.orderId,
+            ...(params.limit !== undefined ? { limit: params.limit } : {}),
+            ...(cursor.offset !== undefined ? { offset: cursor.offset } : {}),
+          },
+          options
+        ),
+      { offset: params.offset }
+    );
   }
 
   /**
@@ -1067,32 +1054,14 @@ export class V1Wrapper {
     params: AccountFillsParams,
     options?: FinaticV1CallOptions
   ): AsyncGenerator<Row, void, undefined> {
-    let pageToken = params.pageToken;
-    for (;;) {
-      const page = await this.listAccountFills<Row[]>(
-        { ...params, ...(pageToken !== undefined ? { pageToken } : {}) },
-        options
-      );
-      if (page.error) {
-        const code = String(page.error['code'] ?? 'ERROR');
-        const message = String(page.error['message'] ?? 'request failed');
-        throw new Error(`Listing account fills failed: ${code}: ${message}`);
-      }
-      for (const row of page.success?.data ?? []) {
-        yield row;
-      }
-      const meta = page.success?.meta;
-      const next = meta?.['next_page_token'];
-      if (
-        !meta?.['has_more'] ||
-        typeof next !== 'string' ||
-        next.length === 0 ||
-        next === pageToken
-      ) {
-        return;
-      }
-      pageToken = next;
-    }
+    yield* paginate<Row>(
+      (cursor) =>
+        this.listAccountFills<Row[]>(
+          { ...params, ...(cursor.pageToken !== undefined ? { pageToken: cursor.pageToken } : {}) },
+          options
+        ),
+      { pageToken: params.pageToken }
+    );
   }
 
   /** POST /api/v1/account-grants/batch-revoke: revoke several grants at once (confirmation required). */
@@ -1172,6 +1141,7 @@ export class V1Wrapper {
     if (!params.body) {
       throw new Error('createAccountOrder requires a body');
     }
+    requireIdempotencyKey(params.idempotencyKey, 'createAccountOrder');
     const body = prepareEventContractOrderBody(normalizeOrderAssetTypeBody(params.body));
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
@@ -1194,6 +1164,7 @@ export class V1Wrapper {
     if (!params.body) {
       throw new Error('modifyAccountOrder requires a body');
     }
+    requireIdempotencyKey(params.idempotencyKey, 'modifyAccountOrder');
     const body = normalizeOrderAssetTypeBody(params.body);
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
@@ -1214,6 +1185,7 @@ export class V1Wrapper {
     params: CancelAccountOrderParams,
     options?: FinaticV1CallOptions
   ): Promise<FinaticV1Response<T>> {
+    requireIdempotencyKey(params.idempotencyKey, 'cancelAccountOrder');
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
       this.accountsApi.finaticV1DeleteAccountsAccountIdOrdersOrderId(

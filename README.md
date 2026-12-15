@@ -8,6 +8,22 @@ Browser and React Native SDK for embedding Finatic Connect and account-first dat
 npm install @finatic/client
 ```
 
+## Create a client
+
+The client authenticates with the one-time token your backend mints, never a company API key.
+`init` starts the session and returns the client; `finatic.environment()` reports which API
+environment requests go to.
+
+```ts
+import { FinaticConnect } from '@finatic/client';
+
+const finatic = await FinaticConnect.init(oneTimeToken, undefined, {
+  maxRetries: 3, // 0 disables retries
+  timeout: 30000,
+});
+console.log(finatic.environment()); // 'live' | 'sandbox'
+```
+
 ## Quick start
 
 ```ts
@@ -234,7 +250,7 @@ const accounts = await finatic.v1.listAccounts();
 ```
 
 Realtime events work on React Native: the SDK uses the platform `WebSocket`
-(see [Realtime events (beta)](#realtime-events-beta)); the React hook works there too.
+(see [Realtime (beta)](#realtime-beta)); the React hook works there too.
 
 Portal events (`onEvent`, `portal.lifecycle`) are delivered over `postMessage`
 to the iframe host, so they are not available on React Native. Refresh with
@@ -259,7 +275,7 @@ module.exports = {
 };
 ```
 
-## Realtime events (beta)
+## Realtime (beta)
 
 > **Beta.** Realtime is rolling out and may not be enabled on every environment yet.
 
@@ -346,7 +362,7 @@ optional peer dependency used only by the `@finatic/client/react` entry point.
 
 Connect owns portal institution/auth/consent UX. Those flows are not published methods on `finatic.v1`. Position lots are not on the v1 façade — use `listPositions`. Do not pass beta `connectionId` as `{accountId}`.
 
-## Pagination
+## Paginate
 
 Account lists (`listBalances`, `listPositions`, `listTransactions`, `listOrders`)
 are keyset-paged: pass the previous response's `success.meta.next_page_token` as
@@ -361,9 +377,22 @@ for await (const fill of finatic.v1.iterateAccountOrderFills({ accountId, orderI
 }
 ```
 
-Iterators throw if a page returns an API error and stop when `has_more` is false.
+Iterators throw `FinaticError` if a page returns an API error and stop when `has_more` is false.
 
-## Retries
+`paginate` does the same for any list call: give it a function that fetches one page
+with the cursor it is handed (`pageToken` for keyset lists, `offset` for offset lists).
+It yields rows lazily and stops on `has_more: false`, an empty or repeated token, or an
+offset that does not advance.
+
+```ts
+import { paginate } from '@finatic/client';
+
+for await (const fill of paginate((cursor) => finatic.v1.listAccountFills({ accountId, ...cursor }))) {
+  console.log(fill);
+}
+```
+
+## Errors and retries
 
 Idempotent requests are retried on HTTP 429, 502, 503, 504 and network errors:
 GET/HEAD/OPTIONS always, and POST/PUT/PATCH/DELETE only when they carry an
@@ -376,13 +405,51 @@ instead. Requests cancelled through an `AbortSignal` are not retried.
 await FinaticConnect.init(token, undefined, { maxRetries: 5 }); // 0 disables retries
 ```
 
+Every failed call throws one `FinaticError`, parsed from the API error envelope:
+`status`, `code`, `message`, `field`, `traceId`, `details`, and `retryAfter` (seconds)
+when the server sent one. Network failures and non-JSON bodies use the same type with
+the message and, when there was a response, its status. Cancellations are rethrown as is.
+
+```ts
+import { FinaticError } from '@finatic/client';
+
+try {
+  await finatic.v1.listAccounts();
+} catch (error) {
+  if (error instanceof FinaticError) {
+    console.error(error.status, error.code, error.field, error.traceId, error.message);
+  }
+}
+```
+
+## Place an order (idempotency key)
+
+Placing, modifying and cancelling an order each need an `idempotencyKey`. It is sent as
+`Idempotency-Key`, an empty key is rejected before anything is sent, and it is what lets
+the retry layer safely retry the write. Reuse the same key when you retry the same order.
+
+```ts
+import { newIdempotencyKey } from '@finatic/client';
+
+const idempotencyKey = newIdempotencyKey();
+await finatic.v1.createAccountOrder({ accountId, idempotencyKey, body: { order } });
+await finatic.v1.cancelAccountOrder({ accountId, orderId, idempotencyKey: newIdempotencyKey() });
+```
+
+## Verify a webhook
+
+Webhooks are verified on your server with the Server SDK; this client package never sees
+webhook secrets. To react to the same events in a browser or app, use Realtime below.
+
 ## SDK identification
 
 Every request sends `X-Finatic-SDK: @finatic/client/<version>` alongside the
 existing headers, so Finatic can see which SDK versions are in use. It carries
 no user data. The SDK wraps the axios instance it uses and never mutates yours.
 
-## Environments
+## Sandbox vs live
+
+Precedence: explicit `apiEnvironment` option, then the `FINATIC_API_ENVIRONMENT` variable, then a `fntc_sandbox_` key prefix (when an API key is configured), then live. `finatic.environment()` returns what was resolved.
 
 `apiEnvironment` is `live` | `sandbox` (`X-Finatic-Environment`) and selects the API data mode, not the API host. URL presets (`environment: 'staging' | 'production' | ...`) select the API host separately. The staging API preset is `https://api-staging.finatic.dev`. An explicit `baseUrl` overrides the preset, including when passed with `environment: 'staging'` to construction or `configure`.
 
