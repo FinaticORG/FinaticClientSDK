@@ -964,7 +964,7 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       };
     },
     /**
-     * One account\'s realized P&L and trade statistics (FIFO over its fills).  Needs the ORDERS and POSITIONS data clusters.
+     * One account\'s ESTIMATED realized P&L and trade statistics (FIFO).  Computed from the fills Finatic holds (``basis: estimated_from_fills``), with ``coverage`` and ``unreconciledInstruments`` as on the aggregate route. Needs the ORDERS and POSITIONS data clusters.
      * @summary Get Account Realized Pnl
      * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param {string | null} [startDate] Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
@@ -1198,15 +1198,17 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       };
     },
     /**
-     * Allocation and concentration of every account the session can read.  From the daily snapshots of synced balances and positions (broker values, no market data), per currency with no FX. Breakdowns by asset class (cash and unattributed value included), broker, account and symbol, as shares of total value, plus concentration (largest position, top 5, Herfindahl). Needs the BALANCES and POSITIONS data clusters.
+     * Allocation and concentration of every account the session can read.  From the daily snapshots of synced balances and positions (broker values, no market data), per currency with no FX (``totalValueByCurrency``; ``totalValue`` only when one currency is involved; ``cash`` is null when an account reports none, never zero). Breakdowns by asset class (cash and unattributed value included), broker, account and symbol, as shares of total value, plus concentration (largest position, top 5, Herfindahl). Needs the BALANCES and POSITIONS data clusters.
      * @summary Get Accounts Allocation
      * @param {string | null} [asOf] Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today.
+     * @param {FinaticV1GetAccountsAllocationAccountModeEnum} [accountMode] Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
     finaticV1GetAccountsAllocation: async (
       asOf?: string | null,
+      accountMode?: FinaticV1GetAccountsAllocationAccountModeEnum,
       xFinaticEnvironment?: string | null,
       options: RawAxiosRequestConfig = {}
     ): Promise<RequestArgs> => {
@@ -1234,6 +1236,10 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
           (asOf as any) instanceof Date ? (asOf as any).toISOString().substring(0, 10) : asOf;
       }
 
+      if (accountMode !== undefined) {
+        localVarQueryParameter['accountMode'] = accountMode;
+      }
+
       localVarHeaderParameter['Accept'] = 'application/json';
 
       if (xFinaticEnvironment != null) {
@@ -1253,11 +1259,12 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       };
     },
     /**
-     * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency). Days without a snapshot are null, never filled. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is ``partial``: ``totalValue`` is null, ``observedTotalValue`` sums the rest and ``missingAccountIds`` names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at ``coverageStart``. Needs the BALANCES data cluster on each account\'s grant.
+     * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency; amounts of different currencies are never added: ``latestValueByCurrency`` has each currency\'s latest total, and ``latestValue`` with ``totalCurrency`` is set only when one currency is involved). Days without a snapshot are null, never filled or zero. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is ``partial``: ``totalValue`` is null, ``observedTotalValue`` sums the rest and ``missingAccountIds`` names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at ``coverageStart``. Each point has ``source`` (``observed`` = real snapshot, ``reconstructed`` = rebuilt before the first snapshot from the broker\'s own history and proven to match the broker\'s balance to the cent, ``mixed``) and ``reconstructed``; reconstructed days are display only (returns and risk use real snapshots) and anything unproven is discarded. Needs the BALANCES data cluster on each account\'s grant.
      * @summary Get Accounts Value History
      * @param {string | null} [startDate] First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history.
      * @param {string | null} [endDate] Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot.
      * @param {FinaticV1GetAccountsHistoryGroupByEnum} [groupBy] Add one rollup per account or per end user (latest value, returns and risk over each group\&#39;s own history) under each currency\&#39;s groups.
+     * @param {FinaticV1GetAccountsHistoryAccountModeEnum} [accountMode] Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -1266,6 +1273,7 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       startDate?: string | null,
       endDate?: string | null,
       groupBy?: FinaticV1GetAccountsHistoryGroupByEnum,
+      accountMode?: FinaticV1GetAccountsHistoryAccountModeEnum,
       xFinaticEnvironment?: string | null,
       options: RawAxiosRequestConfig = {}
     ): Promise<RequestArgs> => {
@@ -1306,6 +1314,10 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
         localVarQueryParameter['groupBy'] = groupBy;
       }
 
+      if (accountMode !== undefined) {
+        localVarQueryParameter['accountMode'] = accountMode;
+      }
+
       localVarHeaderParameter['Accept'] = 'application/json';
 
       if (xFinaticEnvironment != null) {
@@ -1325,10 +1337,11 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       };
     },
     /**
-     * Realized P&L and trade statistics of every account the session can read.  FIFO over each account\'s stored fills of equities, crypto and equity options, per currency. An instrument whose fills do not reconcile with the quantity held now is reported separately (partialRealizedPnl), and futures, forex and CFDs are listed under notComputed. Needs the ORDERS and POSITIONS data clusters.
+     * Realized P&L and trade statistics of every account the session can read.  An ESTIMATE (``basis: estimated_from_fills``): FIFO over each account\'s stored fills of equities, crypto and equity options, per currency, never converted. ``coverage`` says how many fills and instruments are included, the date range covered, whether coverage is ``sufficient`` for a headline, and lists ``unreconciledInstruments`` (fills-derived quantity or cost basis does not match the broker\'s): they are excluded from the totals and reported separately. ``realizedPnl`` is set only for a single currency, otherwise read ``realizedPnlByCurrency``. Futures, forex and CFDs are listed under notComputed. Needs the ORDERS and POSITIONS data clusters.
      * @summary Get Accounts Realized Pnl
      * @param {string | null} [startDate] Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
      * @param {string | null} [endDate] Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
+     * @param {FinaticV1GetAccountsRealizedPnlAccountModeEnum} [accountMode] Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -1336,6 +1349,7 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
     finaticV1GetAccountsRealizedPnl: async (
       startDate?: string | null,
       endDate?: string | null,
+      accountMode?: FinaticV1GetAccountsRealizedPnlAccountModeEnum,
       xFinaticEnvironment?: string | null,
       options: RawAxiosRequestConfig = {}
     ): Promise<RequestArgs> => {
@@ -1370,6 +1384,10 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
           (endDate as any) instanceof Date
             ? (endDate as any).toISOString().substring(0, 10)
             : endDate;
+      }
+
+      if (accountMode !== undefined) {
+        localVarQueryParameter['accountMode'] = accountMode;
       }
 
       localVarHeaderParameter['Accept'] = 'application/json';
@@ -2097,7 +2115,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * One account\'s realized P&L and trade statistics (FIFO over its fills).  Needs the ORDERS and POSITIONS data clusters.
+     * One account\'s ESTIMATED realized P&L and trade statistics (FIFO).  Computed from the fills Finatic holds (``basis: estimated_from_fills``), with ``coverage`` and ``unreconciledInstruments`` as on the aggregate route. Needs the ORDERS and POSITIONS data clusters.
      * @summary Get Account Realized Pnl
      * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param {string | null} [startDate] Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
@@ -2235,15 +2253,17 @@ export const AccountsApiFp = function (configuration?: Configuration) {
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * Allocation and concentration of every account the session can read.  From the daily snapshots of synced balances and positions (broker values, no market data), per currency with no FX. Breakdowns by asset class (cash and unattributed value included), broker, account and symbol, as shares of total value, plus concentration (largest position, top 5, Herfindahl). Needs the BALANCES and POSITIONS data clusters.
+     * Allocation and concentration of every account the session can read.  From the daily snapshots of synced balances and positions (broker values, no market data), per currency with no FX (``totalValueByCurrency``; ``totalValue`` only when one currency is involved; ``cash`` is null when an account reports none, never zero). Breakdowns by asset class (cash and unattributed value included), broker, account and symbol, as shares of total value, plus concentration (largest position, top 5, Herfindahl). Needs the BALANCES and POSITIONS data clusters.
      * @summary Get Accounts Allocation
      * @param {string | null} [asOf] Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today.
+     * @param {FinaticV1GetAccountsAllocationAccountModeEnum} [accountMode] Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
     async finaticV1GetAccountsAllocation(
       asOf?: string | null,
+      accountMode?: FinaticV1GetAccountsAllocationAccountModeEnum,
       xFinaticEnvironment?: string | null,
       options?: RawAxiosRequestConfig
     ): Promise<
@@ -2251,6 +2271,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
     > {
       const localVarAxiosArgs = await localVarAxiosParamCreator.finaticV1GetAccountsAllocation(
         asOf,
+        accountMode,
         xFinaticEnvironment,
         options
       );
@@ -2268,11 +2289,12 @@ export const AccountsApiFp = function (configuration?: Configuration) {
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency). Days without a snapshot are null, never filled. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is ``partial``: ``totalValue`` is null, ``observedTotalValue`` sums the rest and ``missingAccountIds`` names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at ``coverageStart``. Needs the BALANCES data cluster on each account\'s grant.
+     * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency; amounts of different currencies are never added: ``latestValueByCurrency`` has each currency\'s latest total, and ``latestValue`` with ``totalCurrency`` is set only when one currency is involved). Days without a snapshot are null, never filled or zero. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is ``partial``: ``totalValue`` is null, ``observedTotalValue`` sums the rest and ``missingAccountIds`` names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at ``coverageStart``. Each point has ``source`` (``observed`` = real snapshot, ``reconstructed`` = rebuilt before the first snapshot from the broker\'s own history and proven to match the broker\'s balance to the cent, ``mixed``) and ``reconstructed``; reconstructed days are display only (returns and risk use real snapshots) and anything unproven is discarded. Needs the BALANCES data cluster on each account\'s grant.
      * @summary Get Accounts Value History
      * @param {string | null} [startDate] First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history.
      * @param {string | null} [endDate] Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot.
      * @param {FinaticV1GetAccountsHistoryGroupByEnum} [groupBy] Add one rollup per account or per end user (latest value, returns and risk over each group\&#39;s own history) under each currency\&#39;s groups.
+     * @param {FinaticV1GetAccountsHistoryAccountModeEnum} [accountMode] Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -2281,6 +2303,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
       startDate?: string | null,
       endDate?: string | null,
       groupBy?: FinaticV1GetAccountsHistoryGroupByEnum,
+      accountMode?: FinaticV1GetAccountsHistoryAccountModeEnum,
       xFinaticEnvironment?: string | null,
       options?: RawAxiosRequestConfig
     ): Promise<
@@ -2290,6 +2313,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
         startDate,
         endDate,
         groupBy,
+        accountMode,
         xFinaticEnvironment,
         options
       );
@@ -2307,10 +2331,11 @@ export const AccountsApiFp = function (configuration?: Configuration) {
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * Realized P&L and trade statistics of every account the session can read.  FIFO over each account\'s stored fills of equities, crypto and equity options, per currency. An instrument whose fills do not reconcile with the quantity held now is reported separately (partialRealizedPnl), and futures, forex and CFDs are listed under notComputed. Needs the ORDERS and POSITIONS data clusters.
+     * Realized P&L and trade statistics of every account the session can read.  An ESTIMATE (``basis: estimated_from_fills``): FIFO over each account\'s stored fills of equities, crypto and equity options, per currency, never converted. ``coverage`` says how many fills and instruments are included, the date range covered, whether coverage is ``sufficient`` for a headline, and lists ``unreconciledInstruments`` (fills-derived quantity or cost basis does not match the broker\'s): they are excluded from the totals and reported separately. ``realizedPnl`` is set only for a single currency, otherwise read ``realizedPnlByCurrency``. Futures, forex and CFDs are listed under notComputed. Needs the ORDERS and POSITIONS data clusters.
      * @summary Get Accounts Realized Pnl
      * @param {string | null} [startDate] Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
      * @param {string | null} [endDate] Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
+     * @param {FinaticV1GetAccountsRealizedPnlAccountModeEnum} [accountMode] Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -2318,6 +2343,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
     async finaticV1GetAccountsRealizedPnl(
       startDate?: string | null,
       endDate?: string | null,
+      accountMode?: FinaticV1GetAccountsRealizedPnlAccountModeEnum,
       xFinaticEnvironment?: string | null,
       options?: RawAxiosRequestConfig
     ): Promise<
@@ -2326,6 +2352,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
       const localVarAxiosArgs = await localVarAxiosParamCreator.finaticV1GetAccountsRealizedPnl(
         startDate,
         endDate,
+        accountMode,
         xFinaticEnvironment,
         options
       );
@@ -2717,7 +2744,7 @@ export const AccountsApiFactory = function (
         .then((request) => request(axios, basePath));
     },
     /**
-     * One account\'s realized P&L and trade statistics (FIFO over its fills).  Needs the ORDERS and POSITIONS data clusters.
+     * One account\'s ESTIMATED realized P&L and trade statistics (FIFO).  Computed from the fills Finatic holds (``basis: estimated_from_fills``), with ``coverage`` and ``unreconciledInstruments`` as on the aggregate route. Needs the ORDERS and POSITIONS data clusters.
      * @summary Get Account Realized Pnl
      * @param {AccountsApiFinaticV1GetAccountsAccountIdRealizedPnlRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -2785,7 +2812,7 @@ export const AccountsApiFactory = function (
         .then((request) => request(axios, basePath));
     },
     /**
-     * Allocation and concentration of every account the session can read.  From the daily snapshots of synced balances and positions (broker values, no market data), per currency with no FX. Breakdowns by asset class (cash and unattributed value included), broker, account and symbol, as shares of total value, plus concentration (largest position, top 5, Herfindahl). Needs the BALANCES and POSITIONS data clusters.
+     * Allocation and concentration of every account the session can read.  From the daily snapshots of synced balances and positions (broker values, no market data), per currency with no FX (``totalValueByCurrency``; ``totalValue`` only when one currency is involved; ``cash`` is null when an account reports none, never zero). Breakdowns by asset class (cash and unattributed value included), broker, account and symbol, as shares of total value, plus concentration (largest position, top 5, Herfindahl). Needs the BALANCES and POSITIONS data clusters.
      * @summary Get Accounts Allocation
      * @param {AccountsApiFinaticV1GetAccountsAllocationRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -2798,13 +2825,14 @@ export const AccountsApiFactory = function (
       return localVarFp
         .finaticV1GetAccountsAllocation(
           requestParameters.asOf,
+          requestParameters.accountMode,
           requestParameters.xFinaticEnvironment,
           options
         )
         .then((request) => request(axios, basePath));
     },
     /**
-     * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency). Days without a snapshot are null, never filled. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is ``partial``: ``totalValue`` is null, ``observedTotalValue`` sums the rest and ``missingAccountIds`` names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at ``coverageStart``. Needs the BALANCES data cluster on each account\'s grant.
+     * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency; amounts of different currencies are never added: ``latestValueByCurrency`` has each currency\'s latest total, and ``latestValue`` with ``totalCurrency`` is set only when one currency is involved). Days without a snapshot are null, never filled or zero. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is ``partial``: ``totalValue`` is null, ``observedTotalValue`` sums the rest and ``missingAccountIds`` names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at ``coverageStart``. Each point has ``source`` (``observed`` = real snapshot, ``reconstructed`` = rebuilt before the first snapshot from the broker\'s own history and proven to match the broker\'s balance to the cent, ``mixed``) and ``reconstructed``; reconstructed days are display only (returns and risk use real snapshots) and anything unproven is discarded. Needs the BALANCES data cluster on each account\'s grant.
      * @summary Get Accounts Value History
      * @param {AccountsApiFinaticV1GetAccountsHistoryRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -2819,13 +2847,14 @@ export const AccountsApiFactory = function (
           requestParameters.startDate,
           requestParameters.endDate,
           requestParameters.groupBy,
+          requestParameters.accountMode,
           requestParameters.xFinaticEnvironment,
           options
         )
         .then((request) => request(axios, basePath));
     },
     /**
-     * Realized P&L and trade statistics of every account the session can read.  FIFO over each account\'s stored fills of equities, crypto and equity options, per currency. An instrument whose fills do not reconcile with the quantity held now is reported separately (partialRealizedPnl), and futures, forex and CFDs are listed under notComputed. Needs the ORDERS and POSITIONS data clusters.
+     * Realized P&L and trade statistics of every account the session can read.  An ESTIMATE (``basis: estimated_from_fills``): FIFO over each account\'s stored fills of equities, crypto and equity options, per currency, never converted. ``coverage`` says how many fills and instruments are included, the date range covered, whether coverage is ``sufficient`` for a headline, and lists ``unreconciledInstruments`` (fills-derived quantity or cost basis does not match the broker\'s): they are excluded from the totals and reported separately. ``realizedPnl`` is set only for a single currency, otherwise read ``realizedPnlByCurrency``. Futures, forex and CFDs are listed under notComputed. Needs the ORDERS and POSITIONS data clusters.
      * @summary Get Accounts Realized Pnl
      * @param {AccountsApiFinaticV1GetAccountsRealizedPnlRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -2839,6 +2868,7 @@ export const AccountsApiFactory = function (
         .finaticV1GetAccountsRealizedPnl(
           requestParameters.startDate,
           requestParameters.endDate,
+          requestParameters.accountMode,
           requestParameters.xFinaticEnvironment,
           options
         )
@@ -3217,6 +3247,11 @@ export interface AccountsApiFinaticV1GetAccountsAllocationRequest {
    */
   readonly asOf?: string | null;
 
+  /**
+   * Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
+   */
+  readonly accountMode?: FinaticV1GetAccountsAllocationAccountModeEnum;
+
   readonly xFinaticEnvironment?: string | null;
 }
 
@@ -3239,6 +3274,11 @@ export interface AccountsApiFinaticV1GetAccountsHistoryRequest {
    */
   readonly groupBy?: FinaticV1GetAccountsHistoryGroupByEnum;
 
+  /**
+   * Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
+   */
+  readonly accountMode?: FinaticV1GetAccountsHistoryAccountModeEnum;
+
   readonly xFinaticEnvironment?: string | null;
 }
 
@@ -3255,6 +3295,11 @@ export interface AccountsApiFinaticV1GetAccountsRealizedPnlRequest {
    * Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
    */
   readonly endDate?: string | null;
+
+  /**
+   * Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
+   */
+  readonly accountMode?: FinaticV1GetAccountsRealizedPnlAccountModeEnum;
 
   readonly xFinaticEnvironment?: string | null;
 }
@@ -3583,7 +3628,7 @@ export class AccountsApi extends BaseAPI {
   }
 
   /**
-   * One account\'s realized P&L and trade statistics (FIFO over its fills).  Needs the ORDERS and POSITIONS data clusters.
+   * One account\'s ESTIMATED realized P&L and trade statistics (FIFO).  Computed from the fills Finatic holds (``basis: estimated_from_fills``), with ``coverage`` and ``unreconciledInstruments`` as on the aggregate route. Needs the ORDERS and POSITIONS data clusters.
    * @summary Get Account Realized Pnl
    * @param {AccountsApiFinaticV1GetAccountsAccountIdRealizedPnlRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
@@ -3654,7 +3699,7 @@ export class AccountsApi extends BaseAPI {
   }
 
   /**
-   * Allocation and concentration of every account the session can read.  From the daily snapshots of synced balances and positions (broker values, no market data), per currency with no FX. Breakdowns by asset class (cash and unattributed value included), broker, account and symbol, as shares of total value, plus concentration (largest position, top 5, Herfindahl). Needs the BALANCES and POSITIONS data clusters.
+   * Allocation and concentration of every account the session can read.  From the daily snapshots of synced balances and positions (broker values, no market data), per currency with no FX (``totalValueByCurrency``; ``totalValue`` only when one currency is involved; ``cash`` is null when an account reports none, never zero). Breakdowns by asset class (cash and unattributed value included), broker, account and symbol, as shares of total value, plus concentration (largest position, top 5, Herfindahl). Needs the BALANCES and POSITIONS data clusters.
    * @summary Get Accounts Allocation
    * @param {AccountsApiFinaticV1GetAccountsAllocationRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
@@ -3667,6 +3712,7 @@ export class AccountsApi extends BaseAPI {
     return AccountsApiFp(this.configuration)
       .finaticV1GetAccountsAllocation(
         requestParameters.asOf,
+        requestParameters.accountMode,
         requestParameters.xFinaticEnvironment,
         options
       )
@@ -3674,7 +3720,7 @@ export class AccountsApi extends BaseAPI {
   }
 
   /**
-   * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency). Days without a snapshot are null, never filled. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is ``partial``: ``totalValue`` is null, ``observedTotalValue`` sums the rest and ``missingAccountIds`` names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at ``coverageStart``. Needs the BALANCES data cluster on each account\'s grant.
+   * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency; amounts of different currencies are never added: ``latestValueByCurrency`` has each currency\'s latest total, and ``latestValue`` with ``totalCurrency`` is set only when one currency is involved). Days without a snapshot are null, never filled or zero. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is ``partial``: ``totalValue`` is null, ``observedTotalValue`` sums the rest and ``missingAccountIds`` names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at ``coverageStart``. Each point has ``source`` (``observed`` = real snapshot, ``reconstructed`` = rebuilt before the first snapshot from the broker\'s own history and proven to match the broker\'s balance to the cent, ``mixed``) and ``reconstructed``; reconstructed days are display only (returns and risk use real snapshots) and anything unproven is discarded. Needs the BALANCES data cluster on each account\'s grant.
    * @summary Get Accounts Value History
    * @param {AccountsApiFinaticV1GetAccountsHistoryRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
@@ -3689,6 +3735,7 @@ export class AccountsApi extends BaseAPI {
         requestParameters.startDate,
         requestParameters.endDate,
         requestParameters.groupBy,
+        requestParameters.accountMode,
         requestParameters.xFinaticEnvironment,
         options
       )
@@ -3696,7 +3743,7 @@ export class AccountsApi extends BaseAPI {
   }
 
   /**
-   * Realized P&L and trade statistics of every account the session can read.  FIFO over each account\'s stored fills of equities, crypto and equity options, per currency. An instrument whose fills do not reconcile with the quantity held now is reported separately (partialRealizedPnl), and futures, forex and CFDs are listed under notComputed. Needs the ORDERS and POSITIONS data clusters.
+   * Realized P&L and trade statistics of every account the session can read.  An ESTIMATE (``basis: estimated_from_fills``): FIFO over each account\'s stored fills of equities, crypto and equity options, per currency, never converted. ``coverage`` says how many fills and instruments are included, the date range covered, whether coverage is ``sufficient`` for a headline, and lists ``unreconciledInstruments`` (fills-derived quantity or cost basis does not match the broker\'s): they are excluded from the totals and reported separately. ``realizedPnl`` is set only for a single currency, otherwise read ``realizedPnlByCurrency``. Futures, forex and CFDs are listed under notComputed. Needs the ORDERS and POSITIONS data clusters.
    * @summary Get Accounts Realized Pnl
    * @param {AccountsApiFinaticV1GetAccountsRealizedPnlRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
@@ -3710,6 +3757,7 @@ export class AccountsApi extends BaseAPI {
       .finaticV1GetAccountsRealizedPnl(
         requestParameters.startDate,
         requestParameters.endDate,
+        requestParameters.accountMode,
         requestParameters.xFinaticEnvironment,
         options
       )
@@ -3762,7 +3810,19 @@ export class AccountsApi extends BaseAPI {
   }
 }
 
+export enum FinaticV1GetAccountsAllocationAccountModeEnum {
+  Live = 'live',
+  Paper = 'paper',
+}
 export enum FinaticV1GetAccountsHistoryGroupByEnum {
   Account = 'account',
   User = 'user',
+}
+export enum FinaticV1GetAccountsHistoryAccountModeEnum {
+  Live = 'live',
+  Paper = 'paper',
+}
+export enum FinaticV1GetAccountsRealizedPnlAccountModeEnum {
+  Live = 'live',
+  Paper = 'paper',
 }
