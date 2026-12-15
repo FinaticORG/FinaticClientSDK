@@ -12,6 +12,8 @@
 
 import axios from 'axios';
 
+import { FinaticError } from '../utils/error-handling';
+
 import {
   RealtimeError,
   type RealtimeClientOptions,
@@ -206,7 +208,12 @@ export class RealtimeClient {
   }
 
   private handleTicketFailure(error: unknown): void {
-    const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+    const status =
+      error instanceof FinaticError
+        ? error.status
+        : axios.isAxiosError(error)
+          ? error.response?.status
+          : undefined;
     if (status !== undefined && FATAL_TICKET_STATUSES.has(status)) {
       this.fail(
         new RealtimeError(
