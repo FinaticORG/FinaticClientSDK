@@ -5,7 +5,7 @@
  */
 
 import { Configuration } from './openapi';
-import { SdkConfig, SdkConfigOverrides, getConfig, resolveApiEnvironment } from './config';
+import { SdkConfig, SdkConfigOverrides, getConfig, resolveApiEnvironmentDetailed } from './config';
 import { EventEmitter } from './utils/events';
 import { PortalUI } from './portal/PortalUI';
 import type { PortalEventCallback } from './portal/PortalUI';
@@ -163,8 +163,13 @@ export class FinaticConnect extends EventEmitter {
       }
       this.sdkConfig = getConfig(presetOverrides);
     } else {
+      if (sdkConfig.apiEnvironment !== undefined) {
+        mergedConfig.apiEnvironmentDefaulted = false;
+      }
       if (sdkConfig.apiKey !== undefined && sdkConfig.apiEnvironment === undefined) {
-        mergedConfig.apiEnvironment = resolveApiEnvironment(sdkConfig.apiKey);
+        const resolved = resolveApiEnvironmentDetailed(sdkConfig.apiKey);
+        mergedConfig.apiEnvironment = resolved.value;
+        mergedConfig.apiEnvironmentDefaulted = resolved.defaulted;
       }
       this.sdkConfig = mergedConfig;
     }

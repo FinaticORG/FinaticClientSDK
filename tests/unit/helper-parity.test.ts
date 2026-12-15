@@ -1,4 +1,5 @@
 import { FinaticConnect } from '../../src';
+import { getConfig } from '../../src/config';
 import {
   FinaticError,
   newIdempotencyKey,
@@ -244,5 +245,108 @@ describe('environment()', () => {
     expect(make({ apiKey: 'fntc_sandbox_abc' }).environment()).toBe('sandbox');
     expect(make({ apiKey: 'fntc_live_abc' }).environment()).toBe('live');
     expect(make({ apiKey: 'fntc_sandbox_abc', apiEnvironment: 'live' }).environment()).toBe('live');
+  });
+});
+
+describe('axios compatibility of FinaticError', () => {
+  it('still looks like the AxiosError earlier versions threw', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const axiosLib = require('axios');
+    const base = makeBase([
+      httpError(404, { trace_id: 't1', error: { code: 'ORDER_NOT_FOUND', message: 'nope' } }),
+    ]);
+    let caught: any;
+    try {
+      await wrapperFor(base).listPositions({ accountId: 'a' });
+    } catch (e) {
+      caught = e;
+    }
+    expect(caught).toBeInstanceOf(FinaticError);
+    expect(caught).toBeInstanceOf(axiosLib.AxiosError);
+    expect(axiosLib.isAxiosError(caught)).toBe(true);
+    expect(caught.isAxiosError).toBe(true);
+    expect(caught.response?.status).toBe(404);
+    expect(caught.response?.data.error.code).toBe('ORDER_NOT_FOUND');
+    expect(caught.code).toBe('ORDER_NOT_FOUND');
+    expect(caught.traceId).toBe('t1');
+  });
+});
+
+describe('field extraction from details.errors', () => {
+  it('uses the first details.errors[].loc', () => {
+    const err = toFinaticError({
+      response: {
+        status: 422,
+        headers: {},
+        data: {
+          trace_id: 't1',
+          error: {
+            type: 'VALIDATION',
+            code: 'VALIDATION_ERROR',
+            message: 'Invalid order payload for broker: assetType: Field required',
+            status: 422,
+            details: { errors: [{ type: 'missing', loc: ['assetType'], msg: 'Field required' }] },
+          },
+        },
+      },
+    });
+    expect(err.field).toBe('assetType');
+    expect(err.traceId).toBe('t1');
+    expect(err.status).toBe(422);
+  });
+});
+
+describe('X-Finatic-Environment header', () => {
+  const saved = process.env['FINATIC_API_ENVIRONMENT'];
+  beforeEach(() => {
+    delete process.env['FINATIC_API_ENVIRONMENT'];
+  });
+  afterAll(() => {
+    if (saved === undefined) delete process.env['FINATIC_API_ENVIRONMENT'];
+    else process.env['FINATIC_API_ENVIRONMENT'] = saved;
+  });
+
+  async function headerFor(sdkConfig: any, options?: any): Promise<unknown> {
+    const base = makeBase([ok()]);
+    const wrapper = new V1Wrapper(
+      new Configuration({ basePath: 'https://api.test' }),
+      { maxRetries: 0, ...sdkConfig },
+      base
+    );
+    await wrapper.listAccounts({}, options);
+    const sent = base.request.mock.calls[0][0].headers ?? {};
+    return sent['X-Finatic-Environment'];
+  }
+
+  it('is omitted when nothing chose an environment (session decides)', async () => {
+    expect(await headerFor(getConfig({ baseUrl: 'https://api.test' }))).toBeUndefined();
+  });
+
+  it('is sent when explicit, from an env var, from an API key or per call', async () => {
+    expect(await headerFor(getConfig({ apiEnvironment: 'sandbox' }))).toBe('sandbox');
+    expect(await headerFor(getConfig({ apiEnvironment: 'live' }))).toBe('live');
+    expect(await headerFor(getConfig({ apiKey: 'fntc_sandbox_abc' }))).toBe('sandbox');
+    expect(await headerFor(getConfig({ apiKey: 'fntc_live_abc' }))).toBe('live');
+    expect(await headerFor(getConfig({ environment: 'sandbox' }))).toBe('sandbox');
+    expect(await headerFor(getConfig({}), { environment: 'sandbox' })).toBe('sandbox');
+    process.env['FINATIC_API_ENVIRONMENT'] = 'sandbox';
+    expect(await headerFor(getConfig({}))).toBe('sandbox');
+  });
+
+  it('is omitted on session start when not explicit, and sent when explicit', async () => {
+    const start = async (sdkConfig: any) => {
+      const base = makeBase([
+        ok({ success: { data: { session_id: 's', company_id: 'c' } }, error: null }),
+      ]);
+      const wrapper = new V1Wrapper(
+        new Configuration({ basePath: 'https://api.test' }),
+        { maxRetries: 0, ...sdkConfig },
+        base
+      );
+      await wrapper.startSession('tok');
+      return (base.request.mock.calls[0][0].headers ?? {})['X-Finatic-Environment'];
+    };
+    expect(await start(getConfig({}))).toBeUndefined();
+    expect(await start(getConfig({ apiEnvironment: 'sandbox' }))).toBe('sandbox');
   });
 });

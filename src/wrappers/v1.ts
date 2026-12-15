@@ -430,12 +430,24 @@ export class V1Wrapper {
     }
   }
 
+  /**
+   * The `X-Finatic-Environment` value to send: the per-call `environment`, else an explicitly
+   * chosen `apiEnvironment` (option, FINATIC_API_ENVIRONMENT, API key prefix). Undefined when
+   * nothing chose one, so the header is omitted and the session decides (a sandbox session
+   * rejects a mismatching `live` header).
+   */
+  private apiEnvironmentHeader(options?: FinaticV1CallOptions): FinaticApiEnvironment | undefined {
+    if (options?.environment) return options.environment;
+    if (!this.sdkConfig || this.sdkConfig.apiEnvironmentDefaulted) return undefined;
+    return this.sdkConfig.apiEnvironment;
+  }
+
   private headers(options?: FinaticV1CallOptions): {
     headers: Record<string, string>;
-    xFinaticEnvironment: FinaticApiEnvironment;
+    xFinaticEnvironment: FinaticApiEnvironment | undefined;
   } {
     return {
-      xFinaticEnvironment: options?.environment ?? this.sdkConfig?.apiEnvironment ?? 'live',
+      xFinaticEnvironment: this.apiEnvironmentHeader(options),
       headers: {
         'x-request-id': generateRequestId(),
         ...(this.sessionId ? { 'x-session-id': this.sessionId } : {}),
@@ -446,17 +458,17 @@ export class V1Wrapper {
   }
 
   private requestOptions(options?: FinaticV1CallOptions): {
-    xFinaticEnvironment: FinaticApiEnvironment;
+    xFinaticEnvironment: FinaticApiEnvironment | undefined;
     axiosOptions: RawAxiosRequestConfig;
   } {
     const { xFinaticEnvironment, headers } = this.headers(options);
     return { xFinaticEnvironment, axiosOptions: { headers } };
   }
 
-  private sessionEnvironment(): FinaticEnvironment {
-    return this.sdkConfig?.apiEnvironment === 'sandbox'
-      ? FinaticEnvironment.Sandbox
-      : FinaticEnvironment.Live;
+  private sessionEnvironment(): FinaticEnvironment | undefined {
+    const environment = this.apiEnvironmentHeader();
+    if (!environment) return undefined;
+    return environment === 'sandbox' ? FinaticEnvironment.Sandbox : FinaticEnvironment.Live;
   }
 
   setSessionContext(sessionId: string, companyId: string, csrfToken: string): void {
@@ -648,7 +660,7 @@ export class V1Wrapper {
       url: (this.axiosInstance.defaults.baseURL ? '' : (this.config?.basePath ?? BASE_PATH)) + path,
       headers: {
         ...sessionHeaders,
-        'X-Finatic-Environment': xFinaticEnvironment,
+        ...(xFinaticEnvironment ? { 'X-Finatic-Environment': xFinaticEnvironment } : {}),
         ...(this.config?.baseOptions?.headers ?? {}),
         ...(axiosOptions.headers ?? {}),
         ...(request.headers ?? {}),
