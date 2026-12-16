@@ -85,6 +85,7 @@ const eventContractSchema: AccountOrderSchemaResponse = {
   brokerId: 'tastytrade',
   brokerWireSchema: null,
   eventContract: eventContractCapability,
+  orderFeaturesByAssetClass: { EVENT_CONTRACT: { fractional: false } },
   orderSchema: {},
   supportedOrderTypesByAssetClass: { EVENT_CONTRACT: ['LIMIT'] },
 };
