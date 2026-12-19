@@ -17,14 +17,7 @@ import type {
   FDXBrokerPosition,
 } from '../contracts/instrument-descriptors';
 import type { FinaticApiEnvironment, SdkConfig } from '../config';
-import {
-  appendAssetTypesToURL,
-  appendCapabilitiesToURL,
-  appendBrokerFilterToURL,
-  appendKindToURL,
-  appendStageToURL,
-  appendThemeToURL,
-} from '../utils/url-utils';
+import { buildPortalUrl, type PortalUrlParams } from '../utils/url-utils';
 import { generateRequestId } from '../utils/request-id';
 import { FinaticError } from '../utils/error-handling';
 import { requireIdempotencyKey } from '../utils/idempotency';
@@ -286,19 +279,7 @@ export interface AccountOrderSchemaParams {
 
 type AccountResource = 'balances' | 'positions' | 'transactions' | 'orders';
 
-export interface PortalUrlParams {
-  theme?: string | { preset?: string; custom?: Record<string, unknown> };
-  brokers?: string[];
-  kind?: 'broker' | 'exchange';
-  /** @deprecated Alias of `asset_classes`. */
-  asset_types?: string[];
-  asset_classes?: string[];
-  /** Functional capabilities (e.g. orders, read_only); distinct from asset classes. */
-  capabilities?: string[];
-  stage?: ('production' | 'beta' | 'alpha')[];
-  email?: string;
-  mode?: 'light' | 'dark';
-}
+export type { PortalUrlParams };
 
 function readSessionField(
   data: Record<string, unknown> | null | undefined,
@@ -532,43 +513,7 @@ export class V1Wrapper {
       throw new Error('Invalid portal URL response: missing portal_url');
     }
 
-    try {
-      new URL(portalUrl);
-    } catch {
-      throw new Error(
-        'Invalid portal URL received from API (URL withheld: it carries session material)'
-      );
-    }
-
-    const { theme, brokers, kind, asset_types, asset_classes, capabilities, stage, email, mode } =
-      params || {};
-    if (theme) {
-      portalUrl = appendThemeToURL(portalUrl, theme);
-    }
-    if (brokers) {
-      portalUrl = appendBrokerFilterToURL(portalUrl, brokers);
-    }
-    if (kind) {
-      portalUrl = appendKindToURL(portalUrl, kind);
-    }
-    portalUrl = appendAssetTypesToURL(portalUrl, [
-      ...(asset_types ?? []),
-      ...(asset_classes ?? []),
-    ]);
-    portalUrl = appendCapabilitiesToURL(portalUrl, capabilities);
-    if (stage && stage.length > 0) {
-      portalUrl = appendStageToURL(portalUrl, stage);
-    }
-    if (email) {
-      const url = new URL(portalUrl);
-      url.searchParams.set('email', email);
-      portalUrl = url.toString();
-    }
-    if (mode) {
-      const url = new URL(portalUrl);
-      url.searchParams.set('mode', mode);
-      portalUrl = url.toString();
-    }
+    portalUrl = buildPortalUrl(portalUrl, params);
 
     // Tell Connect which origin embeds the iframe so postMessage is not '*'.
     // Works for arbitrary partner hosts without a Vercel allowlist.

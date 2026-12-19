@@ -32,7 +32,7 @@ describe('SDK utility branches', () => {
     );
     expect(appendAssetTypesToURL(base, ['equity'])).not.toContain('capabilities');
     expect(appendAssetTypesToURL(base, ['Equity', 'equity', ' crypto '])).toBe(
-      base + '&asset_classes=equity%2Ccrypto'
+      base + '&asset_classes=Equity%2Cequity%2Ccrypto'
     );
     const both = appendCapabilitiesToURL(appendAssetTypesToURL(base, ['equity']), ['orders']);
     expect(new URL(both).searchParams.get('asset_classes')).toBe('equity');

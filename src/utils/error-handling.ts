@@ -5,6 +5,7 @@
  */
 
 import { AxiosError } from 'axios';
+import { RETRYABLE_STATUSES } from './transport';
 
 export interface ParsedFinaticError {
   type?: string;
@@ -13,7 +14,7 @@ export interface ParsedFinaticError {
   traceId?: string;
   /** error.field, else error.details.field, else first error.fields[].path, else first 422 `detail[].loc`. */
   field?: string;
-  /** Broad class of the failure (`error.type`/`error.category`). */
+  /** Broad class of the failure (`error.category`, defaulted from the code or the HTTP status). */
   category?: string;
   /** Raw `error.details` map. */
   details?: any;
@@ -64,6 +65,11 @@ export class FinaticError extends AxiosError {
     this.category = finatic?.category ?? finatic?.type;
     this.retryAfter = undefined;
   }
+
+  /** True for the statuses the transport retries (429, 502, 503, 504): trying again later may succeed. */
+  get retryable(): boolean {
+    return this.status !== undefined && RETRYABLE_STATUSES.has(this.status);
+  }
 }
 
 export class ApiError extends FinaticError {
@@ -95,21 +101,95 @@ function asText(value: unknown): string | undefined {
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
+function locOf(entry: any): string | undefined {
+  if (Array.isArray(entry?.loc) && entry.loc.length > 0) return entry.loc.map(String).join('.');
+  return undefined;
+}
+
+/**
+ * The request field an error points at: error.field, else error.details.field, else the first
+ * non-empty error.fields[].path, else error.details.errors[0].loc, else the first 422 `detail[].loc`
+ * on the envelope (loc joined with ".").
+ */
 function extractField(err: any, data: any): string | undefined {
   const direct = asText(err?.field) ?? asText(err?.details?.field);
   if (direct) return direct;
-  const first = Array.isArray(err?.fields) ? err.fields[0] : undefined;
-  const fromFields = asText(first?.path);
-  if (fromFields) return fromFields;
-  const firstValidation = Array.isArray(err?.details?.errors) ? err.details.errors[0] : undefined;
-  if (Array.isArray(firstValidation?.loc)) {
-    const loc = firstValidation.loc.map(String).join('.');
-    if (loc.length > 0) return loc;
+  if (Array.isArray(err?.fields)) {
+    for (const entry of err.fields) {
+      const path = asText(entry?.path);
+      if (path) return path;
+    }
   }
-  const detail = Array.isArray(data?.detail) ? data.detail[0] : undefined;
-  if (Array.isArray(detail?.loc)) {
-    const loc = detail.loc.map(String).join('.');
-    return loc.length > 0 ? loc : undefined;
+  const fromDetails = Array.isArray(err?.details?.errors)
+    ? locOf(err.details.errors[0])
+    : undefined;
+  if (fromDetails) return fromDetails;
+  if (Array.isArray(data?.detail)) {
+    for (const entry of data.detail) {
+      const loc = locOf(entry);
+      if (loc) return loc;
+    }
+  }
+  return undefined;
+}
+
+const ERROR_CATEGORIES: ReadonlySet<string> = new Set([
+  'AUTHENTICATION',
+  'AUTHORIZATION',
+  'VALIDATION',
+  'RATE_LIMITED',
+  'REAUTH_REQUIRED',
+  'PROVIDER_ERROR',
+  'CONFLICT',
+  'NOT_FOUND',
+  'INTERNAL',
+]);
+const LEGACY_CODE_CATEGORY: Readonly<Record<string, string>> = {
+  AUTH_ERROR: 'AUTHENTICATION',
+  ACCESS_DENIED: 'AUTHORIZATION',
+  VALIDATION_ERROR: 'VALIDATION',
+  SESSION_NOT_FOUND: 'NOT_FOUND',
+  ACCOUNT_NOT_FOUND: 'NOT_FOUND',
+};
+const STATUS_CATEGORY: Readonly<Record<number, string>> = {
+  401: 'AUTHENTICATION',
+  403: 'AUTHORIZATION',
+  404: 'NOT_FOUND',
+  409: 'CONFLICT',
+  422: 'VALIDATION',
+  429: 'RATE_LIMITED',
+};
+
+/**
+ * Stable category: the one the API sent, else the code when it is a category, else a legacy code, else
+ * `error.type` upper-cased when it is a category, else a hint in the message, else the HTTP status.
+ */
+export function normalizeCategory(
+  err: { category?: unknown; code?: unknown; type?: unknown; message?: unknown } | undefined,
+  status?: number
+): string {
+  const given = asText(err?.category);
+  if (given && ERROR_CATEGORIES.has(given)) return given;
+  const code = asText(err?.code);
+  if (code && ERROR_CATEGORIES.has(code)) return code;
+  if (code && LEGACY_CODE_CATEGORY[code]) return LEGACY_CODE_CATEGORY[code]!;
+  const type = asText(err?.type)?.toUpperCase();
+  if (type && ERROR_CATEGORIES.has(type)) return type;
+  const message = typeof err?.message === 'string' ? err.message.toLowerCase() : '';
+  if (message.includes('reauth') || message.includes('re-authoriz')) return 'REAUTH_REQUIRED';
+  if (message.includes('provider') || message.includes('broker')) return 'PROVIDER_ERROR';
+  return (status !== undefined ? STATUS_CATEGORY[status] : undefined) ?? 'INTERNAL';
+}
+
+function headerOf(headers: any, names: string[]): string | undefined {
+  if (!headers || typeof headers !== 'object') return undefined;
+  for (const name of names) {
+    const viaGet = typeof headers.get === 'function' ? headers.get(name) : undefined;
+    if (typeof viaGet === 'string' && viaGet) return viaGet;
+  }
+  const wanted = names.map((n) => n.toLowerCase());
+  for (const [key, value] of Object.entries(headers)) {
+    if (wanted.includes(key.toLowerCase()) && typeof value === 'string' && value) return value;
   }
   return undefined;
 }
@@ -147,6 +227,25 @@ export function extractFinaticError(error: any): ParsedFinaticError | undefined 
   };
 }
 
+/** The parsed error with the stable defaults every SDK shares: category, code, trace id. */
+function withDefaults(
+  error: any,
+  statusCode: number | undefined,
+  finatic: ParsedFinaticError | undefined
+): ParsedFinaticError | undefined {
+  if (!finatic && statusCode === undefined) return undefined;
+  const base: ParsedFinaticError = finatic ?? { message: error?.message || `HTTP ${statusCode}` };
+  const category = normalizeCategory(base, statusCode);
+  const traceId =
+    base.traceId ?? headerOf(error?.response?.headers, ['x-trace-id', 'x-request-id']);
+  return {
+    ...base,
+    category,
+    code: asText(base.code) ?? category,
+    ...(traceId ? { traceId } : {}),
+  };
+}
+
 /**
  * Convert any failed HTTP call (axios error or similar) to the typed error.
  * Cancellations are the caller's and should be rethrown untouched.
@@ -154,16 +253,11 @@ export function extractFinaticError(error: any): ParsedFinaticError | undefined 
 export function toFinaticError(error: any, requestId?: string): FinaticError {
   if (error instanceof FinaticError) return error;
   const statusCode = error?.response?.status ?? error?.statusCode ?? error?.status;
-  const finatic = extractFinaticError(error);
+  const status = typeof statusCode === 'number' ? statusCode : undefined;
+  const finatic = withDefaults(error, status, extractFinaticError(error));
   const message =
     finatic?.message || error?.message || (statusCode ? `HTTP ${statusCode}` : 'Unknown error');
-  const result = new FinaticError(
-    message,
-    typeof statusCode === 'number' ? statusCode : undefined,
-    requestId,
-    error,
-    finatic
-  );
+  const result = new FinaticError(message, status, requestId, error, finatic);
   const raw = error?.response?.headers;
   const header =
     raw && typeof raw === 'object'
@@ -181,7 +275,7 @@ export function toFinaticError(error: any, requestId?: string): FinaticError {
  */
 export function handleError(error: any, requestId?: string): Error {
   const statusCode = error?.response?.status || error?.statusCode || error?.status;
-  const finatic = extractFinaticError(error);
+  const finatic = withDefaults(error, statusCode || undefined, extractFinaticError(error));
   const message = finatic?.message || error?.message || error?.toString() || 'Unknown error';
 
   if (statusCode === 422) {

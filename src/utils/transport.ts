@@ -20,7 +20,7 @@ export const RETRY_MAX_BACKOFF_MS = 8_000;
 /** A Retry-After longer than this ends retrying; the response is returned as is. */
 export const RETRY_AFTER_MAX_MS = 60_000;
 
-const RETRYABLE_STATUSES = new Set([429, 502, 503, 504]);
+export const RETRYABLE_STATUSES = new Set([429, 502, 503, 504]);
 const ALWAYS_IDEMPOTENT_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const KEYED_IDEMPOTENT_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
