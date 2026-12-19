@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Notes
+
+#### Breaking changes
+
+- The generated layer now follows the same rule as every other Finatic SDK: `scripts/curate_spec.py` keeps only operations whose `x-sdk-audiences` contains `sdk` and, for this browser/mobile package, drops every operation that needs the company API key; components are pruned to what the kept operations reference. This package never accepted a company API key, so these `v1` methods could not authenticate and are removed: `offboardBrokerConnection`, `getWebhookCatalog`, `getWebhookPayloadSchema`, `listWebhookSubscriptions`, `createWebhookSubscription`, `updateWebhookSubscription`, `revokeWebhookSubscription`. Use the Server SDK from your backend for these. No credential-accepting model (`BrokerConnectionRequest`, hosted-MT credentials) is generated any more.
+
 ## 1.5.1 (2026-12-15)
 
 ### Fixes

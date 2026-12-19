@@ -14,9 +14,6 @@
 
 // May contain unused imports in some cases
 // @ts-ignore
-import type { Data } from './data';
-// May contain unused imports in some cases
-// @ts-ignore
 import type { FDXWebhookPayloadResource } from './fdxwebhook-payload-resource';
 
 /**
@@ -26,7 +23,7 @@ export interface FDXWebhookPayload {
   accountId?: string | null;
   companyAccountId: string;
   createdAt: string;
-  data?: Data;
+  data?: { [key: string]: any };
   environment: FDXWebhookPayloadEnvironmentEnum;
   eventId: string;
   eventType: FDXWebhookPayloadEventTypeEnum;
