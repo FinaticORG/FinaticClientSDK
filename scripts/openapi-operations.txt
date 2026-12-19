@@ -20,7 +20,6 @@ post /api/v1/accounts/{accountId}/orders
 get /api/v1/integrations
 get /api/v1/owner-portal/bootstrap
 get /api/v1/owner-portal/institutions
-post /api/v1/owner-portal/brokers/connect
 delete /api/v1/owner-portal/connections/{connection_id}
 delete /api/v1/owner-portal/connections/{connection_id}/companies
 post /api/v1/owner-portal/account-grants/{grant_id}/revoke
