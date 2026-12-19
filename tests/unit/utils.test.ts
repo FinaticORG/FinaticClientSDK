@@ -43,7 +43,7 @@ describe('SDK utility branches', () => {
     expect(appendAssetTypesToURL(base, [])).toBe(base);
     expect(appendAssetTypesToURL('not a url', ['equity'])).toBe('not a url');
 
-    expect(appendStageToURL(base, ['production', 'beta', 'alpha'])).toContain('stage=all');
+    expect(appendStageToURL(base, ['production', 'beta', 'alpha'])).toContain('stage=production%2Cbeta%2Calpha');
     expect(appendStageToURL(base, ['production', 'production'])).toContain('stage=production');
     expect(appendStageToURL(base, [])).toBe(base);
     expect(appendStageToURL('not a url', ['production'])).toBe('not a url');
