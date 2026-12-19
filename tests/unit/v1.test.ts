@@ -1,4 +1,5 @@
-import { SessionsApi } from '../../src/openapi/api/sessions-api';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { FDXAssetType } from '../../src/openapi/models';
 import {
   EventContractOrderValidationError,
@@ -89,26 +90,37 @@ describe('V1 account-first wrapper', () => {
     expect(wrapperMethods).not.toContain('completePortalSession');
   });
 
-  it('keeps generated-equivalent session routes available for server-bound callers', async () => {
-    const axios = createAxiosLikeClient();
-    const api = new SessionsApi(
-      new Configuration({ basePath: 'https://api.test' }),
-      undefined,
-      axios
-    );
-
-    await api.finaticV1PostSessionsSessionIdPortalLinks({
-      sessionId: 'session_123',
-      xApiKey: 'server_key',
-    });
-
-    expect(axios.request).toHaveBeenCalledWith(
-      expect.objectContaining({
-        method: 'POST',
-        url: 'https://api.test/api/v1/sessions/session_123/portal-links',
-        headers: expect.objectContaining({ 'x-api-key': 'server_key' }),
-      })
-    );
+  it('generates only the client-curated operations (no company API key or credential routes)', () => {
+    const apiDir = path.resolve(__dirname, '../../src/openapi/api');
+    const curated = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, '../../spec/curated/client.json'), 'utf8')
+    ) as { paths: Record<string, unknown> };
+    const allowed = new Set(Object.keys(curated.paths).map((p) => p.replace(/\{[^}]+\}/g, '{}')));
+    const files = fs.readdirSync(apiDir).filter((f) => f.endsWith('-api.ts'));
+    for (const legacy of [
+      'sessions-api.ts',
+      'webhooks-api.ts',
+      'owner-portal-api.ts',
+      'portal-api.ts',
+      'user-lifecycle-api.ts',
+    ]) {
+      expect(files).not.toContain(legacy);
+    }
+    for (const file of files) {
+      const src = fs.readFileSync(path.join(apiDir, file), 'utf8');
+      expect(src).not.toContain("'x-api-key'");
+      for (const m of src.matchAll(/localVarPath = `([^`]+)`/g)) {
+        expect({
+          file,
+          path: m[1],
+          ok: allowed.has((m[1] ?? '').replace(/\{[^}]+\}/g, '{}')),
+        }).toEqual({
+          file,
+          path: m[1],
+          ok: true,
+        });
+      }
+    }
   });
 
   it('covers account trading commands from the API contract', async () => {
@@ -614,31 +626,6 @@ describe('V1 account-first wrapper', () => {
       ).toThrow('Invalid assetType');
     }
     expect(axios.request).toHaveBeenCalledTimes(1);
-  });
-
-  it('offboards one account-selected broker connection without a connection ID', async () => {
-    const axios = createAxiosLikeClient();
-    const wrapper = new V1Wrapper(
-      new Configuration({ basePath: 'https://api.test' }),
-      undefined,
-      axios
-    );
-
-    await wrapper.offboardBrokerConnection({
-      userId: 'user_123',
-      accountId: 'account_123',
-      idempotencyKey: 'idem_123',
-    });
-
-    expect(axios.request).toHaveBeenCalledWith(
-      expect.objectContaining({
-        method: 'POST',
-        url: 'https://api.test/api/v1/users/user_123/broker-connections/offboarding',
-        data: JSON.stringify({ accountId: 'account_123' }),
-        headers: expect.objectContaining({ 'Idempotency-Key': 'idem_123' }),
-      })
-    );
-    expect(JSON.stringify(axios.request.mock.calls[0])).not.toContain('connectionId');
   });
 
   it('uses explicit account resource routes from the current API OpenAPI contract', async () => {

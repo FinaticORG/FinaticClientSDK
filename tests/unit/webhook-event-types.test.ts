@@ -1,8 +1,4 @@
-import {
-  FDXWebhookPayloadEventTypeEnum,
-  FDXWebhookSubscriptionCreateEventTypesEnum,
-  FDXWebhookSubscriptionUpdateEventTypesEnum,
-} from '../../src/openapi/models';
+import { FDXWebhookPayloadEventTypeEnum } from '../../src/openapi/models';
 
 // Regenerated from FinaticAPI develop artifacts/openapi/finaticapi-v1.json.
 const PUBLIC_EVENT_TYPES = [
@@ -28,12 +24,8 @@ const PUBLIC_EVENT_TYPES = [
 ];
 
 describe('webhook event types match the public API contract', () => {
-  it.each([
-    ['payload', FDXWebhookPayloadEventTypeEnum],
-    ['subscription create', FDXWebhookSubscriptionCreateEventTypesEnum],
-    ['subscription update', FDXWebhookSubscriptionUpdateEventTypesEnum],
-  ])('%s enum lists every published event type', (_name, values) => {
-    expect(Object.values(values)).toEqual(PUBLIC_EVENT_TYPES);
+  it('payload enum lists every published event type', () => {
+    expect(Object.values(FDXWebhookPayloadEventTypeEnum)).toEqual(PUBLIC_EVENT_TYPES);
   });
 
   it('does not promise account.risk.updated (not in the public contract)', () => {

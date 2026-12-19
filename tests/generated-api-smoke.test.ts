@@ -130,7 +130,7 @@ describe('Generated API smoke coverage', () => {
       data: { success: { data: [{ instrument: descriptor }] } },
     });
 
-    const response = await api.finaticV1GetAccountsAccountIdPositions({
+    const response = await api.listPositions({
       accountId: 'acct_123',
     });
     const data = response.data as {
