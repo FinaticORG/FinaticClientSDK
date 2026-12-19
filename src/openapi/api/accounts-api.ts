@@ -260,6 +260,7 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
      * @summary Get Account Allocation
      * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param {string | null} [asOf] Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today.
+     * @param {string | null} [baseCurrency] Optional ISO 4217 code (for example USD). Adds &#x60;converted&#x60;: the per-currency totals converted with ECB reference rates, with each rate and its date. The per-currency maps stay as they are. A currency without a rate is marked and the converted total is null.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -267,6 +268,7 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
     finaticV1GetAccountsAccountIdAllocation: async (
       accountId: string,
       asOf?: string | null,
+      baseCurrency?: string | null,
       xFinaticEnvironment?: string | null,
       options: RawAxiosRequestConfig = {}
     ): Promise<RequestArgs> => {
@@ -297,6 +299,10 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       if (asOf !== undefined) {
         localVarQueryParameter['asOf'] =
           (asOf as any) instanceof Date ? (asOf as any).toISOString().substring(0, 10) : asOf;
+      }
+
+      if (baseCurrency !== undefined) {
+        localVarQueryParameter['baseCurrency'] = baseCurrency;
       }
 
       localVarHeaderParameter['Accept'] = 'application/json';
@@ -477,6 +483,7 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
      * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param {string | null} [startDate] First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history.
      * @param {string | null} [endDate] Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot.
+     * @param {string | null} [baseCurrency] Optional ISO 4217 code (for example USD). Adds &#x60;converted&#x60;: the per-currency totals converted with ECB reference rates, with each rate and its date. The per-currency maps stay as they are. A currency without a rate is marked and the converted total is null.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -485,6 +492,7 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       accountId: string,
       startDate?: string | null,
       endDate?: string | null,
+      baseCurrency?: string | null,
       xFinaticEnvironment?: string | null,
       options: RawAxiosRequestConfig = {}
     ): Promise<RequestArgs> => {
@@ -524,6 +532,10 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
           (endDate as any) instanceof Date
             ? (endDate as any).toISOString().substring(0, 10)
             : endDate;
+      }
+
+      if (baseCurrency !== undefined) {
+        localVarQueryParameter['baseCurrency'] = baseCurrency;
       }
 
       localVarHeaderParameter['Accept'] = 'application/json';
@@ -969,6 +981,7 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
      * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param {string | null} [startDate] Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
      * @param {string | null} [endDate] Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
+     * @param {string | null} [baseCurrency] Optional ISO 4217 code (for example USD). Adds &#x60;converted&#x60;: the per-currency totals converted with ECB reference rates, with each rate and its date. The per-currency maps stay as they are. A currency without a rate is marked and the converted total is null.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -977,6 +990,7 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       accountId: string,
       startDate?: string | null,
       endDate?: string | null,
+      baseCurrency?: string | null,
       xFinaticEnvironment?: string | null,
       options: RawAxiosRequestConfig = {}
     ): Promise<RequestArgs> => {
@@ -1016,6 +1030,10 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
           (endDate as any) instanceof Date
             ? (endDate as any).toISOString().substring(0, 10)
             : endDate;
+      }
+
+      if (baseCurrency !== undefined) {
+        localVarQueryParameter['baseCurrency'] = baseCurrency;
       }
 
       localVarHeaderParameter['Accept'] = 'application/json';
@@ -1202,6 +1220,7 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
      * @summary Get Accounts Allocation
      * @param {string | null} [asOf] Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today.
      * @param {FinaticV1GetAccountsAllocationAccountModeEnum} [accountMode] Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
+     * @param {string | null} [baseCurrency] Optional ISO 4217 code (for example USD). Adds &#x60;converted&#x60;: the per-currency totals converted with ECB reference rates, with each rate and its date. The per-currency maps stay as they are. A currency without a rate is marked and the converted total is null.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -1209,6 +1228,7 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
     finaticV1GetAccountsAllocation: async (
       asOf?: string | null,
       accountMode?: FinaticV1GetAccountsAllocationAccountModeEnum,
+      baseCurrency?: string | null,
       xFinaticEnvironment?: string | null,
       options: RawAxiosRequestConfig = {}
     ): Promise<RequestArgs> => {
@@ -1240,6 +1260,10 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
         localVarQueryParameter['accountMode'] = accountMode;
       }
 
+      if (baseCurrency !== undefined) {
+        localVarQueryParameter['baseCurrency'] = baseCurrency;
+      }
+
       localVarHeaderParameter['Accept'] = 'application/json';
 
       if (xFinaticEnvironment != null) {
@@ -1259,12 +1283,13 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       };
     },
     /**
-     * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency; amounts of different currencies are never added: ``latestValueByCurrency`` has each currency\'s latest total, and ``latestValue`` with ``totalCurrency`` is set only when one currency is involved). Days without a snapshot are null, never filled or zero. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is ``partial``: ``totalValue`` is null, ``observedTotalValue`` sums the rest and ``missingAccountIds`` names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at ``coverageStart``. Each point has ``source`` (``observed`` = real snapshot, ``reconstructed`` = rebuilt before the first snapshot from the broker\'s own history and proven to match the broker\'s balance to the cent, ``mixed``) and ``reconstructed``; reconstructed days are display only (returns and risk use real snapshots) and anything unproven is discarded. Needs the BALANCES data cluster on each account\'s grant.
+     * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (one entry per currency; amounts of different currencies are never added unless you ask with ``baseCurrency``, which adds ``converted``: the latest values at ECB reference rates with each rate and its date, marked where no rate exists: ``latestValueByCurrency`` has each currency\'s latest total, and ``latestValue`` with ``totalCurrency`` is set only when one currency is involved). Days without a snapshot are null, never filled or zero. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is ``partial``: ``totalValue`` is null, ``observedTotalValue`` sums the rest and ``missingAccountIds`` names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at ``coverageStart``. Each point has ``source`` (``observed`` = real snapshot, ``reconstructed`` = rebuilt before the first snapshot from the broker\'s own history and proven to match the broker\'s balance to the cent, ``mixed``) and ``reconstructed``; reconstructed days are display only (returns and risk use real snapshots) and anything unproven is discarded. Needs the BALANCES data cluster on each account\'s grant.
      * @summary Get Accounts Value History
      * @param {string | null} [startDate] First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history.
      * @param {string | null} [endDate] Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot.
      * @param {FinaticV1GetAccountsHistoryGroupByEnum} [groupBy] Add one rollup per account or per end user (latest value, returns and risk over each group\&#39;s own history) under each currency\&#39;s groups.
      * @param {FinaticV1GetAccountsHistoryAccountModeEnum} [accountMode] Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
+     * @param {string | null} [baseCurrency] Optional ISO 4217 code (for example USD). Adds &#x60;converted&#x60;: the per-currency totals converted with ECB reference rates, with each rate and its date. The per-currency maps stay as they are. A currency without a rate is marked and the converted total is null.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -1274,6 +1299,7 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       endDate?: string | null,
       groupBy?: FinaticV1GetAccountsHistoryGroupByEnum,
       accountMode?: FinaticV1GetAccountsHistoryAccountModeEnum,
+      baseCurrency?: string | null,
       xFinaticEnvironment?: string | null,
       options: RawAxiosRequestConfig = {}
     ): Promise<RequestArgs> => {
@@ -1318,6 +1344,10 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
         localVarQueryParameter['accountMode'] = accountMode;
       }
 
+      if (baseCurrency !== undefined) {
+        localVarQueryParameter['baseCurrency'] = baseCurrency;
+      }
+
       localVarHeaderParameter['Accept'] = 'application/json';
 
       if (xFinaticEnvironment != null) {
@@ -1342,6 +1372,7 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
      * @param {string | null} [startDate] Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
      * @param {string | null} [endDate] Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
      * @param {FinaticV1GetAccountsRealizedPnlAccountModeEnum} [accountMode] Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
+     * @param {string | null} [baseCurrency] Optional ISO 4217 code (for example USD). Adds &#x60;converted&#x60;: the per-currency totals converted with ECB reference rates, with each rate and its date. The per-currency maps stay as they are. A currency without a rate is marked and the converted total is null.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -1350,6 +1381,7 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
       startDate?: string | null,
       endDate?: string | null,
       accountMode?: FinaticV1GetAccountsRealizedPnlAccountModeEnum,
+      baseCurrency?: string | null,
       xFinaticEnvironment?: string | null,
       options: RawAxiosRequestConfig = {}
     ): Promise<RequestArgs> => {
@@ -1388,6 +1420,10 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
 
       if (accountMode !== undefined) {
         localVarQueryParameter['accountMode'] = accountMode;
+      }
+
+      if (baseCurrency !== undefined) {
+        localVarQueryParameter['baseCurrency'] = baseCurrency;
       }
 
       localVarHeaderParameter['Accept'] = 'application/json';
@@ -1688,6 +1724,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
      * @summary Get Account Allocation
      * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param {string | null} [asOf] Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today.
+     * @param {string | null} [baseCurrency] Optional ISO 4217 code (for example USD). Adds &#x60;converted&#x60;: the per-currency totals converted with ECB reference rates, with each rate and its date. The per-currency maps stay as they are. A currency without a rate is marked and the converted total is null.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -1695,6 +1732,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
     async finaticV1GetAccountsAccountIdAllocation(
       accountId: string,
       asOf?: string | null,
+      baseCurrency?: string | null,
       xFinaticEnvironment?: string | null,
       options?: RawAxiosRequestConfig
     ): Promise<
@@ -1704,6 +1742,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
         await localVarAxiosParamCreator.finaticV1GetAccountsAccountIdAllocation(
           accountId,
           asOf,
+          baseCurrency,
           xFinaticEnvironment,
           options
         );
@@ -1817,6 +1856,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
      * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param {string | null} [startDate] First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history.
      * @param {string | null} [endDate] Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot.
+     * @param {string | null} [baseCurrency] Optional ISO 4217 code (for example USD). Adds &#x60;converted&#x60;: the per-currency totals converted with ECB reference rates, with each rate and its date. The per-currency maps stay as they are. A currency without a rate is marked and the converted total is null.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -1825,6 +1865,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
       accountId: string,
       startDate?: string | null,
       endDate?: string | null,
+      baseCurrency?: string | null,
       xFinaticEnvironment?: string | null,
       options?: RawAxiosRequestConfig
     ): Promise<
@@ -1835,6 +1876,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
           accountId,
           startDate,
           endDate,
+          baseCurrency,
           xFinaticEnvironment,
           options
         );
@@ -2120,6 +2162,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
      * @param {string} accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param {string | null} [startDate] Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
      * @param {string | null} [endDate] Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
+     * @param {string | null} [baseCurrency] Optional ISO 4217 code (for example USD). Adds &#x60;converted&#x60;: the per-currency totals converted with ECB reference rates, with each rate and its date. The per-currency maps stay as they are. A currency without a rate is marked and the converted total is null.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -2128,6 +2171,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
       accountId: string,
       startDate?: string | null,
       endDate?: string | null,
+      baseCurrency?: string | null,
       xFinaticEnvironment?: string | null,
       options?: RawAxiosRequestConfig
     ): Promise<
@@ -2138,6 +2182,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
           accountId,
           startDate,
           endDate,
+          baseCurrency,
           xFinaticEnvironment,
           options
         );
@@ -2257,6 +2302,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
      * @summary Get Accounts Allocation
      * @param {string | null} [asOf] Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today.
      * @param {FinaticV1GetAccountsAllocationAccountModeEnum} [accountMode] Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
+     * @param {string | null} [baseCurrency] Optional ISO 4217 code (for example USD). Adds &#x60;converted&#x60;: the per-currency totals converted with ECB reference rates, with each rate and its date. The per-currency maps stay as they are. A currency without a rate is marked and the converted total is null.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -2264,6 +2310,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
     async finaticV1GetAccountsAllocation(
       asOf?: string | null,
       accountMode?: FinaticV1GetAccountsAllocationAccountModeEnum,
+      baseCurrency?: string | null,
       xFinaticEnvironment?: string | null,
       options?: RawAxiosRequestConfig
     ): Promise<
@@ -2272,6 +2319,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
       const localVarAxiosArgs = await localVarAxiosParamCreator.finaticV1GetAccountsAllocation(
         asOf,
         accountMode,
+        baseCurrency,
         xFinaticEnvironment,
         options
       );
@@ -2289,12 +2337,13 @@ export const AccountsApiFp = function (configuration?: Configuration) {
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency; amounts of different currencies are never added: ``latestValueByCurrency`` has each currency\'s latest total, and ``latestValue`` with ``totalCurrency`` is set only when one currency is involved). Days without a snapshot are null, never filled or zero. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is ``partial``: ``totalValue`` is null, ``observedTotalValue`` sums the rest and ``missingAccountIds`` names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at ``coverageStart``. Each point has ``source`` (``observed`` = real snapshot, ``reconstructed`` = rebuilt before the first snapshot from the broker\'s own history and proven to match the broker\'s balance to the cent, ``mixed``) and ``reconstructed``; reconstructed days are display only (returns and risk use real snapshots) and anything unproven is discarded. Needs the BALANCES data cluster on each account\'s grant.
+     * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (one entry per currency; amounts of different currencies are never added unless you ask with ``baseCurrency``, which adds ``converted``: the latest values at ECB reference rates with each rate and its date, marked where no rate exists: ``latestValueByCurrency`` has each currency\'s latest total, and ``latestValue`` with ``totalCurrency`` is set only when one currency is involved). Days without a snapshot are null, never filled or zero. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is ``partial``: ``totalValue`` is null, ``observedTotalValue`` sums the rest and ``missingAccountIds`` names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at ``coverageStart``. Each point has ``source`` (``observed`` = real snapshot, ``reconstructed`` = rebuilt before the first snapshot from the broker\'s own history and proven to match the broker\'s balance to the cent, ``mixed``) and ``reconstructed``; reconstructed days are display only (returns and risk use real snapshots) and anything unproven is discarded. Needs the BALANCES data cluster on each account\'s grant.
      * @summary Get Accounts Value History
      * @param {string | null} [startDate] First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history.
      * @param {string | null} [endDate] Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot.
      * @param {FinaticV1GetAccountsHistoryGroupByEnum} [groupBy] Add one rollup per account or per end user (latest value, returns and risk over each group\&#39;s own history) under each currency\&#39;s groups.
      * @param {FinaticV1GetAccountsHistoryAccountModeEnum} [accountMode] Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
+     * @param {string | null} [baseCurrency] Optional ISO 4217 code (for example USD). Adds &#x60;converted&#x60;: the per-currency totals converted with ECB reference rates, with each rate and its date. The per-currency maps stay as they are. A currency without a rate is marked and the converted total is null.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -2304,6 +2353,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
       endDate?: string | null,
       groupBy?: FinaticV1GetAccountsHistoryGroupByEnum,
       accountMode?: FinaticV1GetAccountsHistoryAccountModeEnum,
+      baseCurrency?: string | null,
       xFinaticEnvironment?: string | null,
       options?: RawAxiosRequestConfig
     ): Promise<
@@ -2314,6 +2364,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
         endDate,
         groupBy,
         accountMode,
+        baseCurrency,
         xFinaticEnvironment,
         options
       );
@@ -2336,6 +2387,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
      * @param {string | null} [startDate] Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
      * @param {string | null} [endDate] Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all).
      * @param {FinaticV1GetAccountsRealizedPnlAccountModeEnum} [accountMode] Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
+     * @param {string | null} [baseCurrency] Optional ISO 4217 code (for example USD). Adds &#x60;converted&#x60;: the per-currency totals converted with ECB reference rates, with each rate and its date. The per-currency maps stay as they are. A currency without a rate is marked and the converted total is null.
      * @param {string | null} [xFinaticEnvironment]
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -2344,6 +2396,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
       startDate?: string | null,
       endDate?: string | null,
       accountMode?: FinaticV1GetAccountsRealizedPnlAccountModeEnum,
+      baseCurrency?: string | null,
       xFinaticEnvironment?: string | null,
       options?: RawAxiosRequestConfig
     ): Promise<
@@ -2353,6 +2406,7 @@ export const AccountsApiFp = function (configuration?: Configuration) {
         startDate,
         endDate,
         accountMode,
+        baseCurrency,
         xFinaticEnvironment,
         options
       );
@@ -2542,6 +2596,7 @@ export const AccountsApiFactory = function (
         .finaticV1GetAccountsAccountIdAllocation(
           requestParameters.accountId,
           requestParameters.asOf,
+          requestParameters.baseCurrency,
           requestParameters.xFinaticEnvironment,
           options
         )
@@ -2608,6 +2663,7 @@ export const AccountsApiFactory = function (
           requestParameters.accountId,
           requestParameters.startDate,
           requestParameters.endDate,
+          requestParameters.baseCurrency,
           requestParameters.xFinaticEnvironment,
           options
         )
@@ -2759,6 +2815,7 @@ export const AccountsApiFactory = function (
           requestParameters.accountId,
           requestParameters.startDate,
           requestParameters.endDate,
+          requestParameters.baseCurrency,
           requestParameters.xFinaticEnvironment,
           options
         )
@@ -2826,13 +2883,14 @@ export const AccountsApiFactory = function (
         .finaticV1GetAccountsAllocation(
           requestParameters.asOf,
           requestParameters.accountMode,
+          requestParameters.baseCurrency,
           requestParameters.xFinaticEnvironment,
           options
         )
         .then((request) => request(axios, basePath));
     },
     /**
-     * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency; amounts of different currencies are never added: ``latestValueByCurrency`` has each currency\'s latest total, and ``latestValue`` with ``totalCurrency`` is set only when one currency is involved). Days without a snapshot are null, never filled or zero. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is ``partial``: ``totalValue`` is null, ``observedTotalValue`` sums the rest and ``missingAccountIds`` names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at ``coverageStart``. Each point has ``source`` (``observed`` = real snapshot, ``reconstructed`` = rebuilt before the first snapshot from the broker\'s own history and proven to match the broker\'s balance to the cent, ``mixed``) and ``reconstructed``; reconstructed days are display only (returns and risk use real snapshots) and anything unproven is discarded. Needs the BALANCES data cluster on each account\'s grant.
+     * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (one entry per currency; amounts of different currencies are never added unless you ask with ``baseCurrency``, which adds ``converted``: the latest values at ECB reference rates with each rate and its date, marked where no rate exists: ``latestValueByCurrency`` has each currency\'s latest total, and ``latestValue`` with ``totalCurrency`` is set only when one currency is involved). Days without a snapshot are null, never filled or zero. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is ``partial``: ``totalValue`` is null, ``observedTotalValue`` sums the rest and ``missingAccountIds`` names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at ``coverageStart``. Each point has ``source`` (``observed`` = real snapshot, ``reconstructed`` = rebuilt before the first snapshot from the broker\'s own history and proven to match the broker\'s balance to the cent, ``mixed``) and ``reconstructed``; reconstructed days are display only (returns and risk use real snapshots) and anything unproven is discarded. Needs the BALANCES data cluster on each account\'s grant.
      * @summary Get Accounts Value History
      * @param {AccountsApiFinaticV1GetAccountsHistoryRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -2848,6 +2906,7 @@ export const AccountsApiFactory = function (
           requestParameters.endDate,
           requestParameters.groupBy,
           requestParameters.accountMode,
+          requestParameters.baseCurrency,
           requestParameters.xFinaticEnvironment,
           options
         )
@@ -2869,6 +2928,7 @@ export const AccountsApiFactory = function (
           requestParameters.startDate,
           requestParameters.endDate,
           requestParameters.accountMode,
+          requestParameters.baseCurrency,
           requestParameters.xFinaticEnvironment,
           options
         )
@@ -2974,6 +3034,11 @@ export interface AccountsApiFinaticV1GetAccountsAccountIdAllocationRequest {
    */
   readonly asOf?: string | null;
 
+  /**
+   * Optional ISO 4217 code (for example USD). Adds &#x60;converted&#x60;: the per-currency totals converted with ECB reference rates, with each rate and its date. The per-currency maps stay as they are. A currency without a rate is marked and the converted total is null.
+   */
+  readonly baseCurrency?: string | null;
+
   readonly xFinaticEnvironment?: string | null;
 }
 
@@ -3045,6 +3110,11 @@ export interface AccountsApiFinaticV1GetAccountsAccountIdHistoryRequest {
    * Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot.
    */
   readonly endDate?: string | null;
+
+  /**
+   * Optional ISO 4217 code (for example USD). Adds &#x60;converted&#x60;: the per-currency totals converted with ECB reference rates, with each rate and its date. The per-currency maps stay as they are. A currency without a rate is marked and the converted total is null.
+   */
+  readonly baseCurrency?: string | null;
 
   readonly xFinaticEnvironment?: string | null;
 }
@@ -3187,6 +3257,11 @@ export interface AccountsApiFinaticV1GetAccountsAccountIdRealizedPnlRequest {
    */
   readonly endDate?: string | null;
 
+  /**
+   * Optional ISO 4217 code (for example USD). Adds &#x60;converted&#x60;: the per-currency totals converted with ECB reference rates, with each rate and its date. The per-currency maps stay as they are. A currency without a rate is marked and the converted total is null.
+   */
+  readonly baseCurrency?: string | null;
+
   readonly xFinaticEnvironment?: string | null;
 }
 
@@ -3252,6 +3327,11 @@ export interface AccountsApiFinaticV1GetAccountsAllocationRequest {
    */
   readonly accountMode?: FinaticV1GetAccountsAllocationAccountModeEnum;
 
+  /**
+   * Optional ISO 4217 code (for example USD). Adds &#x60;converted&#x60;: the per-currency totals converted with ECB reference rates, with each rate and its date. The per-currency maps stay as they are. A currency without a rate is marked and the converted total is null.
+   */
+  readonly baseCurrency?: string | null;
+
   readonly xFinaticEnvironment?: string | null;
 }
 
@@ -3279,6 +3359,11 @@ export interface AccountsApiFinaticV1GetAccountsHistoryRequest {
    */
   readonly accountMode?: FinaticV1GetAccountsHistoryAccountModeEnum;
 
+  /**
+   * Optional ISO 4217 code (for example USD). Adds &#x60;converted&#x60;: the per-currency totals converted with ECB reference rates, with each rate and its date. The per-currency maps stay as they are. A currency without a rate is marked and the converted total is null.
+   */
+  readonly baseCurrency?: string | null;
+
   readonly xFinaticEnvironment?: string | null;
 }
 
@@ -3300,6 +3385,11 @@ export interface AccountsApiFinaticV1GetAccountsRealizedPnlRequest {
    * Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live.
    */
   readonly accountMode?: FinaticV1GetAccountsRealizedPnlAccountModeEnum;
+
+  /**
+   * Optional ISO 4217 code (for example USD). Adds &#x60;converted&#x60;: the per-currency totals converted with ECB reference rates, with each rate and its date. The per-currency maps stay as they are. A currency without a rate is marked and the converted total is null.
+   */
+  readonly baseCurrency?: string | null;
 
   readonly xFinaticEnvironment?: string | null;
 }
@@ -3416,6 +3506,7 @@ export class AccountsApi extends BaseAPI {
       .finaticV1GetAccountsAccountIdAllocation(
         requestParameters.accountId,
         requestParameters.asOf,
+        requestParameters.baseCurrency,
         requestParameters.xFinaticEnvironment,
         options
       )
@@ -3485,6 +3576,7 @@ export class AccountsApi extends BaseAPI {
         requestParameters.accountId,
         requestParameters.startDate,
         requestParameters.endDate,
+        requestParameters.baseCurrency,
         requestParameters.xFinaticEnvironment,
         options
       )
@@ -3643,6 +3735,7 @@ export class AccountsApi extends BaseAPI {
         requestParameters.accountId,
         requestParameters.startDate,
         requestParameters.endDate,
+        requestParameters.baseCurrency,
         requestParameters.xFinaticEnvironment,
         options
       )
@@ -3713,6 +3806,7 @@ export class AccountsApi extends BaseAPI {
       .finaticV1GetAccountsAllocation(
         requestParameters.asOf,
         requestParameters.accountMode,
+        requestParameters.baseCurrency,
         requestParameters.xFinaticEnvironment,
         options
       )
@@ -3720,7 +3814,7 @@ export class AccountsApi extends BaseAPI {
   }
 
   /**
-   * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency; amounts of different currencies are never added: ``latestValueByCurrency`` has each currency\'s latest total, and ``latestValue`` with ``totalCurrency`` is set only when one currency is involved). Days without a snapshot are null, never filled or zero. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is ``partial``: ``totalValue`` is null, ``observedTotalValue`` sums the rest and ``missingAccountIds`` names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at ``coverageStart``. Each point has ``source`` (``observed`` = real snapshot, ``reconstructed`` = rebuilt before the first snapshot from the broker\'s own history and proven to match the broker\'s balance to the cent, ``mixed``) and ``reconstructed``; reconstructed days are display only (returns and risk use real snapshots) and anything unproven is discarded. Needs the BALANCES data cluster on each account\'s grant.
+   * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (one entry per currency; amounts of different currencies are never added unless you ask with ``baseCurrency``, which adds ``converted``: the latest values at ECB reference rates with each rate and its date, marked where no rate exists: ``latestValueByCurrency`` has each currency\'s latest total, and ``latestValue`` with ``totalCurrency`` is set only when one currency is involved). Days without a snapshot are null, never filled or zero. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is ``partial``: ``totalValue`` is null, ``observedTotalValue`` sums the rest and ``missingAccountIds`` names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at ``coverageStart``. Each point has ``source`` (``observed`` = real snapshot, ``reconstructed`` = rebuilt before the first snapshot from the broker\'s own history and proven to match the broker\'s balance to the cent, ``mixed``) and ``reconstructed``; reconstructed days are display only (returns and risk use real snapshots) and anything unproven is discarded. Needs the BALANCES data cluster on each account\'s grant.
    * @summary Get Accounts Value History
    * @param {AccountsApiFinaticV1GetAccountsHistoryRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
@@ -3736,6 +3830,7 @@ export class AccountsApi extends BaseAPI {
         requestParameters.endDate,
         requestParameters.groupBy,
         requestParameters.accountMode,
+        requestParameters.baseCurrency,
         requestParameters.xFinaticEnvironment,
         options
       )
@@ -3758,6 +3853,7 @@ export class AccountsApi extends BaseAPI {
         requestParameters.startDate,
         requestParameters.endDate,
         requestParameters.accountMode,
+        requestParameters.baseCurrency,
         requestParameters.xFinaticEnvironment,
         options
       )
