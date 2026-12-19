@@ -9,10 +9,9 @@ const PUBLIC_EVENT_TYPES = [
   'account.sync.succeeded',
   'account.sync.failed',
   'account.balance.updated',
+  'account.risk.updated',
   'account.position.updated',
   'account.transaction.created',
-  'account.orders.updated',
-  'account.transactions.updated',
   'order.created',
   'order.updated',
   'order.filled',
@@ -28,7 +27,11 @@ describe('webhook event types match the public API contract', () => {
     expect(Object.values(FDXWebhookPayloadEventTypeEnum)).toEqual(PUBLIC_EVENT_TYPES);
   });
 
-  it('does not promise account.risk.updated (not in the public contract)', () => {
-    expect(Object.values(FDXWebhookPayloadEventTypeEnum)).not.toContain('account.risk.updated');
+  it('publishes exactly the 18-event catalog (no summary events, includes account.risk.updated)', () => {
+    const values = Object.values(FDXWebhookPayloadEventTypeEnum);
+    expect(values).toHaveLength(18);
+    expect(values).toContain('account.risk.updated');
+    expect(values).not.toContain('account.orders.updated');
+    expect(values).not.toContain('account.transactions.updated');
   });
 });
