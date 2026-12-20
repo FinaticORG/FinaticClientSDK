@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **BREAKING (realtime):** the resume-gap `earliestSequence` is typed `number | null` (the server sends null when it holds no events). TypeScript code that does arithmetic on it must narrow first. The next release is a breaking (major) version for typed callers.
+
 ### Notes
 
 #### Breaking changes
