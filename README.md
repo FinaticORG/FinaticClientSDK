@@ -455,7 +455,8 @@ await finatic.v1.cancelAccountOrder({ accountId, orderId, idempotencyKey: newIde
 Money, price, quantity, balance, fee and rate fields are decimal **strings** (`"0.1000000000000000055511"`),
 never `number`: a double rounds anything past about 15 significant digits. REST responses and realtime
 events keep the exact digits. Order bodies take decimal strings (`price: '187.25'`) and send their exact
-digits as a JSON number. Do arithmetic with a decimal library (`decimal.js`, `big.js`), not `Number`.
+digits as a JSON number. A native `number` is still accepted for compatibility and is sent as its shortest
+round-trip digits (`0.1` is sent as `0.1`); `NaN`/`Infinity` throw. Do arithmetic with a decimal library (`decimal.js`, `big.js`), not `Number`.
 If you parse JSON yourself, use `parseJsonLossless`, not `JSON.parse`.
 
 ## Verify a webhook
