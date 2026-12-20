@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **BREAKING (decimals, COV15-04):** money, price, quantity, balance, fee and rate fields never pass through a binary float. Generated model fields that were `number` for these values (for example `FDXOrderLeg.quantity`, `limitPrice`, `FDXBrokerOrder.commission`, balance amounts, analytics PnL and value fields) are now `string` holding the exact digits; the decimal field list is `DECIMAL_FIELDS` in `src/core/decimal.ts`. REST responses (the SDK transport parses the raw text with `parseJsonLossless`) and realtime frames keep `0.1000000000000000055511` and `12345678901234567.89` intact; a number a double cannot hold exactly is also returned as a string. Order bodies accept decimal strings and write their exact digits as JSON numbers (`stringifyJsonLossless`); nothing converts through `Number`. New exports in the shared core: `parseJsonLossless`, `stringifyJsonLossless`, `canonicalDecimal`, `isDecimalField`, `DecimalString`. The empty union models (`Cashbalance`, `Commission`, `Units`, `Price`, `Quantity`, ...) are gone: their fields are `string | null`. Callers that did arithmetic on these fields must parse the string with a decimal library. The next release is a breaking (major) version.
+
 - **BREAKING (realtime):** the resume-gap `earliestSequence` is typed `number | null` (the server sends null when it holds no events). TypeScript code that does arithmetic on it must narrow first. The next release is a breaking (major) version for typed callers.
 
 ### Notes

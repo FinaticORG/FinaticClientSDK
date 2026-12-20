@@ -84,3 +84,12 @@ export type {
   PortalLifecycleSchemaVersion,
   PortalLifecycleStage,
 } from './portal/PortalUI';
+
+// Lossless decimals (COV15-04)
+export {
+  parseJsonLossless,
+  stringifyJsonLossless,
+  canonicalDecimal,
+  isDecimalField,
+  type DecimalString,
+} from './core/decimal';
