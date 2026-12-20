@@ -207,6 +207,12 @@ evidence; this SDK release does not claim them.
 
 Call `FinaticConnect.reset()` before `init` when you need a new session boundary.
 
+## Examples
+
+Runnable, type-checked examples live in [`examples/`](examples/): [`quickstart.ts`](examples/quickstart.ts)
+(init, open Connect, read accounts after a grant) and [`paginate-orders.ts`](examples/paginate-orders.ts)
+(iterators and `paginate`). CI compiles them against the public surface, so they cannot rot.
+
 ## Token handoff
 
 ```ts
