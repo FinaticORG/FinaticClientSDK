@@ -179,8 +179,8 @@ if (
         action: 'buy',
         positionEffect: 'open', // required: `open` (buy) or `close` (sell)
         symbol: 'EVENT-SYMBOL',
-        orderQty: 1,
-        price: 0.42,
+        orderQty: '1', // decimal strings: exact digits, never a float
+        price: '0.42',
       },
     },
   });
@@ -443,12 +443,21 @@ const order = {
   assetType: 'equity',
   orderType: 'market',
   action: 'buy',
-  orderQty: 1,
+  orderQty: '1', // money, price and quantity are decimal strings
   timeInForce: 'day',
 }; // the fields each account accepts: finatic.v1.getAccountOrderSchema({ accountId })
 await finatic.v1.createAccountOrder({ accountId, idempotencyKey, body: { order } });
 await finatic.v1.cancelAccountOrder({ accountId, orderId, idempotencyKey: newIdempotencyKey() });
 ```
+
+### Decimals
+
+Money, price, quantity, balance, fee and rate fields are decimal **strings** (`"0.1000000000000000055511"`),
+never `number`: a double rounds anything past about 15 significant digits. REST responses and realtime
+events keep the exact digits. Order bodies take decimal strings (`price: '187.25'`) and send their exact
+digits as a JSON number. A native `number` is still accepted for compatibility and is sent as its shortest
+round-trip digits (`0.1` is sent as `0.1`); `NaN`/`Infinity` throw. Do arithmetic with a decimal library (`decimal.js`, `big.js`), not `Number`.
+If you parse JSON yourself, use `parseJsonLossless`, not `JSON.parse`.
 
 ## Verify a webhook
 
