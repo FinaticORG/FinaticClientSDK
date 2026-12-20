@@ -18,12 +18,12 @@ import type {
 } from '../contracts/instrument-descriptors';
 import type { FinaticApiEnvironment, SdkConfig } from '../config';
 import { buildPortalUrl, type PortalUrlParams } from '../utils/url-utils';
-import { generateRequestId } from '../utils/request-id';
+import { generateRequestId } from '../core/request-id';
 import { FinaticError } from '../utils/error-handling';
 import { requireIdempotencyKey } from '../utils/idempotency';
 import { paginate } from '../utils/pagination';
 import { createFinaticTransport, DEFAULT_MAX_RETRIES } from '../utils/transport';
-import { unwrapAxiosResponse } from '../utils/response-utils';
+import { unwrapAxiosResponse } from '../core/response-utils';
 import type { RealtimeTicket } from '../realtime/types';
 
 export interface FinaticV1Response<T = unknown> {
