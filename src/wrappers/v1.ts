@@ -1135,12 +1135,14 @@ export class V1Wrapper {
     options?: FinaticV1CallOptions
   ): Promise<FinaticV1Response<T>> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
-    return this.unwrap<T>(
-      this.accountsApi.getAccountResource(
-        { resource, ...params, xFinaticEnvironment },
-        axiosOptions
-      )
-    );
+    // One typed list operation per resource (the generic account-resource route was removed from the API).
+    const list = {
+      balances: this.accountsApi.listBalances,
+      positions: this.accountsApi.listPositions,
+      transactions: this.accountsApi.listTransactions,
+      orders: this.accountsApi.listOrders,
+    }[resource].bind(this.accountsApi);
+    return this.unwrap<T>(list({ ...params, xFinaticEnvironment }, axiosOptions));
   }
 
   /**
