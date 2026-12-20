@@ -65,7 +65,7 @@ describe('typed error', () => {
       field: 'order.symbol',
       traceId: 'trace-1',
       details: { reason: 'dup' },
-      category: 'conflict',
+      category: 'CONFLICT',
     });
   });
 

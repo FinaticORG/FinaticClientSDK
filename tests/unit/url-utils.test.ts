@@ -14,9 +14,9 @@ describe('appendStageToURL', () => {
     );
   });
 
-  it('uses stage=all when every stage is selected', () => {
+  it('keeps all three stages as asked', () => {
     expect(
       appendStageToURL('https://portal.example.com/?token=abc', ['production', 'beta', 'alpha'])
-    ).toBe('https://portal.example.com/?token=abc&stage=all');
+    ).toBe('https://portal.example.com/?token=abc&stage=production%2Cbeta%2Calpha');
   });
 });
