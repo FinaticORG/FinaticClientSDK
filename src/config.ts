@@ -98,27 +98,32 @@ export const environmentPresets: Record<
   },
 };
 
+/**
+ * Read an environment variable without assuming a Node global: a browser bundle (Vite, native ESM,
+ * CDN) has no `process`, and importing this module must not throw there (COV20-88).
+ */
+function env(key: string): string | undefined {
+  return typeof process !== 'undefined' ? process.env?.[key] : undefined;
+}
+
 export const defaultConfig: SdkConfig = {
   environment: 'production',
-  apiEnvironment: process.env['FINATIC_API_ENVIRONMENT'] === 'sandbox' ? 'sandbox' : 'live',
-  apiEnvironmentDefaulted: !['sandbox', 'live'].includes(
-    process.env['FINATIC_API_ENVIRONMENT'] ?? ''
-  ),
-  baseUrl: process.env['FINATIC_API_URL'] || 'https://api.finatic.dev',
-  ...(process.env['FINATIC_API_KEY'] ? { apiKey: process.env['FINATIC_API_KEY'] } : {}),
-  timeout: parseInt(process.env['FINATIC_TIMEOUT'] || '30000', 10),
+  apiEnvironment: env('FINATIC_API_ENVIRONMENT') === 'sandbox' ? 'sandbox' : 'live',
+  apiEnvironmentDefaulted: !['sandbox', 'live'].includes(env('FINATIC_API_ENVIRONMENT') ?? ''),
+  baseUrl: env('FINATIC_API_URL') || 'https://api.finatic.dev',
+  timeout: parseInt(env('FINATIC_TIMEOUT') || '30000', 10),
   headers: {},
   maxRetries: 3,
-  logLevel: (process.env['FINATIC_LOG_LEVEL'] || 'error') as SdkConfig['logLevel'],
-  structuredLogging: process.env['FINATIC_STRUCTURED_LOGGING'] === 'true',
-  logRequestBody: process.env['FINATIC_LOG_REQUEST_BODY'] === 'true',
-  logResponseBody: process.env['FINATIC_LOG_RESPONSE_BODY'] === 'true',
-  logRequestId: process.env['FINATIC_LOG_REQUEST_ID'] !== 'false',
-  validationEnabled: process.env['FINATIC_VALIDATION_ENABLED'] !== 'false',
-  validationStrict: process.env['FINATIC_VALIDATION_STRICT'] === 'true',
+  logLevel: (env('FINATIC_LOG_LEVEL') || 'error') as SdkConfig['logLevel'],
+  structuredLogging: env('FINATIC_STRUCTURED_LOGGING') === 'true',
+  logRequestBody: env('FINATIC_LOG_REQUEST_BODY') === 'true',
+  logResponseBody: env('FINATIC_LOG_RESPONSE_BODY') === 'true',
+  logRequestId: env('FINATIC_LOG_REQUEST_ID') !== 'false',
+  validationEnabled: env('FINATIC_VALIDATION_ENABLED') !== 'false',
+  validationStrict: env('FINATIC_VALIDATION_STRICT') === 'true',
   sessionStorageKey: 'finatic_session',
   portalConfig: {
-    autoOpenOnError: process.env['FINATIC_PORTAL_AUTO_OPEN'] !== 'false',
+    autoOpenOnError: env('FINATIC_PORTAL_AUTO_OPEN') !== 'false',
     iframeStyle: {
       border: 'none',
       width: '100%',
@@ -167,7 +172,7 @@ export function resolveApiEnvironmentDetailed(
   presetEnvironment?: FinaticEnvironment
 ): { value: FinaticApiEnvironment; defaulted: boolean } {
   if (explicit) return { value: explicit, defaulted: false };
-  const fromEnv = process.env['FINATIC_API_ENVIRONMENT'];
+  const fromEnv = env('FINATIC_API_ENVIRONMENT');
   if (fromEnv === 'sandbox' || fromEnv === 'live') return { value: fromEnv, defaulted: false };
   if (apiKey?.startsWith('fntc_sandbox_')) return { value: 'sandbox', defaulted: false };
   if (apiKey) return { value: 'live', defaulted: false };
