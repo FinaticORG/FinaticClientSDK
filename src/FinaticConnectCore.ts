@@ -24,6 +24,7 @@ export class FinaticConnect extends EventEmitter {
   private config: Configuration;
   private sdkConfig: SdkConfig;
   private options: FinaticConnectOptions;
+  private initUserId: string | undefined;
   private portalUI?: PortalUI;
   private logger: Logger;
   private realtimeClient?: RealtimeClient;
@@ -66,6 +67,16 @@ export class FinaticConnect extends EventEmitter {
         baseClass.instance = null;
       }
 
+      // A different one-time token or user is a new sign-in: never keep serving the old session
+      // while ignoring the arguments (COV20-86).
+      if (
+        baseClass.instance &&
+        (baseClass.instance.options.token !== token || baseClass.instance.initUserId !== userId)
+      ) {
+        logger.debug('init() called with a different token or user; starting a new session');
+        baseClass.instance = null;
+      }
+
       let instance: FinaticConnect;
 
       if (!baseClass.instance) {
@@ -76,6 +87,7 @@ export class FinaticConnect extends EventEmitter {
         };
 
         instance = new FinaticConnect(connectOptions);
+        instance.initUserId = userId;
         baseClass.instance = instance;
 
         logger.debug('Calling v1.startSession() inside init() with provided token');
