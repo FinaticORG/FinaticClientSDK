@@ -29,4 +29,7 @@ export enum FDXOrderStatus {
   Replaced = 'REPLACED',
   Rejected = 'REJECTED',
   Expired = 'EXPIRED',
+  Assigned = 'ASSIGNED',
+  Exercised = 'EXERCISED',
+  Corrected = 'CORRECTED',
 }

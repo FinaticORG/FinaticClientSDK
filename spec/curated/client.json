@@ -4502,15 +4502,13 @@
           "meta": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/PageMeta"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Optional metadata (pagination, etc.)",
-            "title": "Meta"
+            "description": "Optional metadata (pagination, etc.)"
           }
         },
         "title": "SuccessPayload[list[FDXBrokerOrderFill]]",
@@ -4588,15 +4586,13 @@
           "meta": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/PageMeta"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Optional metadata (pagination, etc.)",
-            "title": "Meta"
+            "description": "Optional metadata (pagination, etc.)"
           }
         },
         "title": "SuccessPayload[list[FDXBrokerOrder]]",
@@ -5136,15 +5132,13 @@
           "meta": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/PageMeta"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Optional metadata (pagination, etc.)",
-            "title": "Meta"
+            "description": "Optional metadata (pagination, etc.)"
           }
         },
         "title": "SuccessPayload[list[FDXBrokerPosition]]",
@@ -5223,118 +5217,6 @@
           "identityQuality"
         ],
         "title": "FDXFutureInstrumentDetails",
-        "type": "object"
-      },
-      "FDXHistoryCoverageReceipt": {
-        "additionalProperties": false,
-        "description": "Privacy-safe proof of the order-history boundary that was exhausted.",
-        "properties": {
-          "boundaryMode": {
-            "enum": [
-              "provider_unbounded",
-              "fixed_date",
-              "account_opened_at",
-              "provider_retention",
-              "unknown"
-            ],
-            "title": "Boundarymode",
-            "type": "string"
-          },
-          "exhaustionEvidence": {
-            "anyOf": [
-              {
-                "enum": [
-                  "pagination_exhausted",
-                  "range_exhausted",
-                  "provider_boundary",
-                  "empty_exhausted"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Exhaustionevidence"
-          },
-          "failureCategory": {
-            "anyOf": [
-              {
-                "pattern": "^[A-Z][A-Z0-9_]*$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Failurecategory"
-          },
-          "initialRequest": {
-            "title": "Initialrequest",
-            "type": "boolean"
-          },
-          "observedEarliestAt": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Observedearliestat"
-          },
-          "requestedLowerBound": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Requestedlowerbound"
-          },
-          "retryable": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Retryable"
-          },
-          "status": {
-            "enum": [
-              "complete",
-              "incomplete",
-              "coverage_unknown"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "version": {
-            "const": 1,
-            "default": 1,
-            "title": "Version",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "boundaryMode",
-          "initialRequest",
-          "status"
-        ],
-        "title": "FDXHistoryCoverageReceipt",
         "type": "object"
       },
       "FDXInstrumentDescriptor": {
@@ -5895,7 +5777,10 @@
           "CANCELLED",
           "REPLACED",
           "REJECTED",
-          "EXPIRED"
+          "EXPIRED",
+          "ASSIGNED",
+          "EXERCISED",
+          "CORRECTED"
         ],
         "title": "FDXOrderStatus",
         "type": "string"
@@ -5912,46 +5797,6 @@
         ],
         "title": "FDXOrderType",
         "type": "string"
-      },
-      "FDXOrdersSyncSummaryChangeCounts": {
-        "additionalProperties": false,
-        "description": "Order changes with fills folded into the grouped order event.",
-        "properties": {
-          "created": {
-            "minimum": 0,
-            "title": "Created",
-            "type": "integer"
-          },
-          "deleted": {
-            "minimum": 0,
-            "title": "Deleted",
-            "type": "integer"
-          },
-          "fillsCreated": {
-            "minimum": 0,
-            "title": "Fillscreated",
-            "type": "integer"
-          },
-          "unchanged": {
-            "minimum": 0,
-            "title": "Unchanged",
-            "type": "integer"
-          },
-          "updated": {
-            "minimum": 0,
-            "title": "Updated",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "created",
-          "updated",
-          "deleted",
-          "unchanged",
-          "fillsCreated"
-        ],
-        "title": "FDXOrdersSyncSummaryChangeCounts",
-        "type": "object"
       },
       "FDXPartialOptionInstrumentDetails": {
         "description": "Persisted option identity that intentionally omits underlying linkage.",
@@ -5995,62 +5840,6 @@
         "title": "FDXPartialOptionInstrumentDetails",
         "type": "object"
       },
-      "FDXPersistenceAuditReceipt": {
-        "additionalProperties": false,
-        "description": "Aggregate-only proof that fetched orders reached durable storage.",
-        "properties": {
-          "durableFillCount": {
-            "minimum": 0,
-            "title": "Durablefillcount",
-            "type": "integer"
-          },
-          "persistedFillCount": {
-            "minimum": 0,
-            "title": "Persistedfillcount",
-            "type": "integer"
-          },
-          "persistedLifecycleCount": {
-            "minimum": 0,
-            "title": "Persistedlifecyclecount",
-            "type": "integer"
-          },
-          "persistedTerminalCount": {
-            "minimum": 0,
-            "title": "Persistedterminalcount",
-            "type": "integer"
-          },
-          "savedCount": {
-            "minimum": 0,
-            "title": "Savedcount",
-            "type": "integer"
-          },
-          "status": {
-            "enum": [
-              "succeeded",
-              "not_attempted",
-              "failed"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "version": {
-            "const": 1,
-            "default": 1,
-            "title": "Version",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "status",
-          "savedCount",
-          "persistedTerminalCount",
-          "persistedLifecycleCount",
-          "persistedFillCount",
-          "durableFillCount"
-        ],
-        "title": "FDXPersistenceAuditReceipt",
-        "type": "object"
-      },
       "FDXPositionSide": {
         "description": "FDX broker position side.",
         "enum": [
@@ -6080,144 +5869,6 @@
         ],
         "title": "FDXSecurityIdType",
         "type": "string"
-      },
-      "FDXSyncCompletionEvidence": {
-        "additionalProperties": false,
-        "description": "Versioned, privacy-safe order completion evidence.",
-        "properties": {
-          "historyCoverage": {
-            "$ref": "#/components/schemas/FDXHistoryCoverageReceipt"
-          },
-          "persistenceAudit": {
-            "$ref": "#/components/schemas/FDXPersistenceAuditReceipt"
-          }
-        },
-        "required": [
-          "historyCoverage",
-          "persistenceAudit"
-        ],
-        "title": "FDXSyncCompletionEvidence",
-        "type": "object"
-      },
-      "FDXSyncSummaryChangeCounts": {
-        "additionalProperties": false,
-        "description": "Non-negative resource changes committed by one sync batch.",
-        "properties": {
-          "created": {
-            "minimum": 0,
-            "title": "Created",
-            "type": "integer"
-          },
-          "deleted": {
-            "minimum": 0,
-            "title": "Deleted",
-            "type": "integer"
-          },
-          "unchanged": {
-            "minimum": 0,
-            "title": "Unchanged",
-            "type": "integer"
-          },
-          "updated": {
-            "minimum": 0,
-            "title": "Updated",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "created",
-          "updated",
-          "deleted",
-          "unchanged"
-        ],
-        "title": "FDXSyncSummaryChangeCounts",
-        "type": "object"
-      },
-      "FDXSyncSummaryData": {
-        "additionalProperties": false,
-        "description": "Typed data contract for account resource grouped-sync events.",
-        "properties": {
-          "batchId": {
-            "format": "uuid",
-            "title": "Batchid",
-            "type": "string"
-          },
-          "changeCounts": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/FDXOrdersSyncSummaryChangeCounts"
-              },
-              {
-                "$ref": "#/components/schemas/FDXSyncSummaryChangeCounts"
-              }
-            ],
-            "title": "Changecounts"
-          },
-          "completedAt": {
-            "format": "date-time",
-            "title": "Completedat",
-            "type": "string"
-          },
-          "completionEvidence": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/FDXSyncCompletionEvidence"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null
-          },
-          "contractVersion": {
-            "const": "account.resource.sync-summary.v1",
-            "default": "account.resource.sync-summary.v1",
-            "title": "Contractversion",
-            "type": "string"
-          },
-          "origin": {
-            "enum": [
-              "initialSync",
-              "poll"
-            ],
-            "title": "Origin",
-            "type": "string"
-          },
-          "result": {
-            "$ref": "#/components/schemas/FDXSyncSummaryResult"
-          }
-        },
-        "required": [
-          "batchId",
-          "origin",
-          "completedAt",
-          "changeCounts",
-          "result"
-        ],
-        "title": "FDXSyncSummaryData",
-        "type": "object"
-      },
-      "FDXSyncSummaryResult": {
-        "additionalProperties": false,
-        "description": "Immutable result-set locator for a completed grouped sync.",
-        "properties": {
-          "cursor": {
-            "minLength": 1,
-            "title": "Cursor",
-            "type": "string"
-          },
-          "resourceUrl": {
-            "minLength": 1,
-            "title": "Resourceurl",
-            "type": "string"
-          }
-        },
-        "required": [
-          "resourceUrl",
-          "cursor"
-        ],
-        "title": "FDXSyncSummaryResult",
-        "type": "object"
       },
       "FDXTimeInForce": {
         "description": "FDX broker time in force.",
@@ -6924,15 +6575,13 @@
                   "meta": {
                     "anyOf": [
                       {
-                        "additionalProperties": true,
-                        "type": "object"
+                        "$ref": "#/components/schemas/PageMeta"
                       },
                       {
                         "type": "null"
                       }
                     ],
-                    "description": "Optional metadata (pagination, etc.)",
-                    "title": "Meta"
+                    "description": "Optional metadata (pagination, etc.)"
                   }
                 },
                 "title": "SuccessPayload[list[dict[str, Any]]]",
@@ -7041,9 +6690,12 @@
               },
               {
                 "type": "number"
+              },
+              {
+                "type": "null"
               }
             ],
-            "description": "Signed amount: negative for money leaving the account.",
+            "description": "Signed amount: negative for money leaving the account. Null when the broker reported no amount.",
             "title": "Transactionamount"
           },
           "transactionDate": {
@@ -7078,7 +6730,6 @@
           "accountId",
           "transactionType",
           "transactionDate",
-          "transactionAmount",
           "unitCode",
           "status"
         ],
@@ -7121,15 +6772,13 @@
                   "meta": {
                     "anyOf": [
                       {
-                        "additionalProperties": true,
-                        "type": "object"
+                        "$ref": "#/components/schemas/PageMeta"
                       },
                       {
                         "type": "null"
                       }
                     ],
-                    "description": "Optional metadata (pagination, etc.)",
-                    "title": "Meta"
+                    "description": "Optional metadata (pagination, etc.)"
                   }
                 },
                 "title": "SuccessPayload[list[dict[str, Any]]]",
@@ -7239,10 +6888,9 @@
               "account.sync.succeeded",
               "account.sync.failed",
               "account.balance.updated",
+              "account.risk.updated",
               "account.position.updated",
               "account.transaction.created",
-              "account.orders.updated",
-              "account.transactions.updated",
               "order.created",
               "order.updated",
               "order.filled",
@@ -8395,93 +8043,6 @@
         "title": "FinaticResponse[dict[str, Any]]",
         "type": "object"
       },
-      "ObjectListEnvelope": {
-        "properties": {
-          "error": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Optional error object with message, code, status, and details",
-            "title": "Error"
-          },
-          "success": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ObjectListPayload"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Success payload containing data and optional meta. None when error is present."
-          },
-          "trace_id": {
-            "default": "",
-            "description": "Request trace identifier for tracking and debugging. Auto-generated if not provided.",
-            "title": "Trace Id",
-            "type": "string"
-          },
-          "warning": {
-            "anyOf": [
-              {
-                "items": {
-                  "additionalProperties": true,
-                  "type": "object"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Optional array of warning objects",
-            "title": "Warning"
-          }
-        },
-        "title": "FinaticResponse[list[dict[str, Any]]]",
-        "type": "object"
-      },
-      "ObjectListPayload": {
-        "properties": {
-          "data": {
-            "anyOf": [
-              {
-                "items": {
-                  "additionalProperties": true,
-                  "type": "object"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The response data (None when error is present)",
-            "title": "Data"
-          },
-          "meta": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Optional metadata (pagination, etc.)",
-            "title": "Meta"
-          }
-        },
-        "title": "SuccessPayload[list[dict[str, Any]]]",
-        "type": "object"
-      },
       "ObjectPayload": {
         "properties": {
           "data": {
@@ -8739,6 +8300,91 @@
           "lastUpdatedAt"
         ],
         "title": "OutOfDateAccount",
+        "type": "object"
+      },
+      "PageMeta": {
+        "additionalProperties": true,
+        "description": "Paging block (``meta``) of every paged account list.\n\n``next_page_token`` is the only forward cursor: pass it back as\n``pageToken``. ``offset``, ``next_offset`` and ``cursor`` are kept for existing\nclients and are deprecated. Fields a route does not\nuse are left out of the response.",
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "deprecated": true,
+            "description": "Deprecated: echo of the cursor filter.",
+            "title": "Cursor"
+          },
+          "has_more": {
+            "description": "True when another page can be fetched.",
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "limit": {
+            "description": "Page size used for this response.",
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "deprecated": true,
+            "description": "Deprecated: use next_page_token.",
+            "title": "Next Offset"
+          },
+          "next_page_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as pageToken to fetch the next page; null on the last page.",
+            "title": "Next Page Token"
+          },
+          "offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "deprecated": true,
+            "description": "Deprecated: use pageToken.",
+            "title": "Offset"
+          },
+          "sync_batch_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Echo of the syncBatchId filter, when one was used.",
+            "title": "Sync Batch Id"
+          }
+        },
+        "required": [
+          "has_more",
+          "limit"
+        ],
+        "title": "PageMeta",
         "type": "object"
       },
       "PeriodRealizedPnl": {
@@ -10591,12 +10237,12 @@
             "type": "string"
           },
           "ticket": {
-            "description": "Signed one-time ticket. Valid for 30 seconds and for one connection. Pass it as the `ticket` query parameter of `url`.",
+            "description": "Signed one-time ticket. Valid for 30 seconds and for one connection. Send it as an `Authorization: Bearer <ticket>` header when opening `url`, or, where headers cannot be set (browsers), as the first message `{\"type\": \"auth\", \"ticket\": \"<ticket>\"}`. The `?ticket=` query parameter still works for one more release and is logged as deprecated.",
             "title": "Ticket",
             "type": "string"
           },
           "url": {
-            "description": "WebSocket URL to open with `?ticket=<ticket>`.",
+            "description": "WebSocket URL to open. Do not put the ticket in the URL.",
             "examples": [
               "wss://realtime.finatic.dev/v1/stream"
             ],
@@ -15997,11 +15643,15 @@
             }
           },
           {
+            "deprecated": true,
+            "description": "Deprecated: use pageToken (meta.next_page_token). Still accepted.",
             "in": "query",
             "name": "offset",
             "required": false,
             "schema": {
               "default": 0,
+              "deprecated": true,
+              "description": "Deprecated: use pageToken (meta.next_page_token). Still accepted.",
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
@@ -17295,11 +16945,15 @@
             }
           },
           {
+            "deprecated": true,
+            "description": "Deprecated: use pageToken (meta.next_page_token). Still accepted.",
             "in": "query",
             "name": "offset",
             "required": false,
             "schema": {
               "default": 0,
+              "deprecated": true,
+              "description": "Deprecated: use pageToken (meta.next_page_token). Still accepted.",
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
@@ -17323,6 +16977,8 @@
             }
           },
           {
+            "deprecated": true,
+            "description": "Deprecated sync-batch cursor, used with syncBatchId. Prefer pageToken.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -17336,6 +16992,8 @@
                   "type": "null"
                 }
               ],
+              "deprecated": true,
+              "description": "Deprecated sync-batch cursor, used with syncBatchId. Prefer pageToken.",
               "title": "Cursor"
             }
           },
@@ -18546,11 +18204,15 @@
             }
           },
           {
+            "deprecated": true,
+            "description": "Deprecated: use pageToken (meta.next_page_token). Still accepted.",
             "in": "query",
             "name": "offset",
             "required": false,
             "schema": {
               "default": 0,
+              "deprecated": true,
+              "description": "Deprecated: use pageToken (meta.next_page_token). Still accepted.",
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
@@ -18744,11 +18406,15 @@
             }
           },
           {
+            "deprecated": true,
+            "description": "Deprecated: use pageToken (meta.next_page_token). Still accepted.",
             "in": "query",
             "name": "offset",
             "required": false,
             "schema": {
               "default": 0,
+              "deprecated": true,
+              "description": "Deprecated: use pageToken (meta.next_page_token). Still accepted.",
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
@@ -19368,11 +19034,15 @@
             }
           },
           {
+            "deprecated": true,
+            "description": "Deprecated: use pageToken (meta.next_page_token). Still accepted.",
             "in": "query",
             "name": "offset",
             "required": false,
             "schema": {
               "default": 0,
+              "deprecated": true,
+              "description": "Deprecated: use pageToken (meta.next_page_token). Still accepted.",
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
@@ -19396,6 +19066,8 @@
             }
           },
           {
+            "deprecated": true,
+            "description": "Deprecated sync-batch cursor, used with syncBatchId. Prefer pageToken.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -19409,6 +19081,8 @@
                   "type": "null"
                 }
               ],
+              "deprecated": true,
+              "description": "Deprecated sync-batch cursor, used with syncBatchId. Prefer pageToken.",
               "title": "Cursor"
             }
           },
@@ -19581,233 +19255,6 @@
         ],
         "x-finatic-extension": "fdx-account-first",
         "x-finatic-operation-id": "finaticV1GetAccountsAccountIdTransactions",
-        "x-finatic-response-envelope": {
-          "$ref": "#/components/schemas/FinaticV1ResponseEnvelope"
-        },
-        "x-mcp-export": true,
-        "x-sdk-audiences": [
-          "sdk"
-        ]
-      }
-    },
-    "/api/v1/accounts/{accountId}/{resource}": {
-      "get": {
-        "description": "List account-scoped balances, positions, transactions, or orders.",
-        "operationId": "getAccountResource",
-        "parameters": [
-          {
-            "description": "Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.",
-            "in": "path",
-            "name": "accountId",
-            "required": true,
-            "schema": {
-              "description": "Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.",
-              "format": "uuid",
-              "title": "Account Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "resource",
-            "required": true,
-            "schema": {
-              "title": "Resource",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "default": 100,
-              "maximum": 1000,
-              "minimum": 1,
-              "title": "Limit",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "offset",
-            "required": false,
-            "schema": {
-              "default": 0,
-              "minimum": 0,
-              "title": "Offset",
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Opaque keyset pagination token: pass the previous response's meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.",
-            "in": "query",
-            "name": "pageToken",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 1024,
-                  "minLength": 1,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Opaque keyset pagination token: pass the previous response's meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor.",
-              "title": "Pagetoken"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-Finatic-Environment",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Finatic-Environment"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ObjectListEnvelope"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FinaticAPIErrorResponse"
-                }
-              }
-            },
-            "description": "Bad Request - Domain error (e.g., BROKER_MISMATCH, CONNECTION_EXISTS, INVALID_CONNECTION_STATUS). See error.code for specific domain code."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FinaticAPIErrorResponse"
-                }
-              }
-            },
-            "description": "Unauthorized - Authentication error (e.g., AUTH_ERROR, INVALID_API_KEY, INVALID_TOKEN, SESSION_NOT_FOUND). See error.code for specific auth code."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FinaticAPIErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden - Access denied (e.g., ACCESS_DENIED, TRADE_ACCESS_DENIED, READ_ACCESS_DENIED). See error.code for specific access code."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FinaticAPIErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found - Resource not found (e.g., ORDER_NOT_FOUND, ACCOUNT_NOT_FOUND, CONNECTION_NOT_FOUND). See error.code for specific resource code."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FinaticAPIErrorResponse"
-                }
-              }
-            },
-            "description": "Conflict - Resource conflict (e.g., CONNECTION_EXISTS). See error.code for specific conflict code."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FinaticAPIErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error - Request validation failed (e.g., VALIDATION_ERROR, MISSING_REQUIRED, MISSING_PERMISSIONS). See error.code for specific validation code."
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FinaticAPIErrorResponse"
-                }
-              }
-            },
-            "description": "Rate Limit Exceeded - Too many requests (RATE_LIMIT_EXCEEDED). See error.code for specific rate limit code."
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FinaticAPIErrorResponse"
-                }
-              }
-            },
-            "description": "Internal Server Error - Server error (e.g., INTERNAL_ERROR, ORDER_PLACEMENT_ERROR, MISSING_CONNECTION_ID). See error.code for specific internal error code."
-          },
-          "502": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FinaticAPIErrorResponse"
-                }
-              }
-            },
-            "description": "Broker Error - Broker API error (BROKER_ERROR). See error.code and error.details for broker-specific error information."
-          }
-        },
-        "security": [
-          {
-            "FinaticSession": []
-          },
-          {
-            "FinaticSessionBearer": []
-          }
-        ],
-        "summary": "List Account Resource",
-        "tags": [
-          "accounts"
-        ],
-        "x-finatic-environment-header": "X-Finatic-Environment",
-        "x-finatic-environments": [
-          "live",
-          "sandbox"
-        ],
-        "x-finatic-error-taxonomy": [
-          "AUTHENTICATION",
-          "AUTHORIZATION",
-          "VALIDATION",
-          "RATE_LIMITED",
-          "REAUTH_REQUIRED",
-          "PROVIDER_ERROR",
-          "CONFLICT",
-          "NOT_FOUND",
-          "INTERNAL"
-        ],
-        "x-finatic-extension": "fdx-account-first",
-        "x-finatic-operation-id": "finaticV1GetAccountsAccountIdResource",
         "x-finatic-response-envelope": {
           "$ref": "#/components/schemas/FinaticV1ResponseEnvelope"
         },
