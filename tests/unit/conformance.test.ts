@@ -7,7 +7,13 @@ import portalVectors from '../conformance/portal-url.json';
 import errorVectors from '../conformance/errors.json';
 import retryVectors from '../conformance/retry.json';
 import realtimeVectors from '../conformance/realtime.json';
-import { buildPortalUrl, newIdempotencyKey, requireIdempotencyKey } from '../../src/utils';
+import paginationVectors from '../conformance/pagination.json';
+import {
+  buildPortalUrl,
+  newIdempotencyKey,
+  paginate,
+  requireIdempotencyKey,
+} from '../../src/utils';
 import { FinaticError, toFinaticError } from '../../src/utils/error-handling';
 import {
   DEFAULT_MAX_RETRIES,
@@ -310,5 +316,45 @@ describe('realtime vectors', () => {
     for (const frame of gap.frames!) FakeSocket.instances[0]!.receive(frame);
     expect(gaps).toEqual([gap.expect.gap]);
     closeClient(h.client);
+  });
+});
+
+// -- pagination --------------------------------------------------------------
+
+type PaginationCase = (typeof paginationVectors)['cases'][number];
+type PaginationPage = {
+  rows?: string[];
+  meta?: Record<string, unknown> | null;
+  error?: { code: string; message: string };
+};
+
+describe('pagination vectors', () => {
+  it.each(paginationVectors.cases as PaginationCase[])('$name', async (c) => {
+    const pages = c.pages as PaginationPage[];
+    const fetchCursors: unknown[] = [];
+    const rows: unknown[] = [];
+    let errorCode: string | undefined;
+    let fetches = 0;
+    const it = paginate<unknown>(async (cursor) => {
+      fetchCursors.push(c.mode === 'token' ? (cursor.pageToken ?? null) : cursor.offset || null);
+      const page = pages[fetches++];
+      if (!page) throw new Error('the walk fetched past the scripted pages');
+      if (page.error) return { trace_id: 't', error: page.error };
+      return { trace_id: 't', success: { data: page.rows ?? [], meta: page.meta ?? null } };
+    });
+    try {
+      for await (const row of it) rows.push(row);
+    } catch (err) {
+      if (!(err instanceof FinaticError)) throw err;
+      errorCode = err.code;
+    }
+    const expectation = c.expect as {
+      rows: unknown[];
+      fetch_cursors: unknown[];
+      error_code?: string;
+    };
+    expect(rows).toEqual(expectation.rows);
+    expect(fetchCursors).toEqual(expectation.fetch_cursors);
+    expect(errorCode).toBe(expectation.error_code);
   });
 });
