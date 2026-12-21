@@ -1,54 +1,42 @@
-# FinaticClientSDK Architecture and Runtime
+# FinaticClientSDK: architecture overview
 
-## Package Role
+Last verified against `develop` on 2026-12-20.
 
-`FinaticClientSDK` provides browser-focused SDK workflows for session initialization, portal usage, and broker-domain data access.
+## Role in Finatic
 
-## Internal Structure
+Finatic is a multi-service broker aggregation platform (FinaticWeb on Vercel, FinaticAPI on ECS, FinaticBackground workers, FinaticCore library, Database on Supabase). This SDK is a language binding for the public `/v1` API. `@finatic/client` is the browser and React Native SDK for embedding Finatic Connect and reading account-first data in **your frontend**. The company API key never belongs here; your backend (a server SDK) mints a one-time token and the app only receives that token.
 
-- **Public entrypoints**: `src/index.ts`, `src/FinaticConnect.ts`
-- **Core runtime**: `src/FinaticConnectCore.ts`
-- **Generated API client**: `src/openapi`
-- **Domain wrappers**: `src/wrappers`
-- **Portal UI integration**: `src/portal/PortalUI.ts`
-- **Cross-cutting utilities**: `src/utils`
+Shared by all SDKs and documented once: generation from the OpenAPI contract, auth, webhook signature scheme and release/publish flow. See the [FinaticORG/.github architecture doc](https://github.com/FinaticORG/.github/blob/develop/docs/ARCHITECTURE.md#shared-sdk-facts-single-home-sdk-repos-link-here).
 
-## Runtime Flow (High Level)
+## Generated vs handwritten
 
-1. SDK initializes with one-time token and config.
-2. Core runtime builds API clients/wrappers and portal integration state.
-3. Caller invokes auth/portal/data methods.
-4. Wrapper/utility layers normalize retries, validation, and response handling.
+| Path | What it is | Hand-written |
+|---|---|---|
+| `src/openapi/` | Generated `typescript-axios` client from `spec/curated/client.json` | No |
+| `src/FinaticConnect.ts`, `FinaticConnectCore.ts` | Public entry (`FinaticConnect.init`) and core runtime | Yes |
+| `src/wrappers/v1.ts` | `finatic.v1.*` domain wrappers: retries, validation, response handling | Yes |
+| `src/portal/PortalUI.ts` | Iframe portal: validates message origin; `portal-success`, `portal-close` (idempotent close) and `portal-event` messages | Yes |
+| `src/react/` | React bindings | Yes |
+| `src/realtime/`, `src/core/`, `src/contracts/` | Realtime client; decimal/enum/validation helpers (shared with the Node SDK through `sdk-core-ts`); contract types | Yes |
 
-## Portal Messaging
+Generator: `typescript-axios`; `helper_schemas_all_profiles` keeps schemas the hand-written wrappers need.
 
-`PortalUI` validates the message origin before dispatching host callbacks.
-`portal-success` invokes `onSuccess` for authentication/session readiness, and
-`portal-close` and host-initiated `closePortal()` share one idempotent close
-path that invokes `onClose` once and guarantees iframe/listener cleanup. Structured
-`portal-event` messages invoke `onEvent(eventName, payload)` and emit
-`portal:event`; they never invoke success/close callbacks or hide the iframe.
+## Modules and behavior
 
-Authentication and broker readiness are separate contracts. `portal-success`
-and lifecycle stage `portal_authenticated` describe portal/session
-authentication. Schema-v1 `portal.lifecycle` events then distinguish
-`broker_connection_created` from `push_agent_state_changed`. Only connector
-states `LIVE_DATA` and `STALE_LIVE_DATA` can assert `dataReady: true`;
-credential issuance and live/no-data states never imply accepted account data.
-The SDK validates lifecycle payloads against exact stage/state/key allowlists
-before invoking callbacks and drops unsupported versions, malformed payloads,
-extra secret-bearing fields, and invalid readiness claims. The public callback
-retains the broad event-name/unknown-payload shape for source compatibility;
-hosts use `isPortalLifecycleEventPayload` to narrow lifecycle payloads
-exhaustively while arbitrary non-lifecycle event names remain supported.
+`FinaticConnect.init(oneTimeToken, undefined, options)` starts the session and returns the client; `finatic.openPortal({...})` opens hosted Connect with `onSuccess`, `onEvent`, `onClose`; `finatic.v1.listAccounts(...)` and friends read account-first data. Options: `apiEnvironment` (`live`/`sandbox`), `timeout`, `maxRetries`. Env names read by the config: `FINATIC_API_URL`, `FINATIC_API_ENVIRONMENT`, `FINATIC_TIMEOUT`, `FINATIC_LOG_LEVEL`.
 
-Connect currently publishes account-grant lifecycle names
-`account.grant.created`, `account.grant.updated`, and
-`account.grant.revoked`. Browser hosts may refresh account state and explicitly
-close after one of these events. Server consumers continue to use HTTPS
-`account.grant.*` webhooks.
+The client authenticates with a session created from a backend-issued, 90-second, single-use token (server SDK `getToken`). One-time tokens are opaque; a sandbox key yields a sandbox session. No webhook verification here: that is a server SDK concern.
 
-## Operational Boundaries
+## Testing
 
-- API key and privileged server flows remain in server SDKs.
-- Backend authority remains in `finaticAPI`.
+`npm test` (jest), `npm run test:types` (type tests and packed-types check), `npm run test:coverage -- --runInBand`, `npm run build`; `scripts/verify-packed-types.mjs` checks the packed tarball.
+
+## Release
+
+Registry: npm via OIDC trusted publishing, bound to the file name `publish.yml` (this repo differs from the others: rename both together). Version source: `package.json` (mirrors: `package-lock.json`, `src/version.ts`). Flow: shared doc.
+
+## Links
+
+- [README](../README.md), [CHANGELOG](../CHANGELOG.md)
+- [FinaticORG/.github architecture doc](https://github.com/FinaticORG/.github/blob/develop/docs/ARCHITECTURE.md)
+- Public docs: https://finatic.dev/docs
