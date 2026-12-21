@@ -41,10 +41,10 @@ module.exports = {
   extensionsToTreatAsEsm: [],
   coverageThreshold: {
     global: {
-      branches: 76,
-      functions: 75,
-      lines: 86,
-      statements: 85,
+      branches: 80,
+      functions: 80,
+      lines: 90,
+      statements: 89,
     },
   },
 };

@@ -31,6 +31,8 @@ The client authenticates with a session created from a backend-issued, 90-second
 
 `npm test` (jest), `npm run test:types` (type tests and packed-types check), `npm run test:coverage -- --runInBand`, `npm run build`; `scripts/verify-packed-types.mjs` checks the packed tarball.
 
+Coverage gate: `jest.config.cjs` `coverageThreshold.global` (statements 89, lines 90, functions 80, branches 80; measured 91.2 / 92.3 / 82.9 / 82.1) over hand-written `src/**` (generated `src/openapi/**` excluded). Raise it when coverage rises; never lower it to make a PR pass.
+
 ## Release
 
 Registry: npm via OIDC trusted publishing, bound to the file name `publish.yml` (this repo differs from the others: rename both together). Version source: `package.json` (mirrors: `package-lock.json`, `src/version.ts`). Flow: shared doc.
