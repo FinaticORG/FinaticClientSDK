@@ -17,7 +17,6 @@ module.exports = {
   coverageDirectory: 'coverage',
   coverageReporters: ['text', 'lcov', 'html'],
   setupFilesAfterEnv: ['<rootDir>/tests/setup.ts'],
-  testTimeout: 10000,
   // ESM-only deps used by generated client code (e.g. p-retry)
   transformIgnorePatterns: [
     '/node_modules/(?!(p-retry|is-network-error|uuid)/)',
@@ -42,10 +41,10 @@ module.exports = {
   extensionsToTreatAsEsm: [],
   coverageThreshold: {
     global: {
-      branches: 30,
-      functions: 46,
-      lines: 49,
-      statements: 49,
+      branches: 80,
+      functions: 80,
+      lines: 90,
+      statements: 89,
     },
   },
 };

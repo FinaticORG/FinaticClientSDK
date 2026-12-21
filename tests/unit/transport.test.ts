@@ -221,15 +221,22 @@ describe('order fills pagination', () => {
     expect(base.request.mock.calls[1][0].params).toEqual({ limit: 2, offset: 2 });
   });
 
-  it('stops on a non-advancing offset', async () => {
+  it('throws PAGINATION_STALLED on a non-advancing offset, after the rows already read', async () => {
     const base = makeBase([
       ok({ success: { data: [{ id: 1 }], meta: { has_more: true, next_offset: 0 } } }),
     ]);
     const wrapper = new V1Wrapper(undefined, { apiEnvironment: 'live' } as any, base);
     const rows: unknown[] = [];
-    for await (const row of wrapper.iterateAccountOrderFills({ accountId: 'a', orderId: 'o' })) {
-      rows.push(row);
-    }
+    await expect(
+      (async () => {
+        for await (const row of wrapper.iterateAccountOrderFills({
+          accountId: 'a',
+          orderId: 'o',
+        })) {
+          rows.push(row);
+        }
+      })()
+    ).rejects.toMatchObject({ code: 'PAGINATION_STALLED' });
     expect(rows).toHaveLength(1);
     expect(base.request).toHaveBeenCalledTimes(1);
   });

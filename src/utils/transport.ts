@@ -11,6 +11,7 @@
 
 import type { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
 
+import { parseJsonLossless } from '../core/decimal';
 import { toFinaticError } from './error-handling';
 import { SDK_HEADER_NAME, SDK_HEADER_VALUE } from '../version';
 
@@ -20,7 +21,7 @@ export const RETRY_MAX_BACKOFF_MS = 8_000;
 /** A Retry-After longer than this ends retrying; the response is returned as is. */
 export const RETRY_AFTER_MAX_MS = 60_000;
 
-const RETRYABLE_STATUSES = new Set([429, 502, 503, 504]);
+export const RETRYABLE_STATUSES = new Set([429, 502, 503, 504]);
 const ALWAYS_IDEMPOTENT_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const KEYED_IDEMPOTENT_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -117,6 +118,21 @@ function defaultSleep(ms: number): Promise<void> {
 }
 
 /**
+ * Response parser: money, price and quantity stay exact decimal strings (the default JSON.parse would
+ * round them through a double; COV15-04). Like axios, a body that is not JSON is returned as is.
+ */
+function parseDecimalSafe(data: unknown): unknown {
+  if (typeof data !== 'string') {
+    return data;
+  }
+  try {
+    return parseJsonLossless(data);
+  } catch {
+    return data;
+  }
+}
+
+/**
  * Wrap an axios instance so every request carries the SDK header and
  * idempotent requests are retried. The original instance is not mutated
  * (no global interceptors), and all other members are inherited.
@@ -134,7 +150,11 @@ export function createFinaticTransport(
     config: AxiosRequestConfig
   ): Promise<R> => {
     const headers = { ...plainHeaders(config.headers), [SDK_HEADER_NAME]: SDK_HEADER_VALUE };
-    const sendConfig: AxiosRequestConfig = { ...config, headers: headers as never };
+    const sendConfig: AxiosRequestConfig = {
+      transformResponse: [parseDecimalSafe],
+      ...config,
+      headers: headers as never,
+    };
     const retryable = maxRetries > 0 && isRetryableRequest(config.method, headers);
 
     for (let attempt = 0; ; attempt += 1) {

@@ -12,6 +12,7 @@
  * Do not edit the class manually.
  */
 
+import { stringifyJsonLossless } from '../core/decimal';
 import type { Configuration } from './configuration';
 import type { RequestArgs } from './base';
 import type { AxiosInstance, AxiosResponse } from 'axios';
@@ -124,7 +125,7 @@ export const serializeDataIfNeeded = function (
     nonString && configuration && configuration.isJsonMime
       ? configuration.isJsonMime(requestOptions.headers['Content-Type'])
       : nonString;
-  return needsSerialization ? JSON.stringify(value !== undefined ? value : {}) : value || '';
+  return needsSerialization ? stringifyJsonLossless(value !== undefined ? value : {}) : value || '';
 };
 
 export const toPathString = function (url: URL) {
@@ -136,7 +137,7 @@ export const createRequestFunction = function (
   globalAxios: AxiosInstance,
   BASE_PATH: string,
   configuration?: Configuration
-) {
+): <T = unknown, R = AxiosResponse<T>>(axios?: AxiosInstance, basePath?: string) => Promise<R> {
   return <T = unknown, R = AxiosResponse<T>>(
     axios: AxiosInstance = globalAxios,
     basePath: string = BASE_PATH
@@ -145,6 +146,6 @@ export const createRequestFunction = function (
       ...axiosArgs.options,
       url: (axios.defaults.baseURL ? '' : (configuration?.basePath ?? basePath)) + axiosArgs.url,
     };
-    return axios.request<T, R>(axiosRequestArgs);
+    return axios.request<T, R>(axiosRequestArgs) as unknown as Promise<R>;
   };
 };

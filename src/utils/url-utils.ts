@@ -86,7 +86,7 @@ export function appendKindToURL(baseUrl: string, kind?: 'broker' | 'exchange'): 
 function normalizeFilterValues(values?: string[]): string[] {
   const seen = new Set<string>();
   for (const value of values ?? []) {
-    const normalized = String(value).trim().toLowerCase();
+    const normalized = String(value).trim();
     if (normalized) seen.add(normalized);
   }
   return [...seen];
@@ -141,11 +141,9 @@ export function appendCapabilitiesToURL(baseUrl: string, capabilities?: string[]
 /** Stage filter: production (no alpha/beta), beta, or alpha. Portal filters brokers client-side by these. */
 export type PortalStage = 'production' | 'beta' | 'alpha';
 
-const ALL_PORTAL_STAGES: PortalStage[] = ['production', 'beta', 'alpha'];
-
 /**
  * Append stage filter to a portal URL.
- * Portal shows only brokers in any of the given stages (OR). Omit = portal default (production + beta).
+ * Portal shows only brokers in any of the given stages (OR). Omit or empty = show all. Sent exactly as asked (no collapsing).
  * @param baseUrl The base portal URL (may already have query parameters)
  * @param stages One or more of 'production' | 'beta' | 'alpha'
  * @returns The portal URL with stage parameter appended
@@ -157,11 +155,73 @@ export function appendStageToURL(baseUrl: string, stages?: PortalStage[]): strin
 
   try {
     const url = new URL(baseUrl);
-    const normalizedStages = [...new Set(stages)];
-    const includesAllStages = ALL_PORTAL_STAGES.every((stage) => normalizedStages.includes(stage));
-    url.searchParams.set('stage', includesAllStages ? 'all' : normalizedStages.join(','));
+    url.searchParams.set('stage', stages.join(','));
     return url.toString();
   } catch {
     return baseUrl;
   }
+}
+
+/** Options for {@link buildPortalUrl} / `finatic.v1.getPortalUrl()`. */
+export interface PortalUrlParams {
+  theme?: string | { preset?: string; custom?: Record<string, unknown> };
+  brokers?: string[];
+  kind?: 'broker' | 'exchange';
+  /** @deprecated Alias of `asset_classes`. */
+  asset_types?: string[];
+  asset_classes?: string[];
+  /** Functional capabilities (e.g. orders, read_only); distinct from asset classes. */
+  capabilities?: string[];
+  stage?: PortalStage[];
+  email?: string;
+  mode?: 'light' | 'dark';
+}
+
+/**
+ * Apply the Connect options to the `portal_url` the API returned. Throws when the base URL is
+ * missing or not an absolute URL (the message never repeats the URL: it carries session material).
+ */
+export function buildPortalUrl(
+  baseUrl: string | null | undefined,
+  params: PortalUrlParams = {}
+): string {
+  let portalUrl = baseUrl ?? '';
+  if (!portalUrl) {
+    throw new Error('Invalid portal URL response: missing portal_url');
+  }
+  try {
+    new URL(portalUrl);
+  } catch {
+    throw new Error(
+      'Invalid portal URL received from API (URL withheld: it carries session material)'
+    );
+  }
+
+  const { theme, brokers, kind, asset_types, asset_classes, capabilities, stage, email, mode } =
+    params;
+  if (theme) {
+    portalUrl = appendThemeToURL(portalUrl, theme);
+  }
+  if (brokers) {
+    portalUrl = appendBrokerFilterToURL(portalUrl, brokers);
+  }
+  if (kind) {
+    portalUrl = appendKindToURL(portalUrl, kind);
+  }
+  portalUrl = appendAssetTypesToURL(portalUrl, [...(asset_classes ?? []), ...(asset_types ?? [])]);
+  portalUrl = appendCapabilitiesToURL(portalUrl, capabilities);
+  if (stage && stage.length > 0) {
+    portalUrl = appendStageToURL(portalUrl, stage);
+  }
+  if (email) {
+    const url = new URL(portalUrl);
+    url.searchParams.set('email', email);
+    portalUrl = url.toString();
+  }
+  if (mode) {
+    const url = new URL(portalUrl);
+    url.searchParams.set('mode', mode);
+    portalUrl = url.toString();
+  }
+  return portalUrl;
 }

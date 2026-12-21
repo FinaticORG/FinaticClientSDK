@@ -1,5 +1,5 @@
-import { coerceEnumValue } from '../../src/utils/enum-coercion';
-import { convertToPlainObject } from '../../src/utils/plain-object';
+import { coerceEnumValue } from '../../src/core/enum-coercion';
+import { convertToPlainObject } from '../../src/core/plain-object';
 import {
   appendAssetTypesToURL,
   appendCapabilitiesToURL,
@@ -8,7 +8,7 @@ import {
   appendStageToURL,
   appendThemeToURL,
 } from '../../src/utils/url-utils';
-import { unwrapAxiosResponse } from '../../src/utils/response-utils';
+import { unwrapAxiosResponse } from '../../src/core/response-utils';
 
 describe('SDK utility branches', () => {
   it('applies portal URL filters and preserves invalid URLs', () => {
@@ -32,7 +32,7 @@ describe('SDK utility branches', () => {
     );
     expect(appendAssetTypesToURL(base, ['equity'])).not.toContain('capabilities');
     expect(appendAssetTypesToURL(base, ['Equity', 'equity', ' crypto '])).toBe(
-      base + '&asset_classes=equity%2Ccrypto'
+      base + '&asset_classes=Equity%2Cequity%2Ccrypto'
     );
     const both = appendCapabilitiesToURL(appendAssetTypesToURL(base, ['equity']), ['orders']);
     expect(new URL(both).searchParams.get('asset_classes')).toBe('equity');
@@ -43,7 +43,7 @@ describe('SDK utility branches', () => {
     expect(appendAssetTypesToURL(base, [])).toBe(base);
     expect(appendAssetTypesToURL('not a url', ['equity'])).toBe('not a url');
 
-    expect(appendStageToURL(base, ['production', 'beta', 'alpha'])).toContain('stage=all');
+    expect(appendStageToURL(base, ['production', 'beta', 'alpha'])).toContain('stage=production%2Cbeta%2Calpha');
     expect(appendStageToURL(base, ['production', 'production'])).toContain('stage=production');
     expect(appendStageToURL(base, [])).toBe(base);
     expect(appendStageToURL('not a url', ['production'])).toBe('not a url');

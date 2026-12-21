@@ -4,7 +4,7 @@
  */
 
 import { FinaticError } from './error-handling';
-import { generateRequestId } from './request-id';
+import { generateRequestId } from '../core/request-id';
 
 /** A fresh unique key (UUID v4). Reuse the same key when you retry the same order yourself. */
 export function newIdempotencyKey(): string {

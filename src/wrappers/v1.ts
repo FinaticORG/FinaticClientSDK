@@ -5,15 +5,8 @@ import { AccountGrantsApi } from '../openapi/api/account-grants-api';
 import { AccountsApi } from '../openapi/api/accounts-api';
 import { IntegrationsApi } from '../openapi/api/integrations-api';
 import { SessionApi } from '../openapi/api/session-api';
-import { UserLifecycleApi } from '../openapi/api/user-lifecycle-api';
-import { WebhooksApi } from '../openapi/api/webhooks-api';
 import type { Configuration } from '../openapi/configuration';
-import {
-  FinaticEnvironment,
-  type FDXAccountGrantUpdate,
-  type FDXWebhookSubscriptionCreate,
-  type FDXWebhookSubscriptionUpdate,
-} from '../openapi/models';
+import { FinaticEnvironment, type FDXAccountGrantUpdate } from '../openapi/models';
 import type {
   AccountOrderCommandRequest,
   AccountOrderPayload,
@@ -24,20 +17,13 @@ import type {
   FDXBrokerPosition,
 } from '../contracts/instrument-descriptors';
 import type { FinaticApiEnvironment, SdkConfig } from '../config';
-import {
-  appendAssetTypesToURL,
-  appendCapabilitiesToURL,
-  appendBrokerFilterToURL,
-  appendKindToURL,
-  appendStageToURL,
-  appendThemeToURL,
-} from '../utils/url-utils';
-import { generateRequestId } from '../utils/request-id';
+import { buildPortalUrl, type PortalUrlParams } from '../utils/url-utils';
+import { generateRequestId } from '../core/request-id';
 import { FinaticError } from '../utils/error-handling';
 import { requireIdempotencyKey } from '../utils/idempotency';
 import { paginate } from '../utils/pagination';
 import { createFinaticTransport, DEFAULT_MAX_RETRIES } from '../utils/transport';
-import { unwrapAxiosResponse } from '../utils/response-utils';
+import { unwrapAxiosResponse } from '../core/response-utils';
 import type { RealtimeTicket } from '../realtime/types';
 
 export interface FinaticV1Response<T = unknown> {
@@ -291,37 +277,9 @@ export interface AccountOrderSchemaParams {
   broker?: string;
 }
 
-export interface BrokerConnectionOffboardingParams {
-  userId: string;
-  accountId: string;
-  idempotencyKey: string;
-}
-
-export interface BrokerConnectionOffboardingResult {
-  operationId: string;
-  userId: string;
-  accountId: string;
-  state: 'accepted' | 'completed';
-  action: 'company_grants_revoked' | 'connection_deletion_started';
-  revokedGrantCount: number;
-  idempotentReplay: boolean;
-}
-
 type AccountResource = 'balances' | 'positions' | 'transactions' | 'orders';
 
-export interface PortalUrlParams {
-  theme?: string | { preset?: string; custom?: Record<string, unknown> };
-  brokers?: string[];
-  kind?: 'broker' | 'exchange';
-  /** @deprecated Alias of `asset_classes`. */
-  asset_types?: string[];
-  asset_classes?: string[];
-  /** Functional capabilities (e.g. orders, read_only); distinct from asset classes. */
-  capabilities?: string[];
-  stage?: ('production' | 'beta' | 'alpha')[];
-  email?: string;
-  mode?: 'light' | 'dark';
-}
+export type { PortalUrlParams };
 
 function readSessionField(
   data: Record<string, unknown> | null | undefined,
@@ -399,8 +357,6 @@ export class V1Wrapper {
   protected accountGrantsApi: AccountGrantsApi;
   protected integrationsApi: IntegrationsApi;
   protected sessionApi: SessionApi;
-  protected userLifecycleApi: UserLifecycleApi;
-  protected webhooksApi: WebhooksApi;
   protected axiosInstance: AxiosInstance;
   protected config?: Configuration;
   protected sdkConfig?: SdkConfig;
@@ -420,8 +376,6 @@ export class V1Wrapper {
     this.accountGrantsApi = new AccountGrantsApi(config, undefined, axiosInstance);
     this.integrationsApi = new IntegrationsApi(config, undefined, axiosInstance);
     this.sessionApi = new SessionApi(config, undefined, axiosInstance);
-    this.userLifecycleApi = new UserLifecycleApi(config, undefined, axiosInstance);
-    this.webhooksApi = new WebhooksApi(config, undefined, axiosInstance);
     if (config !== undefined) {
       this.config = config;
     }
@@ -505,7 +459,7 @@ export class V1Wrapper {
     oneTimeToken: string,
     userId?: string
   ): Promise<{ session_id: string; company_id: string }> {
-    const axiosResponse = await this.sessionApi.finaticV1PostSessionStart({
+    const axiosResponse = await this.sessionApi.startSession({
       oneTimeToken,
       xFinaticEnvironment: this.sessionEnvironment(),
       ...(userId !== undefined ? { sessionStartRequest: { user_id: userId } } : {}),
@@ -543,7 +497,7 @@ export class V1Wrapper {
       throw new Error('Session not initialized. Call v1.startSession() first.');
     }
 
-    const axiosResponse = await this.sessionApi.finaticV1GetSessionPortal(
+    const axiosResponse = await this.sessionApi.getPortalUrl(
       {
         sessionId: this.sessionId,
         xFinaticEnvironment: this.sessionEnvironment(),
@@ -559,43 +513,7 @@ export class V1Wrapper {
       throw new Error('Invalid portal URL response: missing portal_url');
     }
 
-    try {
-      new URL(portalUrl);
-    } catch {
-      throw new Error(
-        'Invalid portal URL received from API (URL withheld: it carries session material)'
-      );
-    }
-
-    const { theme, brokers, kind, asset_types, asset_classes, capabilities, stage, email, mode } =
-      params || {};
-    if (theme) {
-      portalUrl = appendThemeToURL(portalUrl, theme);
-    }
-    if (brokers) {
-      portalUrl = appendBrokerFilterToURL(portalUrl, brokers);
-    }
-    if (kind) {
-      portalUrl = appendKindToURL(portalUrl, kind);
-    }
-    portalUrl = appendAssetTypesToURL(portalUrl, [
-      ...(asset_types ?? []),
-      ...(asset_classes ?? []),
-    ]);
-    portalUrl = appendCapabilitiesToURL(portalUrl, capabilities);
-    if (stage && stage.length > 0) {
-      portalUrl = appendStageToURL(portalUrl, stage);
-    }
-    if (email) {
-      const url = new URL(portalUrl);
-      url.searchParams.set('email', email);
-      portalUrl = url.toString();
-    }
-    if (mode) {
-      const url = new URL(portalUrl);
-      url.searchParams.set('mode', mode);
-      portalUrl = url.toString();
-    }
+    portalUrl = buildPortalUrl(portalUrl, params);
 
     // Tell Connect which origin embeds the iframe so postMessage is not '*'.
     // Works for arbitrary partner hosts without a Vercel allowlist.
@@ -615,11 +533,10 @@ export class V1Wrapper {
       throw new Error('Session not initialized. Call v1.startSession() first.');
     }
 
-    const axiosResponse = await this.sessionApi.finaticV1GetSessionSessionIdUser({
-      sessionId: this.sessionId,
-      xSessionId: this.sessionId,
-      xFinaticEnvironment: this.sessionEnvironment(),
-    });
+    const axiosResponse = await this.sessionApi.getSessionUser(
+      { sessionId: this.sessionId, xFinaticEnvironment: this.sessionEnvironment() },
+      { headers: { 'x-session-id': this.sessionId } }
+    );
 
     const response = unwrapAxiosResponse<FinaticV1Response>(axiosResponse);
     const data = extractFinaticData(response);
@@ -742,7 +659,7 @@ export class V1Wrapper {
   ): Promise<FinaticV1Response<T>> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
-      this.accountsApi.finaticV1GetAccounts(
+      this.accountsApi.listAccounts(
         { xFinaticEnvironment },
         Object.keys(params).length > 0 ? { ...axiosOptions, params } : axiosOptions
       )
@@ -755,10 +672,7 @@ export class V1Wrapper {
   ): Promise<FinaticV1Response<T>> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
-      this.accountsApi.finaticV1GetAccountsAccountId(
-        { accountId, xFinaticEnvironment },
-        axiosOptions
-      )
+      this.accountsApi.getAccount({ accountId, xFinaticEnvironment }, axiosOptions)
     );
   }
 
@@ -825,10 +739,7 @@ export class V1Wrapper {
   ): Promise<FinaticV1Response<T>> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
-      this.accountsApi.finaticV1GetAccountsAccountIdBalances(
-        { ...params, xFinaticEnvironment },
-        axiosOptions
-      )
+      this.accountsApi.listBalances({ ...params, xFinaticEnvironment }, axiosOptions)
     );
   }
 
@@ -849,10 +760,7 @@ export class V1Wrapper {
   ): Promise<FinaticV1Response<T>> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
-      this.accountsApi.finaticV1GetAccountsAccountIdPositions(
-        { ...params, xFinaticEnvironment },
-        axiosOptions
-      )
+      this.accountsApi.listPositions({ ...params, xFinaticEnvironment }, axiosOptions)
     );
   }
 
@@ -862,10 +770,7 @@ export class V1Wrapper {
   ): Promise<FinaticV1Response<T>> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
-      this.accountsApi.finaticV1GetAccountsAccountIdTransactions(
-        { ...params, xFinaticEnvironment },
-        axiosOptions
-      )
+      this.accountsApi.listTransactions({ ...params, xFinaticEnvironment }, axiosOptions)
     );
   }
 
@@ -875,10 +780,7 @@ export class V1Wrapper {
   ): Promise<FinaticV1Response<T>> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
-      this.accountsApi.finaticV1GetAccountsAccountIdOrders(
-        { ...params, xFinaticEnvironment },
-        axiosOptions
-      )
+      this.accountsApi.listOrders({ ...params, xFinaticEnvironment }, axiosOptions)
     );
   }
 
@@ -888,10 +790,7 @@ export class V1Wrapper {
   ): Promise<FinaticV1Response<T>> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
-      this.accountsApi.finaticV1GetAccountsAccountIdOrdersOrderId(
-        { ...params, xFinaticEnvironment },
-        axiosOptions
-      )
+      this.accountsApi.getOrder({ ...params, xFinaticEnvironment }, axiosOptions)
     );
   }
 
@@ -907,7 +806,7 @@ export class V1Wrapper {
       ...(offset !== undefined ? { offset } : {}),
     };
     return this.unwrap<T>(
-      this.accountsApi.finaticV1GetAccountsAccountIdOrdersOrderIdFills(
+      this.accountsApi.listOrderFills(
         { ...orderParams, xFinaticEnvironment },
         Object.keys(query).length > 0 ? { ...axiosOptions, params: query } : axiosOptions
       )
@@ -958,7 +857,7 @@ export class V1Wrapper {
   ): Promise<FinaticV1Response<T>> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
-      this.accountsApi.finaticV1GetAccountsHistory(
+      this.accountsApi.getValueHistory(
         { ...params, groupBy: params.groupBy as never, xFinaticEnvironment },
         axiosOptions
       )
@@ -972,10 +871,7 @@ export class V1Wrapper {
   ): Promise<FinaticV1Response<T>> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
-      this.accountsApi.finaticV1GetAccountsAccountIdHistory(
-        { ...params, xFinaticEnvironment },
-        axiosOptions
-      )
+      this.accountsApi.getAccountValueHistory({ ...params, xFinaticEnvironment }, axiosOptions)
     );
   }
 
@@ -986,10 +882,7 @@ export class V1Wrapper {
   ): Promise<FinaticV1Response<T>> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
-      this.accountsApi.finaticV1GetAccountsAllocation(
-        { ...params, xFinaticEnvironment },
-        axiosOptions
-      )
+      this.accountsApi.getAllocation({ ...params, xFinaticEnvironment }, axiosOptions)
     );
   }
 
@@ -1000,10 +893,7 @@ export class V1Wrapper {
   ): Promise<FinaticV1Response<T>> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
-      this.accountsApi.finaticV1GetAccountsAccountIdAllocation(
-        { ...params, xFinaticEnvironment },
-        axiosOptions
-      )
+      this.accountsApi.getAccountAllocation({ ...params, xFinaticEnvironment }, axiosOptions)
     );
   }
 
@@ -1014,10 +904,7 @@ export class V1Wrapper {
   ): Promise<FinaticV1Response<T>> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
-      this.accountsApi.finaticV1GetAccountsRealizedPnl(
-        { ...params, xFinaticEnvironment },
-        axiosOptions
-      )
+      this.accountsApi.getRealizedPnl({ ...params, xFinaticEnvironment }, axiosOptions)
     );
   }
 
@@ -1028,10 +915,7 @@ export class V1Wrapper {
   ): Promise<FinaticV1Response<T>> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
-      this.accountsApi.finaticV1GetAccountsAccountIdRealizedPnl(
-        { ...params, xFinaticEnvironment },
-        axiosOptions
-      )
+      this.accountsApi.getAccountRealizedPnl({ ...params, xFinaticEnvironment }, axiosOptions)
     );
   }
 
@@ -1045,10 +929,7 @@ export class V1Wrapper {
   ): Promise<FinaticV1Response<T>> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
-      this.accountsApi.finaticV1GetAccountsAccountIdFills(
-        { ...params, xFinaticEnvironment },
-        axiosOptions
-      )
+      this.accountsApi.listFills({ ...params, xFinaticEnvironment }, axiosOptions)
     );
   }
 
@@ -1099,7 +980,7 @@ export class V1Wrapper {
   ): Promise<FinaticV1Response<T>> {
     const { axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
-      this.integrationsApi.finaticV1GetIntegrations(
+      this.integrationsApi.listIntegrations(
         { environment: params.environment as never },
         axiosOptions
       )
@@ -1113,7 +994,7 @@ export class V1Wrapper {
   ): Promise<FinaticV1Response<T>> {
     const { axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
-      this.integrationsApi.finaticV1GetIntegrationsBrokerOrderSchema(
+      this.integrationsApi.getPublicOrderSchema(
         { broker: params.broker, action: params.action as never, assetType: params.assetType },
         axiosOptions
       )
@@ -1126,10 +1007,7 @@ export class V1Wrapper {
   ): Promise<FinaticV1Response<T>> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
-      this.accountsApi.finaticV1GetAccountsAccountIdOrdersOrderIdEvents(
-        { ...params, xFinaticEnvironment },
-        axiosOptions
-      )
+      this.accountsApi.listOrderEvents({ ...params, xFinaticEnvironment }, axiosOptions)
     );
   }
 
@@ -1139,10 +1017,7 @@ export class V1Wrapper {
   ): Promise<FinaticV1Response<T>> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
-      this.accountsApi.finaticV1GetAccountsAccountIdOrderSchemas(
-        { ...params, xFinaticEnvironment },
-        axiosOptions
-      )
+      this.accountsApi.getOrderSchemas({ ...params, xFinaticEnvironment }, axiosOptions)
     );
   }
 
@@ -1157,7 +1032,7 @@ export class V1Wrapper {
     const body = prepareEventContractOrderBody(normalizeOrderAssetTypeBody(params.body));
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
-      this.accountsApi.finaticV1PostAccountsAccountIdOrders(
+      this.accountsApi.placeOrder(
         {
           accountId: params.accountId,
           idempotencyKey: params.idempotencyKey,
@@ -1180,7 +1055,7 @@ export class V1Wrapper {
     const body = normalizeOrderAssetTypeBody(params.body);
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
-      this.accountsApi.finaticV1PatchAccountsAccountIdOrdersOrderId(
+      this.accountsApi.modifyOrder(
         {
           accountId: params.accountId,
           orderId: params.orderId,
@@ -1200,7 +1075,7 @@ export class V1Wrapper {
     requireIdempotencyKey(params.idempotencyKey, 'cancelAccountOrder');
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
-      this.accountsApi.finaticV1DeleteAccountsAccountIdOrdersOrderId(
+      this.accountsApi.cancelOrder(
         {
           accountId: params.accountId,
           orderId: params.orderId,
@@ -1216,7 +1091,7 @@ export class V1Wrapper {
   listAccountGrants<T = unknown>(options?: FinaticV1CallOptions): Promise<FinaticV1Response<T>> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
-      this.accountGrantsApi.finaticV1GetAccountGrants({ xFinaticEnvironment }, axiosOptions)
+      this.accountGrantsApi.listAccountGrants({ xFinaticEnvironment }, axiosOptions)
     );
   }
 
@@ -1226,10 +1101,7 @@ export class V1Wrapper {
   ): Promise<FinaticV1Response<T>> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
-      this.accountGrantsApi.finaticV1GetAccountGrantsGrantId(
-        { grantId, xFinaticEnvironment },
-        axiosOptions
-      )
+      this.accountGrantsApi.getAccountGrant({ grantId, xFinaticEnvironment }, axiosOptions)
     );
   }
 
@@ -1240,7 +1112,7 @@ export class V1Wrapper {
   ): Promise<FinaticV1Response<T>> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
-      this.accountGrantsApi.finaticV1PatchAccountGrantsGrantId(
+      this.accountGrantsApi.updateAccountGrant(
         { grantId, fDXAccountGrantUpdate: body as FDXAccountGrantUpdate, xFinaticEnvironment },
         axiosOptions
       )
@@ -1253,100 +1125,7 @@ export class V1Wrapper {
   ): Promise<FinaticV1Response<T>> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
     return this.unwrap<T>(
-      this.accountGrantsApi.finaticV1PostAccountGrantsGrantIdRevoke(
-        { grantId, xFinaticEnvironment },
-        axiosOptions
-      )
-    );
-  }
-
-  offboardBrokerConnection<T = BrokerConnectionOffboardingResult>(
-    params: BrokerConnectionOffboardingParams,
-    options?: FinaticV1CallOptions
-  ): Promise<FinaticV1Response<T>> {
-    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
-    return this.unwrap<T>(
-      this.userLifecycleApi.finaticV1PostUsersUserIdBrokerConnectionsOffboarding(
-        {
-          userId: params.userId,
-          idempotencyKey: params.idempotencyKey,
-          brokerConnectionOffboardingRequest: { accountId: params.accountId },
-          xFinaticEnvironment,
-        },
-        axiosOptions
-      )
-    );
-  }
-
-  getWebhookCatalog<T = unknown>(options?: FinaticV1CallOptions): Promise<FinaticV1Response<T>> {
-    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
-    return this.unwrap<T>(
-      this.webhooksApi.finaticV1GetWebhooksCatalog({ xFinaticEnvironment }, axiosOptions)
-    );
-  }
-
-  getWebhookPayloadSchema<T = unknown>(
-    options?: FinaticV1CallOptions
-  ): Promise<FinaticV1Response<T>> {
-    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
-    return this.unwrap<T>(
-      this.webhooksApi.finaticV1GetWebhooksPayloadSchema({ xFinaticEnvironment }, axiosOptions)
-    );
-  }
-
-  listWebhookSubscriptions<T = unknown>(
-    options?: FinaticV1CallOptions
-  ): Promise<FinaticV1Response<T>> {
-    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
-    return this.unwrap<T>(
-      this.webhooksApi.finaticV1GetWebhooksSubscriptions({ xFinaticEnvironment }, axiosOptions)
-    );
-  }
-
-  createWebhookSubscription<T = unknown>(
-    body: unknown,
-    options?: FinaticV1CallOptions
-  ): Promise<FinaticV1Response<T>> {
-    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
-    return this.unwrap<T>(
-      this.webhooksApi.finaticV1PostWebhooksSubscriptions(
-        {
-          fDXWebhookSubscriptionCreate: body as FDXWebhookSubscriptionCreate,
-          xFinaticEnvironment,
-        },
-        axiosOptions
-      )
-    );
-  }
-
-  updateWebhookSubscription<T = unknown>(
-    subscriptionId: string,
-    body: unknown,
-    options?: FinaticV1CallOptions
-  ): Promise<FinaticV1Response<T>> {
-    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
-    return this.unwrap<T>(
-      this.webhooksApi.finaticV1PatchWebhooksSubscriptionsSubscriptionId(
-        {
-          subscriptionId,
-          fDXWebhookSubscriptionUpdate: body as FDXWebhookSubscriptionUpdate,
-          xFinaticEnvironment,
-        },
-        axiosOptions
-      )
-    );
-  }
-
-  revokeWebhookSubscription<T = unknown>(
-    subscriptionId: string,
-    options?: FinaticV1CallOptions
-  ): Promise<FinaticV1Response<T>> {
-    const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
-    return this.unwrap<T>(
-      this.webhooksApi.finaticV1PostWebhooksSubscriptionsSubscriptionIdRevoke(
-        { subscriptionId, xFinaticEnvironment },
-        axiosOptions
-      )
+      this.accountGrantsApi.revokeAccountGrant({ grantId, xFinaticEnvironment }, axiosOptions)
     );
   }
 
@@ -1356,12 +1135,14 @@ export class V1Wrapper {
     options?: FinaticV1CallOptions
   ): Promise<FinaticV1Response<T>> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
-    return this.unwrap<T>(
-      this.accountsApi.finaticV1GetAccountsAccountIdResource(
-        { resource, ...params, xFinaticEnvironment },
-        axiosOptions
-      )
-    );
+    // One typed list operation per resource (the generic account-resource route was removed from the API).
+    const list = {
+      balances: this.accountsApi.listBalances,
+      positions: this.accountsApi.listPositions,
+      transactions: this.accountsApi.listTransactions,
+      orders: this.accountsApi.listOrders,
+    }[resource].bind(this.accountsApi);
+    return this.unwrap<T>(list({ ...params, xFinaticEnvironment }, axiosOptions));
   }
 
   /**

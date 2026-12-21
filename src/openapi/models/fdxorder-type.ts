@@ -22,4 +22,7 @@ export enum FDXOrderType {
   Stop = 'STOP',
   StopLimit = 'STOP_LIMIT',
   TrailingStop = 'TRAILING_STOP',
+  MarketIfTouched = 'MARKET_IF_TOUCHED',
+  LimitIfTouched = 'LIMIT_IF_TOUCHED',
+  TrailingStopLimit = 'TRAILING_STOP_LIMIT',
 }

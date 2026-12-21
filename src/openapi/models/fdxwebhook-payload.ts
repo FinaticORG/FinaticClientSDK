@@ -14,9 +14,6 @@
 
 // May contain unused imports in some cases
 // @ts-ignore
-import type { Data } from './data';
-// May contain unused imports in some cases
-// @ts-ignore
 import type { FDXWebhookPayloadResource } from './fdxwebhook-payload-resource';
 
 /**
@@ -26,7 +23,7 @@ export interface FDXWebhookPayload {
   accountId?: string | null;
   companyAccountId: string;
   createdAt: string;
-  data?: Data;
+  data?: { [key: string]: any };
   environment: FDXWebhookPayloadEnvironmentEnum;
   eventId: string;
   eventType: FDXWebhookPayloadEventTypeEnum;
@@ -47,10 +44,9 @@ export enum FDXWebhookPayloadEventTypeEnum {
   AccountSyncSucceeded = 'account.sync.succeeded',
   AccountSyncFailed = 'account.sync.failed',
   AccountBalanceUpdated = 'account.balance.updated',
+  AccountRiskUpdated = 'account.risk.updated',
   AccountPositionUpdated = 'account.position.updated',
   AccountTransactionCreated = 'account.transaction.created',
-  AccountOrdersUpdated = 'account.orders.updated',
-  AccountTransactionsUpdated = 'account.transactions.updated',
   OrderCreated = 'order.created',
   OrderUpdated = 'order.updated',
   OrderFilled = 'order.filled',

@@ -59,3 +59,16 @@ jobs:
       - name: Unit tests with coverage gate
         if: github.event_name != 'pull_request' || (github.actor != 'dependabot[bot]' && (github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.event.pull_request.title, 'chore(release):') == false))
         run: npm run test:coverage -- --runInBand
+
+  drift:
+    name: generated code drift
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20.x
+          cache: 'npm'
+      - run: npm ci --ignore-scripts
+      - name: Curate, regenerate from the pinned spec and compare
+        run: scripts/tooling.sh check_drift
