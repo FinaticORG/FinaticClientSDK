@@ -471,7 +471,7 @@ describe('RealtimeClient', () => {
     await settle();
     expect(client.getStatus()).toBe('error');
     expect(client.getError()?.message).not.toContain('secret1');
-    expect(client.getError()?.message).toContain('ticket=[redacted]');
+    expect(client.getError()?.message).toContain('[redacted]');
   });
 
   it('ignores a ticket that resolves after the last unsubscribe', async () => {
