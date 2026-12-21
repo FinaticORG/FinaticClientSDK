@@ -174,31 +174,39 @@ describe('paginate', () => {
     expect(seen).toEqual([undefined, 't1']);
   });
 
-  it('walks offset pages and stops when the offset does not advance', async () => {
+  it('walks offset pages and throws PAGINATION_STALLED when the offset does not advance', async () => {
     const offsets: unknown[] = [];
     const pages = [
       page([1], { has_more: true, next_offset: 1 }),
       page([2], { has_more: true, next_offset: 1 }),
       page([3], { has_more: true, next_offset: 2 }),
     ];
-    const rows = await collect(
-      paginate<number>(async (cursor) => {
-        offsets.push(cursor.offset);
-        return pages.shift()!;
-      })
-    );
+    const rows: number[] = [];
+    await expect(
+      (async () => {
+        for await (const row of paginate<number>(async (cursor) => {
+          offsets.push(cursor.offset);
+          return pages.shift()!;
+        }))
+          rows.push(row);
+      })()
+    ).rejects.toMatchObject({ code: 'PAGINATION_STALLED' });
     expect(rows).toEqual([1, 2]);
     expect(offsets).toEqual([undefined, 1]);
   });
 
-  it('stops on a repeated token', async () => {
+  it('throws PAGINATION_STALLED on a repeated token', async () => {
     let calls = 0;
-    const rows = await collect(
-      paginate<number>(async () => {
-        calls += 1;
-        return page([calls], { has_more: true, next_page_token: 'same' });
-      })
-    );
+    const rows: number[] = [];
+    await expect(
+      (async () => {
+        for await (const row of paginate<number>(async () => {
+          calls += 1;
+          return page([calls], { has_more: true, next_page_token: 'same' });
+        }))
+          rows.push(row);
+      })()
+    ).rejects.toMatchObject({ code: 'PAGINATION_STALLED' });
     expect(rows).toEqual([1, 2]);
   });
 
