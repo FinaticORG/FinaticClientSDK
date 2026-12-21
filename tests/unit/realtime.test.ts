@@ -1,4 +1,5 @@
 import { AxiosError } from 'axios';
+import WebSocket from 'ws';
 
 import { FinaticConnect, RealtimeClient } from '../../src';
 import { Configuration } from '../../src/openapi/configuration';
@@ -9,6 +10,7 @@ export class FakeSocket {
   onopen: ((event: any) => void) | null = null;
   onmessage: ((event: any) => void) | null = null;
   onclose: ((event: any) => void) | null = null;
+  onerror: ((event: any) => void) | null = null;
   sent: Array<Record<string, any>> = [];
   /** The ticket auth message (first message after open), kept apart from protocol frames. */
   auth: Array<Record<string, any>> = [];
@@ -401,6 +403,77 @@ describe('RealtimeClient', () => {
     expect(getTicket).toHaveBeenCalledTimes(2);
   });
 
+  it('uses the default heartbeat for 0 and never pings in a tight loop', async () => {
+    const { socket } = await openClient();
+    socket.serverSend({ type: 'ready', heartbeatSeconds: 0, latestSequence: 1 });
+    await jest.advanceTimersByTimeAsync(29_999);
+    expect(sentOfType(socket, 'ping')).toHaveLength(0);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(sentOfType(socket, 'ping')).toHaveLength(1);
+  });
+
+  it('delivers events without a string eventId instead of dropping them as duplicates', async () => {
+    const { socket, handler } = await openClient();
+    for (const sequence of [101, 102]) {
+      socket.serverSend({
+        type: 'event',
+        sequence,
+        subscriptionId: 's1',
+        event: { eventType: 'order.filled' },
+      });
+    }
+    expect(handler).toHaveBeenCalledTimes(2);
+  });
+
+  it('sets a socket error handler so an erroring ws-like socket cannot crash the process', async () => {
+    const { client, socket } = await openClient();
+    expect(typeof socket.onerror).toBe('function');
+    expect(() => socket.onerror?.({ message: 'ECONNREFUSED' })).not.toThrow();
+    socket.serverClose(1006);
+    expect(client.getStatus()).toBe('reconnecting');
+  });
+
+  it('keeps the error handler on a dropped socket', async () => {
+    const { sub, socket } = await openClient();
+    sub.unsubscribe();
+    expect(() => socket.onerror?.({})).not.toThrow();
+  });
+
+  it('refuses a ws:// ticket URL except for localhost', async () => {
+    const make = (url: string) => {
+      const client = new RealtimeClient({
+        getTicket: async () => ({ ticket: 't', url, expiresAt: '' }),
+        WebSocket: FakeSocket,
+      });
+      client.subscribe({}, jest.fn());
+      return client;
+    };
+    const remote = make('ws://evil.test/ws');
+    await settle();
+    expect(FakeSocket.instances).toHaveLength(0);
+    expect(remote.getStatus()).toBe('error');
+    make('ws://localhost:8080/ws');
+    await settle();
+    expect(FakeSocket.instances).toHaveLength(1);
+  });
+
+  it('redacts the ticket from a socket constructor error', async () => {
+    class Throwing {
+      constructor(url: string) {
+        throw new SyntaxError(`Invalid URL: ${url}`);
+      }
+    }
+    const client = new RealtimeClient({
+      getTicket: async () => ({ ticket: 'secret1', url: 'wss://x/ws', expiresAt: '' }),
+      WebSocket: Throwing as never,
+    });
+    client.subscribe({}, jest.fn());
+    await settle();
+    expect(client.getStatus()).toBe('error');
+    expect(client.getError()?.message).not.toContain('secret1');
+    expect(client.getError()?.message).toContain('ticket=[redacted]');
+  });
+
   it('ignores a ticket that resolves after the last unsubscribe', async () => {
     const { client } = createClient();
     client.subscribe({}, jest.fn()).unsubscribe();
@@ -485,5 +558,21 @@ describe('realtime ticket and FinaticConnect.realtime()', () => {
     expect(createRealtimeTicket).toHaveBeenCalledTimes(1);
     expect(FakeSocket.instances).toHaveLength(1);
     sdk.realtime().subscribe({}, jest.fn());
+  });
+});
+
+describe('realtime with a real ws socket', () => {
+  it('survives a refused connection and reconnects instead of crashing the process', async () => {
+    jest.useRealTimers();
+    const client = new RealtimeClient({
+      getTicket: async () => ({ ticket: 'tk', url: 'ws://127.0.0.1:1/ws', expiresAt: '' }),
+      WebSocket: WebSocket as never,
+    });
+    const statuses: string[] = [];
+    client.onStatusChange((s) => statuses.push(s));
+    const sub = client.subscribe({}, jest.fn());
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    sub.unsubscribe();
+    expect(statuses).toContain('reconnecting');
   });
 });

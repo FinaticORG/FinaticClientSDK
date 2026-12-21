@@ -1,5 +1,5 @@
-import { coerceEnumValue } from '../../src/utils/enum-coercion';
-import { convertToPlainObject } from '../../src/utils/plain-object';
+import { coerceEnumValue } from '../../src/core/enum-coercion';
+import { convertToPlainObject } from '../../src/core/plain-object';
 import {
   appendAssetTypesToURL,
   appendCapabilitiesToURL,
@@ -8,7 +8,7 @@ import {
   appendStageToURL,
   appendThemeToURL,
 } from '../../src/utils/url-utils';
-import { unwrapAxiosResponse } from '../../src/utils/response-utils';
+import { unwrapAxiosResponse } from '../../src/core/response-utils';
 
 describe('SDK utility branches', () => {
   it('applies portal URL filters and preserves invalid URLs', () => {

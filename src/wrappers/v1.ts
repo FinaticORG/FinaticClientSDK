@@ -18,12 +18,12 @@ import type {
 } from '../contracts/instrument-descriptors';
 import type { FinaticApiEnvironment, SdkConfig } from '../config';
 import { buildPortalUrl, type PortalUrlParams } from '../utils/url-utils';
-import { generateRequestId } from '../utils/request-id';
+import { generateRequestId } from '../core/request-id';
 import { FinaticError } from '../utils/error-handling';
 import { requireIdempotencyKey } from '../utils/idempotency';
 import { paginate } from '../utils/pagination';
 import { createFinaticTransport, DEFAULT_MAX_RETRIES } from '../utils/transport';
-import { unwrapAxiosResponse } from '../utils/response-utils';
+import { unwrapAxiosResponse } from '../core/response-utils';
 import type { RealtimeTicket } from '../realtime/types';
 
 export interface FinaticV1Response<T = unknown> {
@@ -1135,12 +1135,14 @@ export class V1Wrapper {
     options?: FinaticV1CallOptions
   ): Promise<FinaticV1Response<T>> {
     const { xFinaticEnvironment, axiosOptions } = this.requestOptions(options);
-    return this.unwrap<T>(
-      this.accountsApi.getAccountResource(
-        { resource, ...params, xFinaticEnvironment },
-        axiosOptions
-      )
-    );
+    // One typed list operation per resource (the generic account-resource route was removed from the API).
+    const list = {
+      balances: this.accountsApi.listBalances,
+      positions: this.accountsApi.listPositions,
+      transactions: this.accountsApi.listTransactions,
+      orders: this.accountsApi.listOrders,
+    }[resource].bind(this.accountsApi);
+    return this.unwrap<T>(list({ ...params, xFinaticEnvironment }, axiosOptions));
   }
 
   /**
