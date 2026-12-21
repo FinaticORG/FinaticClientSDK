@@ -1,6 +1,56 @@
 # Changelog
 
-## Unreleased
+## 2.0.0
+
+### Breaking changes
+
+- lossless decimals for REST, realtime and order bodies (COV15-04) (#262)
+- **realtime:** run the client against the shared protocol simulator; earliestSequence is nullable (SDK-F5 / SDK-CL15) (#258)
+- **sdk:** generate from the sdk-curated client spec (x-sdk-audiences=sdk, pruned components)
+
+### Features
+
+- **spec:** regenerate from FinaticAPI 4c04e6b51d19 (#272)
+- **spec:** regenerate from FinaticAPI 18aca0457a39
+- **spec:** regenerate from FinaticAPI 8c5baeb53037
+- **spec:** regenerate from FinaticAPI a48f378d79fa (#247)
+- **spec:** regenerate from FinaticAPI 60f1d6f0f2dc (#246)
+- **spec:** regenerate from FinaticAPI 8924fc98946d (#237)
+- **spec:** regenerate from FinaticAPI 331e51abaa99 (#235)
+- **spec:** regenerate from FinaticAPI ab8847b886e3 (#234)
+
+### Fixes
+
+- **openapi:** explicit return type on createRequestFunction (plain tsc --noEmit: TS2527) (#264)
+- **webhooks:** 18-event catalog (drop summary events, add account.risk.updated) (#251)
+- **client:** init() with a new token starts a new session; env read guarded; jest timeout (COV20-86, 88, 187) (#263)
+- **realtime:** socket onerror and edge cases (COV20-84/181) (#261)
+- **ci:** generate.sh falls back to /tmp when the local scratch dir is absent
+- **sdk:** drop credential-accepting owner-portal brokers/connect from generated surface
+
+### Other changes
+
+- Sync main into develop before release (12-21) (#273)
+- refresh broker matrix from the live catalog
+- re-pin shared .github workflows to main d0e7a15 (#270)
+- cover EventEmitter and logger; raise coverage gate to 89/90/80/80 (#269)
+- move workflow regression test out of the product-test namespace (#268)
+- **conformance:** shared pagination vectors (SDK-CL8) (#267)
+- architecture overview, how we work, docs checklist (#266)
+- coverage floor just under current actual (COV-22) (#265)
+- ticket as first auth message, not in the URL (OUT-20) (#256)
+- **ci:** re-pin sdk-tooling to .github 6ba4153 (realtime conformance, gitleaks test-data allowlist) (#260)
+- shared TypeScript core in src/core (pure move; SDK-F6 / SDK-CL14) (#259)
+- SDK-F10: compile-checked examples for the JS client (quickstart, pagination)
+- check the conformance vector copy in CI (conformance_dir) (#255)
+- **conformance:** shared cross-SDK vectors + fixes (portal, error normalization) (#254)
+- **tooling:** shared sdk-tooling, thin workflows, one release system (#253)
+- the API contract is the one owner of this SDK's surface (#252)
+- **spec-sync:** regenerate only when the FinaticAPI spec hash changed (#241)
+- bring broker-matrix workflow fix (FIN-18385) to main
+- **broker-matrix:** dispatch CI on the bot branch and enable auto-merge
+
+### Notes
 
 - **BREAKING (pagination):** `paginate` and the `iterate*` helpers throw `FinaticError` with code `PAGINATION_STALLED` when `has_more` is true but the next token is missing, empty or repeated, or `next_offset` does not advance. They used to stop silently with a truncated list. Same code in every Finatic SDK (shared `pagination.json` vectors).
 - **BREAKING (decimals, COV15-04):** money, price, quantity, balance, fee and rate fields never pass through a binary float. Generated model fields that were `number` for these values (for example `FDXOrderLeg.quantity`, `limitPrice`, `FDXBrokerOrder.commission`, balance amounts, analytics PnL and value fields) are now `string` holding the exact digits; the decimal field list is `DECIMAL_FIELDS` in `src/core/decimal.ts`. REST responses (the SDK transport parses the raw text with `parseJsonLossless`) and realtime frames keep `0.1000000000000000055511` and `12345678901234567.89` intact; a number a double cannot hold exactly is also returned as a string. Order bodies accept decimal strings and write their exact digits as JSON numbers (`stringifyJsonLossless`); nothing converts through `Number`. New exports in the shared core: `parseJsonLossless`, `stringifyJsonLossless`, `canonicalDecimal`, `isDecimalField`, `DecimalString`. The empty union models (`Cashbalance`, `Commission`, `Units`, `Price`, `Quantity`, ...) are gone: their fields are `string | null`. Callers that did arithmetic on these fields must parse the string with a decimal library. The next release is a breaking (major) version.
