@@ -387,8 +387,9 @@ Iterators throw `FinaticError` if a page returns an API error and stop when `has
 
 `paginate` does the same for any list call: give it a function that fetches one page
 with the cursor it is handed (`pageToken` for keyset lists, `offset` for offset lists).
-It yields rows lazily and stops on `has_more: false`, an empty or repeated token, or an
-offset that does not advance.
+It yields rows lazily and stops on `has_more: false`. `has_more` with an empty, missing or
+repeated token, or an offset that does not advance, throws a `FinaticError` with code
+`PAGINATION_STALLED` after the rows already read, so a truncated list never looks complete.
 
 ```ts
 import { paginate } from '@finatic/client';

@@ -21,12 +21,25 @@ export interface PageResponse<Row> {
   error?: Record<string, unknown> | null | undefined;
 }
 
+/** Error code (shared by every Finatic SDK) when `has_more` is true but there is no usable next cursor. */
+export const PAGINATION_STALLED = 'PAGINATION_STALLED';
+
+function stalled(reason: string): FinaticError {
+  const message = `Pagination stalled: has_more is true but ${reason}`;
+  return new FinaticError(message, undefined, undefined, undefined, {
+    message,
+    code: PAGINATION_STALLED,
+  });
+}
+
 /**
  * Yield every row of a paged list call, lazily. `fetchPage` fetches one page from
  * ANY generated call using the cursor it is given. Token mode (`next_page_token`)
  * and offset mode (`next_offset`) are picked from the response meta. Stops when
- * `has_more` is false, the token is empty or repeated, or the offset does not
- * advance. An API error envelope on any page throws `FinaticError`.
+ * `has_more` is false. `has_more` with a missing, empty or repeated token, or an
+ * offset that does not advance, throws `FinaticError` with code `PAGINATION_STALLED`
+ * after the rows already read, so a truncated listing never looks complete. An API
+ * error envelope on any page throws `FinaticError`.
  *
  * @example
  * ```typescript-client
@@ -65,14 +78,16 @@ export async function* paginate<Row = unknown>(
 
     const token = meta['next_page_token'];
     if (typeof token === 'string' && token.length > 0) {
-      if (seenTokens.has(token)) return;
+      if (seenTokens.has(token)) throw stalled('next_page_token repeats an earlier page');
       seenTokens.add(token);
       cursor = { pageToken: token };
       continue;
     }
     const next = meta['next_offset'];
-    // Missing or non-advancing offsets would loop forever; stop instead.
-    if (typeof next !== 'number' || next <= (cursor.offset ?? 0)) return;
+    if (typeof next !== 'number') {
+      throw stalled('next_page_token and next_offset are missing or empty');
+    }
+    if (next <= (cursor.offset ?? 0)) throw stalled('next_offset does not advance');
     cursor = { offset: next };
   }
 }
