@@ -137,7 +137,7 @@ export const createRequestFunction = function (
   globalAxios: AxiosInstance,
   BASE_PATH: string,
   configuration?: Configuration
-) {
+): <T = unknown, R = AxiosResponse<T>>(axios?: AxiosInstance, basePath?: string) => Promise<R> {
   return <T = unknown, R = AxiosResponse<T>>(
     axios: AxiosInstance = globalAxios,
     basePath: string = BASE_PATH
@@ -146,6 +146,6 @@ export const createRequestFunction = function (
       ...axiosArgs.options,
       url: (axios.defaults.baseURL ? '' : (configuration?.basePath ?? basePath)) + axiosArgs.url,
     };
-    return axios.request<T, R>(axiosRequestArgs);
+    return axios.request<T, R>(axiosRequestArgs) as unknown as Promise<R>;
   };
 };
