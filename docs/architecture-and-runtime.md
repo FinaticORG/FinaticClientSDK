@@ -17,7 +17,9 @@ Shared by all SDKs and documented once: generation from the OpenAPI contract, au
 | `src/wrappers/v1.ts` | `finatic.v1.*` domain wrappers: retries, validation, response handling | Yes |
 | `src/portal/PortalUI.ts` | Iframe portal: validates message origin; `portal-success`, `portal-close` (idempotent close) and `portal-event` messages | Yes |
 | `src/react/` | React bindings | Yes |
-| `src/realtime/`, `src/core/`, `src/contracts/` | Realtime client; decimal/enum/validation helpers (shared with the Node SDK through `sdk-core-ts`); contract types | Yes |
+| `src/realtime/` | Client-specific realtime adapter: binds the event types and the browser ticket-failure handling on top of the shared core | Yes |
+| `src/core/` | Shared realtime client and decimal/enum/validation helpers: a byte-identical copy of `sdk-core-ts` (CI `core_ts.py check`), never edited here, so the adapter above cannot live inside it | No |
+| `src/contracts/` | Contract types | Yes |
 
 Generator: `typescript-axios`; `helper_schemas_all_profiles` keeps schemas the hand-written wrappers need.
 
@@ -40,3 +42,7 @@ Registry: npm via OIDC trusted publishing, bound to the file name `publish.yml` 
 - [README](../README.md), [CHANGELOG](../CHANGELOG.md)
 - [FinaticORG/.github architecture doc](https://github.com/FinaticORG/.github/blob/develop/docs/ARCHITECTURE.md)
 - Public docs: https://finatic.dev/docs
+
+## Tests
+
+Product tests are in `tests/` (`unit/`, `contract/`, `conformance/`, `types/`, `package-consumers/`, `integration/`). The offline regression test for the dependency workflow is in `.github/tests/workflows/`, not `tests/`.
