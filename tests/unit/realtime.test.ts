@@ -7,10 +7,13 @@ import { V1Wrapper } from '../../src/wrappers/v1';
 
 export class FakeSocket {
   static instances: FakeSocket[] = [];
+  onopen: ((event: any) => void) | null = null;
   onmessage: ((event: any) => void) | null = null;
   onclose: ((event: any) => void) | null = null;
   onerror: ((event: any) => void) | null = null;
   sent: Array<Record<string, any>> = [];
+  /** The ticket auth message (first message after open), kept apart from protocol frames. */
+  auth: Array<Record<string, any>> = [];
   closed: number | undefined;
 
   constructor(readonly url: string) {
@@ -18,7 +21,8 @@ export class FakeSocket {
   }
 
   send(data: string): void {
-    this.sent.push(JSON.parse(data));
+    const message = JSON.parse(data);
+    (message.type === 'auth' ? this.auth : this.sent).push(message);
   }
 
   close(code?: number): void {
@@ -34,6 +38,7 @@ export class FakeSocket {
   }
 
   ready(latestSequence = 100): void {
+    this.onopen?.({});
     this.serverSend({ type: 'ready', heartbeatSeconds: 30, latestSequence });
   }
 }
@@ -107,10 +112,13 @@ describe('RealtimeClient', () => {
 
     expect(FakeSocket.instances).toHaveLength(1);
     const socket = lastSocket();
-    expect(socket.url).toBe('wss://realtime.test/v1/stream?ticket=ticket-1');
+    // The ticket is never in the URL; it is the first message once open.
+    expect(socket.url).toBe('wss://realtime.test/v1/stream');
     expect(socket.sent).toHaveLength(0);
+    expect(socket.auth).toHaveLength(0);
 
     socket.ready();
+    expect(socket.auth).toEqual([{ type: 'auth', ticket: 'ticket-1' }]);
     expect(statuses).toEqual(['connecting', 'open']);
     expect(socket.sent).toEqual([
       {
@@ -212,8 +220,9 @@ describe('RealtimeClient', () => {
     await jest.advanceTimersByTimeAsync(250);
     expect(getTicket).toHaveBeenCalledTimes(2);
     const next = lastSocket();
-    expect(next.url).toContain('ticket=ticket-2');
+    expect(next.url).not.toContain('ticket');
     next.ready(200);
+    expect(next.auth).toEqual([{ type: 'auth', ticket: 'ticket-2' }]);
 
     expect(next.sent.map((m) => m['type'])).toEqual(['subscribe', 'resume']);
     expect(next.sent[1]).toEqual({ type: 'resume', fromSequence: 105 });
@@ -258,7 +267,9 @@ describe('RealtimeClient', () => {
     socket.serverClose(code);
     await settle();
     expect(getTicket).toHaveBeenCalledTimes(2);
-    expect(lastSocket().url).toContain('ticket=ticket-2');
+    expect(lastSocket().url).not.toContain('ticket');
+    lastSocket().ready();
+    expect(lastSocket().auth).toEqual([{ type: 'auth', ticket: 'ticket-2' }]);
   });
 
   it('backs off when 4401 repeats before the connection becomes ready', async () => {
@@ -460,7 +471,7 @@ describe('RealtimeClient', () => {
     await settle();
     expect(client.getStatus()).toBe('error');
     expect(client.getError()?.message).not.toContain('secret1');
-    expect(client.getError()?.message).toContain('ticket=[redacted]');
+    expect(client.getError()?.message).toContain('[redacted]');
   });
 
   it('ignores a ticket that resolves after the last unsubscribe', async () => {
