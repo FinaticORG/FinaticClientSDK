@@ -6,10 +6,10 @@ import {
   normalizeOrderAssetTypeBody,
   prepareEventContractOrderBody,
   FeatureNotSupportedError,
-  V1Wrapper,
-} from '../../src/wrappers/v1';
+  pageMeta,
+} from '../../src';
+import { FinaticConnect } from '../../src/FinaticConnectCore';
 import { FeatureNotSupportedError as RootFeatureNotSupportedError } from '../../src';
-import { Configuration } from '../../src/openapi/configuration';
 
 function createAxiosLikeClient(): any {
   return {
@@ -30,22 +30,25 @@ function createAxiosLikeClient(): any {
   };
 }
 
-describe('V1 account-first wrapper', () => {
+function makeWrapper(axios: any, sdkConfig: Record<string, unknown> = {}) {
+  return new FinaticConnect({
+    token: 'one-time',
+    sdkConfig: { baseUrl: 'https://api.test', ...sdkConfig } as never,
+    axios,
+  });
+}
+
+describe('FinaticConnect account-first calls', () => {
   it('sends X-Finatic-Environment and account-first paths', async () => {
     const axios = createAxiosLikeClient();
-    const config = new Configuration({ basePath: 'https://api.test' });
-    const wrapper = new V1Wrapper(
-      config,
-      {
-        apiEnvironment: 'sandbox',
-      } as any,
-      axios
-    );
+    const wrapper = makeWrapper(axios, {
+      apiEnvironment: 'sandbox',
+    } as any);
     wrapper.setSessionContext('session_123', 'company_123', 'csrf_123');
 
-    const result = await wrapper.listPositions({ accountId: 'acct_123', limit: 25 });
+    const result = await wrapper.positions.list({ accountId: 'acct_123', limit: 25 });
 
-    expect(result.trace_id).toBe('trace-id');
+    expect(result).toEqual({ ok: true }); // the call resolves to the data, not the envelope
     expect(axios.request).toHaveBeenCalledWith(
       expect.objectContaining({
         method: 'GET',
@@ -60,24 +63,21 @@ describe('V1 account-first wrapper', () => {
     );
   });
 
-  it('keeps API-key-owned session routes out of the browser-safe wrapper', async () => {
-    const axios = createAxiosLikeClient();
-    const wrapper = new V1Wrapper(
-      new Configuration({ basePath: 'https://api.test' }),
-      undefined,
-      axios
-    );
+  it('keeps API-key-owned session routes out of the browser-safe client', () => {
+    const wrapper = makeWrapper(createAxiosLikeClient()) as any;
 
-    expect(() => wrapper.createSession({})).toThrow('server-only');
-    expect(() => wrapper.getSession('session_123')).toThrow('server-only');
-    expect(() => wrapper.createPortalLink('session_123')).toThrow('server-only');
-    expect(() => wrapper.getSessionSyncStatus('session_123')).toThrow('server-only');
-
-    expect(axios.request).not.toHaveBeenCalled();
+    expect('createSession' in wrapper).toBe(false);
+    expect('sessions' in wrapper).toBe(false);
+    expect('webhooks' in wrapper).toBe(false);
+    expect('users' in wrapper).toBe(false);
+    expect(typeof wrapper.session.init).toBe('undefined');
   });
 
   it('does not expose portal consent flow methods on the client SDK', () => {
-    const wrapperMethods = Object.getOwnPropertyNames(V1Wrapper.prototype);
+    const wrapperMethods = [
+      ...Object.getOwnPropertyNames(FinaticConnect.prototype),
+      ...Object.keys(makeWrapper(createAxiosLikeClient())),
+    ];
 
     expect(wrapperMethods).not.toContain('exchangePortalToken');
     expect(wrapperMethods).not.toContain('consumeOAuthCompletionToken');
@@ -125,11 +125,7 @@ describe('V1 account-first wrapper', () => {
 
   it('covers account trading commands from the API contract', async () => {
     const axios = createAxiosLikeClient();
-    const wrapper = new V1Wrapper(
-      new Configuration({ basePath: 'https://api.test' }),
-      undefined,
-      axios
-    );
+    const wrapper = makeWrapper(axios);
 
     await wrapper.createAccountOrder({
       accountId: 'acct_123',
@@ -178,11 +174,7 @@ describe('V1 account-first wrapper', () => {
 
   it('passes Event Contract identity unchanged and rejects unknown public asset types', async () => {
     const axios = createAxiosLikeClient();
-    const wrapper = new V1Wrapper(
-      new Configuration({ basePath: 'https://api.test' }),
-      undefined,
-      axios
-    );
+    const wrapper = makeWrapper(axios);
     const publicBody = {
       order: { assetType: FDXAssetType.EventContract, positionEffect: 'open', symbol: 'EVT-2026' },
     };
@@ -242,11 +234,7 @@ describe('V1 account-first wrapper', () => {
     ['EVENT_CONTRACT', 'event_contract'],
   ])('sends canonical %s as %s on create and modify, accepting both forms', async (alias, wire) => {
     const axios = createAxiosLikeClient();
-    const wrapper = new V1Wrapper(
-      new Configuration({ basePath: 'https://api.test' }),
-      undefined,
-      axios
-    );
+    const wrapper = makeWrapper(axios);
     const extra = wire === 'event_contract' ? { positionEffect: 'open' } : {};
     const sent = () => axios.request.mock.calls.map((c: any[]) => JSON.parse(c[0].data));
 
@@ -282,11 +270,7 @@ describe('V1 account-first wrapper', () => {
 
   it('rejects conflicting asset aliases before a create request without intent', () => {
     const axios = createAxiosLikeClient();
-    const wrapper = new V1Wrapper(
-      new Configuration({ basePath: 'https://api.test' }),
-      undefined,
-      axios
-    );
+    const wrapper = makeWrapper(axios);
     const body = { order: { assetType: 'equity', asset_type: 'EVENT_CONTRACT' } };
 
     expect(() =>
@@ -299,11 +283,7 @@ describe('V1 account-first wrapper', () => {
   describe.each(['create', 'modify'] as const)('%s asset aliases', (method) => {
     function setup() {
       const axios = createAxiosLikeClient();
-      const wrapper = new V1Wrapper(
-        new Configuration({ basePath: 'https://api.test' }),
-        { apiEnvironment: 'sandbox' } as any,
-        axios
-      );
+      const wrapper = makeWrapper(axios, { apiEnvironment: 'sandbox' } as any);
       const send = (body: any) => {
         const params = {
           accountId: 'acct_alias',
@@ -407,11 +387,7 @@ describe('V1 account-first wrapper', () => {
     { asset_type: 'EVENT_CONTRACT' },
   ])('retains create intent protection for Event Contract aliases %j', (order) => {
     const axios = createAxiosLikeClient();
-    const wrapper = new V1Wrapper(
-      new Configuration({ basePath: 'https://api.test' }),
-      undefined,
-      axios
-    );
+    const wrapper = makeWrapper(axios);
     const body = Object.freeze({ order: Object.freeze(order) });
     const before = JSON.stringify(body);
     expect(() =>
@@ -424,11 +400,7 @@ describe('V1 account-first wrapper', () => {
   describe('Event Contract own-field guard', () => {
     function setup(order: Record<string, unknown>) {
       const axios = createAxiosLikeClient();
-      const wrapper = new V1Wrapper(
-        new Configuration({ basePath: 'https://api.test' }),
-        { apiEnvironment: 'sandbox' } as any,
-        axios
-      );
+      const wrapper = makeWrapper(axios, { apiEnvironment: 'sandbox' } as any);
       const body = Object.freeze({ order });
       const descriptors = Object.getOwnPropertyDescriptors(order);
       const prototype = Object.getPrototypeOf(order);
@@ -603,11 +575,7 @@ describe('V1 account-first wrapper', () => {
 
   it('allows an absent assetType but rejects explicitly malformed public values', async () => {
     const axios = createAxiosLikeClient();
-    const wrapper = new V1Wrapper(
-      new Configuration({ basePath: 'https://api.test' }),
-      undefined,
-      axios
-    );
+    const wrapper = makeWrapper(axios);
 
     await wrapper.createAccountOrder({
       accountId: 'acct_123',
@@ -630,16 +598,12 @@ describe('V1 account-first wrapper', () => {
 
   it('uses explicit account resource routes from the current API OpenAPI contract', async () => {
     const axios = createAxiosLikeClient();
-    const wrapper = new V1Wrapper(
-      new Configuration({ basePath: 'https://api.test' }),
-      undefined,
-      axios
-    );
+    const wrapper = makeWrapper(axios);
 
-    await wrapper.listBalances({ accountId: 'acct_123', limit: 10, offset: 2 });
-    await wrapper.listPositions({ accountId: 'acct_123' });
-    await wrapper.listTransactions({ accountId: 'acct_123' });
-    await wrapper.listOrders({ accountId: 'acct_123' });
+    await wrapper.balances.list({ accountId: 'acct_123', limit: 10, offset: 2 });
+    await wrapper.positions.list({ accountId: 'acct_123' });
+    await wrapper.transactions.list({ accountId: 'acct_123' });
+    await wrapper.orders.list({ accountId: 'acct_123' });
 
     expect(axios.request).toHaveBeenNthCalledWith(
       1,
@@ -673,11 +637,7 @@ describe('V1 account-first wrapper', () => {
 
   it('passes exact and provider-native instrument ids through order placement unchanged', async () => {
     const axios = createAxiosLikeClient();
-    const wrapper = new V1Wrapper(
-      new Configuration({ basePath: 'https://api.test' }),
-      undefined,
-      axios
-    );
+    const wrapper = makeWrapper(axios);
     const body = {
       order: {
         symbol: 'MGCZ6',
@@ -703,11 +663,7 @@ describe('V1 account-first wrapper', () => {
 
   it('preserves exact, root-only, missing, and ordered event descriptors', async () => {
     const axios = createAxiosLikeClient();
-    const wrapper = new V1Wrapper(
-      new Configuration({ basePath: 'https://api.test' }),
-      undefined,
-      axios
-    );
+    const wrapper = makeWrapper(axios);
     const exact = {
       version: '1.0',
       assetType: 'FUTURE',
@@ -750,22 +706,21 @@ describe('V1 account-first wrapper', () => {
     });
     axios.request.mockResolvedValueOnce({ data: { success: { data: [eventPayload] } } });
 
-    const positions = await wrapper.listPositions({ accountId: 'acct_123' });
-    const events = await wrapper.getAccountOrderEvents({
+    const positions = await wrapper.positions.list({ accountId: 'acct_123' });
+    const events = await wrapper.orders.events({
       accountId: 'acct_123',
       orderId: 'order_1',
     });
 
-    expect(positions.success?.data[0]?.instrument).toEqual(exact);
-    expect(positions.success?.data[1]?.instrument).toBeUndefined();
-    expect(events.success?.data[0]?.affectedLegs).toEqual([0, 1, 2]);
-    expect(events.success?.data[0]?.affectedInstruments).toEqual([exact, differentMonth, rootOnly]);
+    expect(positions[0]?.instrument).toEqual(exact);
+    expect(positions[1]?.instrument).toBeUndefined();
+    expect(events[0]?.affectedLegs).toEqual([0, 1, 2]);
+    expect(events[0]?.affectedInstruments).toEqual([exact, differentMonth, rootOnly]);
   });
 
   it('does not expose unsupported order-groups through the v1 account resource surface', () => {
-    const wrapperMethods = Object.getOwnPropertyNames(V1Wrapper.prototype);
-
-    expect(wrapperMethods).not.toContain('listOrderGroups');
+    expect(Object.getOwnPropertyNames(FinaticConnect.prototype)).not.toContain('listOrderGroups');
+    expect('orderGroups' in makeWrapper(createAxiosLikeClient())).toBe(false);
   });
 
   it('keeps provider connection ids out of public v1 account params', () => {
@@ -786,15 +741,11 @@ describe('V1 account-first wrapper', () => {
         warning: null,
       },
     }));
-    const wrapper = new V1Wrapper(
-      new Configuration({ basePath: 'https://api.test' }),
-      {
-        apiEnvironment: 'sandbox',
-      } as any,
-      axios
-    );
+    const wrapper = makeWrapper(axios, {
+      apiEnvironment: 'sandbox',
+    } as any);
 
-    const result = await wrapper.listOrders({
+    const result = await wrapper.orders.list({
       accountId: 'acct_123',
       limit: 2,
       pageToken: 'tok-0',
@@ -805,7 +756,8 @@ describe('V1 account-first wrapper', () => {
         url: 'https://api.test/api/v1/accounts/acct_123/orders?limit=2&pageToken=tok-0',
       })
     );
-    expect(result.success?.meta?.['next_page_token']).toBe('tok-1');
+    expect(pageMeta(result)['next_page_token']).toBe('tok-1');
+    expect(Object.keys(result)).toEqual([]); // meta rides along without becoming a row
   });
 
   it('iterates every page until has_more is false and stops on errors', async () => {
@@ -818,13 +770,9 @@ describe('V1 account-first wrapper', () => {
       config,
       data: { trace_id: 'trace-id', success: pages.shift(), error: null, warning: null },
     }));
-    const wrapper = new V1Wrapper(
-      new Configuration({ basePath: 'https://api.test' }),
-      {
-        apiEnvironment: 'sandbox',
-      } as any,
-      axios
-    );
+    const wrapper = makeWrapper(axios, {
+      apiEnvironment: 'sandbox',
+    } as any);
 
     const ids: string[] = [];
     for await (const row of wrapper.iterateAccountResource<{ id: string }>('transactions', {
@@ -858,10 +806,10 @@ describe('V1 account-first wrapper', () => {
           void row;
         }
       })()
-    ).rejects.toThrow('INVALID_PAGE_TOKEN');
+    ).rejects.toMatchObject({ code: 'INVALID_PAGE_TOKEN', message: 'bad token' });
   });
 
-  it('stops iterating when the next token repeats the previous one', async () => {
+  it('fails with PAGINATION_STALLED when the next token repeats, after the rows already read', async () => {
     const axios = createAxiosLikeClient();
     const pages = [
       { data: [{ id: 'a' }], meta: { has_more: true, next_page_token: 'tok-1' } },
@@ -872,45 +820,39 @@ describe('V1 account-first wrapper', () => {
       config,
       data: { trace_id: 'trace-id', success: pages.shift(), error: null, warning: null },
     }));
-    const wrapper = new V1Wrapper(
-      new Configuration({ basePath: 'https://api.test' }),
-      {
-        apiEnvironment: 'sandbox',
-      } as any,
-      axios
-    );
+    const wrapper = makeWrapper(axios, { apiEnvironment: 'sandbox' } as any);
 
     const ids: string[] = [];
-    for await (const row of wrapper.iterateAccountResource<{ id: string }>('orders', {
-      accountId: 'acct_123',
-    })) {
-      ids.push(row.id);
-    }
+    await expect(
+      (async () => {
+        for await (const row of wrapper.iterateAccountResource<{ id: string }>('orders', {
+          accountId: 'acct_123',
+        })) {
+          ids.push(row.id);
+        }
+      })()
+    ).rejects.toMatchObject({ code: 'PAGINATION_STALLED' });
 
     expect(ids).toEqual(['a', 'b']);
     expect(axios.request).toHaveBeenCalledTimes(2);
   });
 
   describe('account risk status', () => {
-    function wrapperWith(request: jest.Mock): V1Wrapper {
+    function wrapperWith(request: jest.Mock): FinaticConnect {
       const axios = createAxiosLikeClient();
       axios.request = request;
-      const wrapper = new V1Wrapper(
-        new Configuration({ basePath: 'https://api.test' }),
-        { apiEnvironment: 'live' } as any,
-        axios
-      );
+      const wrapper = makeWrapper(axios, { apiEnvironment: 'live' } as any);
       wrapper.setSessionContext('session_123', 'company_123', 'csrf_123');
       return wrapper;
     }
 
-    it('calls the risk-status route and returns the envelope', async () => {
+    it('calls the risk-status route and returns the status', async () => {
       const state = { accountId: 'acct_1', status: 'blocked', restrictions: ['trading_blocked'] };
       const request = jest.fn(async () => ({
         data: { trace_id: 't', success: { data: state }, error: null },
       }));
       const result = await wrapperWith(request).getAccountRiskStatus({ accountId: 'acct_1' });
-      expect(result.success?.data.status).toBe('blocked');
+      expect(result.status).toBe('blocked');
       expect(request).toHaveBeenCalledWith(
         expect.objectContaining({
           method: 'GET',

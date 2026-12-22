@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased (3.0)
+
+### Breaking changes
+
+- **clean call shape:** every operation is `finatic.<group>.<method>(...)` (`finatic.orders.list({ accountId })`,
+  `finatic.analytics.realizedPnl({ accountId })`), named by the one rename map shared with the Node and Python SDKs.
+  Calls resolve to the data itself, not the envelope; errors still throw `FinaticError`; list results carry
+  their paging metadata, read with `pageMeta(result)`. `finatic.v1` / `V1Wrapper` are removed; session, portal,
+  order, risk-status, realtime and pagination helpers moved to `finatic`. See MIGRATION.md.
+- the generated layer uses one patched `typescript-axios` template (`Promise<Data>` instead of `AxiosPromise`).
+
 ## 2.0.0
 
 ### Breaking changes

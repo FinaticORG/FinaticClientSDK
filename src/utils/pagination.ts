@@ -1,10 +1,11 @@
 /**
- * Generic auto-pagination over any list call that returns the Finatic v1
- * envelope: rows in `success.data`, paging state in `success.meta`
- * (`has_more`, `next_page_token`, `next_offset`).
+ * Generic auto-pagination over any list call. A page is the array a list call resolves to
+ * (paging state read with `pageMeta`), or a raw v1 envelope: rows in `success.data`, paging
+ * state in `success.meta` (`has_more`, `next_page_token`, `next_offset`).
  */
 
 import { FinaticError } from './error-handling';
+import { pageMeta } from './envelope';
 
 /** Cursor handed to the page fetcher. Empty on the first call unless seeded. */
 export interface PageCursor {
@@ -43,13 +44,13 @@ function stalled(reason: string): FinaticError {
  *
  * @example
  * ```typescript-client
- * for await (const fill of paginate((c) => finatic.v1.listAccountFills({ accountId, ...c }))) {
+ * for await (const fill of paginate((c) => finatic.fills.list({ accountId, ...c }))) {
  *   console.log(fill);
  * }
  * ```
  */
 export async function* paginate<Row = unknown>(
-  fetchPage: (cursor: PageCursor) => Promise<PageResponse<Row>>,
+  fetchPage: (cursor: PageCursor) => Promise<PageResponse<Row> | Row[]>,
   start: PageCursor = {}
 ): AsyncGenerator<Row, void, undefined> {
   let cursor: PageCursor = { ...start };
@@ -57,7 +58,10 @@ export async function* paginate<Row = unknown>(
   if (cursor.pageToken) seenTokens.add(cursor.pageToken);
 
   for (;;) {
-    const page = await fetchPage(cursor);
+    const fetched = await fetchPage(cursor);
+    const page: PageResponse<Row> = Array.isArray(fetched)
+      ? { success: { data: fetched, meta: pageMeta(fetched) } }
+      : fetched;
     if (page.error) {
       const code = typeof page.error['code'] === 'string' ? page.error['code'] : undefined;
       const message =

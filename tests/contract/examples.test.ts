@@ -23,5 +23,6 @@ describe('examples/', () => {
     const readme = readFileSync(resolve(__dirname, '../../README.md'), 'utf8');
     expect(readme).toContain('examples/quickstart.ts');
     expect(readme).toContain('examples/paginate-orders.ts');
+    expect(readFileSync(resolve(__dirname, '../../MIGRATION.md'), 'utf8')).toContain('2.x to 3.0');
   });
 });

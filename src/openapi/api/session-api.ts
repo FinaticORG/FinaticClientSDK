@@ -13,7 +13,7 @@
  */
 
 import type { Configuration } from '../configuration';
-import type { AxiosPromise, AxiosInstance, RawAxiosRequestConfig } from 'axios';
+import type { AxiosInstance, RawAxiosRequestConfig } from 'axios';
 import globalAxios from 'axios';
 // Some imports not used depending on template conditions
 // @ts-ignore
@@ -43,13 +43,13 @@ import type { FinaticAPIErrorResponse } from '../models';
 // @ts-ignore
 import type { FinaticEnvironment } from '../models';
 // @ts-ignore
-import type { PortalUrlResponseEnvelope } from '../models';
+import type { PortalUrlResponse } from '../models';
 // @ts-ignore
-import type { SessionResponseDataEnvelope } from '../models';
+import type { SessionResponseData } from '../models';
 // @ts-ignore
 import type { SessionStartRequest } from '../models';
 // @ts-ignore
-import type { SessionUserResponseEnvelope } from '../models';
+import type { SessionUserResponse } from '../models';
 /**
  * SessionApi - axios parameter creator
  */
@@ -63,13 +63,13 @@ export const SessionApiAxiosParamCreator = function (configuration?: Configurati
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    getPortalUrl: async (
+    portalUrl: async (
       sessionId: string,
       xFinaticEnvironment?: FinaticEnvironment,
       options: RawAxiosRequestConfig = {}
     ): Promise<RequestArgs> => {
       // verify required parameter 'sessionId' is not null or undefined
-      assertParamExists('getPortalUrl', 'sessionId', sessionId);
+      assertParamExists('portalUrl', 'sessionId', sessionId);
       const localVarPath = `/api/v1/session/portal`;
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -114,6 +114,65 @@ export const SessionApiAxiosParamCreator = function (configuration?: Configurati
       };
     },
     /**
+     * Start a session with a one-time token.
+     * @summary Start Session
+     * @param {string} oneTimeToken One-time use token obtained from init_session endpoint to authenticate and start the session
+     * @param {FinaticEnvironment} [xFinaticEnvironment] Select the Finatic environment for account-first v1 calls. Defaults to the API-key environment when omitted.
+     * @param {SessionStartRequest | null} [body] Session start request containing optional user ID to associate with the session
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    start: async (
+      oneTimeToken: string,
+      xFinaticEnvironment?: FinaticEnvironment,
+      body?: SessionStartRequest | null,
+      options: RawAxiosRequestConfig = {}
+    ): Promise<RequestArgs> => {
+      // verify required parameter 'oneTimeToken' is not null or undefined
+      assertParamExists('start', 'oneTimeToken', oneTimeToken);
+      const localVarPath = `/api/v1/session/start`;
+      // use dummy base URL string because the URL constructor only accepts absolute URLs.
+      const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+      let baseOptions;
+      if (configuration) {
+        baseOptions = configuration.baseOptions;
+      }
+
+      const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options };
+      const localVarHeaderParameter = {} as any;
+      const localVarQueryParameter = {} as any;
+
+      localVarHeaderParameter['Content-Type'] = 'application/json';
+      localVarHeaderParameter['Accept'] = 'application/json';
+
+      if (oneTimeToken != null) {
+        localVarHeaderParameter['One-Time-Token'] = String(oneTimeToken);
+      }
+      if (xFinaticEnvironment != null) {
+        localVarHeaderParameter['X-Finatic-Environment'] =
+          typeof xFinaticEnvironment === 'string'
+            ? xFinaticEnvironment
+            : JSON.stringify(xFinaticEnvironment);
+      }
+      setSearchParams(localVarUrlObj, localVarQueryParameter);
+      let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+      localVarRequestOptions.headers = {
+        ...localVarHeaderParameter,
+        ...headersFromBaseOptions,
+        ...options.headers,
+      };
+      localVarRequestOptions.data = serializeDataIfNeeded(
+        body,
+        localVarRequestOptions,
+        configuration
+      );
+
+      return {
+        url: toPathString(localVarUrlObj),
+        options: localVarRequestOptions,
+      };
+    },
+    /**
      * Get user information for a completed session.  This endpoint is designed for server SDKs to retrieve user information after successful OTP verification.   Security: - Requires valid session in ACTIVE state - Validates device fingerprint binding - Only accessible to authenticated sessions with user_id - Validates that header session_id matches path session_id
      * @summary Get Session User
      * @param {string} sessionId Session ID
@@ -121,13 +180,13 @@ export const SessionApiAxiosParamCreator = function (configuration?: Configurati
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    getSessionUser: async (
+    user: async (
       sessionId: string,
       xFinaticEnvironment?: FinaticEnvironment,
       options: RawAxiosRequestConfig = {}
     ): Promise<RequestArgs> => {
       // verify required parameter 'sessionId' is not null or undefined
-      assertParamExists('getSessionUser', 'sessionId', sessionId);
+      assertParamExists('user', 'sessionId', sessionId);
       const localVarPath = `/api/v1/session/{sessionId}/user`.replace(
         `{${'sessionId'}}`,
         encodeURIComponent(String(sessionId))
@@ -171,65 +230,6 @@ export const SessionApiAxiosParamCreator = function (configuration?: Configurati
         options: localVarRequestOptions,
       };
     },
-    /**
-     * Start a session with a one-time token.
-     * @summary Start Session
-     * @param {string} oneTimeToken One-time use token obtained from init_session endpoint to authenticate and start the session
-     * @param {FinaticEnvironment} [xFinaticEnvironment] Select the Finatic environment for account-first v1 calls. Defaults to the API-key environment when omitted.
-     * @param {SessionStartRequest | null} [sessionStartRequest] Session start request containing optional user ID to associate with the session
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    startSession: async (
-      oneTimeToken: string,
-      xFinaticEnvironment?: FinaticEnvironment,
-      sessionStartRequest?: SessionStartRequest | null,
-      options: RawAxiosRequestConfig = {}
-    ): Promise<RequestArgs> => {
-      // verify required parameter 'oneTimeToken' is not null or undefined
-      assertParamExists('startSession', 'oneTimeToken', oneTimeToken);
-      const localVarPath = `/api/v1/session/start`;
-      // use dummy base URL string because the URL constructor only accepts absolute URLs.
-      const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-      let baseOptions;
-      if (configuration) {
-        baseOptions = configuration.baseOptions;
-      }
-
-      const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options };
-      const localVarHeaderParameter = {} as any;
-      const localVarQueryParameter = {} as any;
-
-      localVarHeaderParameter['Content-Type'] = 'application/json';
-      localVarHeaderParameter['Accept'] = 'application/json';
-
-      if (oneTimeToken != null) {
-        localVarHeaderParameter['One-Time-Token'] = String(oneTimeToken);
-      }
-      if (xFinaticEnvironment != null) {
-        localVarHeaderParameter['X-Finatic-Environment'] =
-          typeof xFinaticEnvironment === 'string'
-            ? xFinaticEnvironment
-            : JSON.stringify(xFinaticEnvironment);
-      }
-      setSearchParams(localVarUrlObj, localVarQueryParameter);
-      let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-      localVarRequestOptions.headers = {
-        ...localVarHeaderParameter,
-        ...headersFromBaseOptions,
-        ...options.headers,
-      };
-      localVarRequestOptions.data = serializeDataIfNeeded(
-        sessionStartRequest,
-        localVarRequestOptions,
-        configuration
-      );
-
-      return {
-        url: toPathString(localVarUrlObj),
-        options: localVarRequestOptions,
-      };
-    },
   };
 };
 
@@ -247,21 +247,51 @@ export const SessionApiFp = function (configuration?: Configuration) {
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    async getPortalUrl(
+    async portalUrl(
       sessionId: string,
       xFinaticEnvironment?: FinaticEnvironment,
       options?: RawAxiosRequestConfig
-    ): Promise<
-      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<PortalUrlResponseEnvelope>
-    > {
-      const localVarAxiosArgs = await localVarAxiosParamCreator.getPortalUrl(
+    ): Promise<(axios?: AxiosInstance, basePath?: string) => Promise<PortalUrlResponse>> {
+      const localVarAxiosArgs = await localVarAxiosParamCreator.portalUrl(
         sessionId,
         xFinaticEnvironment,
         options
       );
       const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
       const localVarOperationServerBasePath =
-        operationServerMap['SessionApi.getPortalUrl']?.[localVarOperationServerIndex]?.url;
+        operationServerMap['SessionApi.portalUrl']?.[localVarOperationServerIndex]?.url;
+      return (axios, basePath) =>
+        createRequestFunction(
+          localVarAxiosArgs,
+          globalAxios,
+          BASE_PATH,
+          configuration
+        )(axios, localVarOperationServerBasePath || basePath);
+    },
+    /**
+     * Start a session with a one-time token.
+     * @summary Start Session
+     * @param {string} oneTimeToken One-time use token obtained from init_session endpoint to authenticate and start the session
+     * @param {FinaticEnvironment} [xFinaticEnvironment] Select the Finatic environment for account-first v1 calls. Defaults to the API-key environment when omitted.
+     * @param {SessionStartRequest | null} [body] Session start request containing optional user ID to associate with the session
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    async start(
+      oneTimeToken: string,
+      xFinaticEnvironment?: FinaticEnvironment,
+      body?: SessionStartRequest | null,
+      options?: RawAxiosRequestConfig
+    ): Promise<(axios?: AxiosInstance, basePath?: string) => Promise<SessionResponseData>> {
+      const localVarAxiosArgs = await localVarAxiosParamCreator.start(
+        oneTimeToken,
+        xFinaticEnvironment,
+        body,
+        options
+      );
+      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+      const localVarOperationServerBasePath =
+        operationServerMap['SessionApi.start']?.[localVarOperationServerIndex]?.url;
       return (axios, basePath) =>
         createRequestFunction(
           localVarAxiosArgs,
@@ -278,55 +308,19 @@ export const SessionApiFp = function (configuration?: Configuration) {
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    async getSessionUser(
+    async user(
       sessionId: string,
       xFinaticEnvironment?: FinaticEnvironment,
       options?: RawAxiosRequestConfig
-    ): Promise<
-      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<SessionUserResponseEnvelope>
-    > {
-      const localVarAxiosArgs = await localVarAxiosParamCreator.getSessionUser(
+    ): Promise<(axios?: AxiosInstance, basePath?: string) => Promise<SessionUserResponse>> {
+      const localVarAxiosArgs = await localVarAxiosParamCreator.user(
         sessionId,
         xFinaticEnvironment,
         options
       );
       const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
       const localVarOperationServerBasePath =
-        operationServerMap['SessionApi.getSessionUser']?.[localVarOperationServerIndex]?.url;
-      return (axios, basePath) =>
-        createRequestFunction(
-          localVarAxiosArgs,
-          globalAxios,
-          BASE_PATH,
-          configuration
-        )(axios, localVarOperationServerBasePath || basePath);
-    },
-    /**
-     * Start a session with a one-time token.
-     * @summary Start Session
-     * @param {string} oneTimeToken One-time use token obtained from init_session endpoint to authenticate and start the session
-     * @param {FinaticEnvironment} [xFinaticEnvironment] Select the Finatic environment for account-first v1 calls. Defaults to the API-key environment when omitted.
-     * @param {SessionStartRequest | null} [sessionStartRequest] Session start request containing optional user ID to associate with the session
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    async startSession(
-      oneTimeToken: string,
-      xFinaticEnvironment?: FinaticEnvironment,
-      sessionStartRequest?: SessionStartRequest | null,
-      options?: RawAxiosRequestConfig
-    ): Promise<
-      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<SessionResponseDataEnvelope>
-    > {
-      const localVarAxiosArgs = await localVarAxiosParamCreator.startSession(
-        oneTimeToken,
-        xFinaticEnvironment,
-        sessionStartRequest,
-        options
-      );
-      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-      const localVarOperationServerBasePath =
-        operationServerMap['SessionApi.startSession']?.[localVarOperationServerIndex]?.url;
+        operationServerMap['SessionApi.user']?.[localVarOperationServerIndex]?.url;
       return (axios, basePath) =>
         createRequestFunction(
           localVarAxiosArgs,
@@ -351,60 +345,60 @@ export const SessionApiFactory = function (
     /**
      * Get a portal URL with token for a session.  The session must be in ACTIVE or AUTHENTICATING state and the request must come from the same device that initiated the session. Device info is automatically validated from the request.
      * @summary Get Portal Url
-     * @param {SessionApiGetPortalUrlRequest} requestParameters Request parameters.
+     * @param {SessionApiPortalUrlRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    getPortalUrl(
-      requestParameters: SessionApiGetPortalUrlRequest,
+    portalUrl(
+      requestParameters: SessionApiPortalUrlRequest,
       options?: RawAxiosRequestConfig
-    ): AxiosPromise<PortalUrlResponseEnvelope> {
+    ): Promise<PortalUrlResponse> {
       return localVarFp
-        .getPortalUrl(requestParameters.sessionId, requestParameters.xFinaticEnvironment, options)
-        .then((request) => request(axios, basePath));
-    },
-    /**
-     * Get user information for a completed session.  This endpoint is designed for server SDKs to retrieve user information after successful OTP verification.   Security: - Requires valid session in ACTIVE state - Validates device fingerprint binding - Only accessible to authenticated sessions with user_id - Validates that header session_id matches path session_id
-     * @summary Get Session User
-     * @param {SessionApiGetSessionUserRequest} requestParameters Request parameters.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    getSessionUser(
-      requestParameters: SessionApiGetSessionUserRequest,
-      options?: RawAxiosRequestConfig
-    ): AxiosPromise<SessionUserResponseEnvelope> {
-      return localVarFp
-        .getSessionUser(requestParameters.sessionId, requestParameters.xFinaticEnvironment, options)
+        .portalUrl(requestParameters.sessionId, requestParameters.xFinaticEnvironment, options)
         .then((request) => request(axios, basePath));
     },
     /**
      * Start a session with a one-time token.
      * @summary Start Session
-     * @param {SessionApiStartSessionRequest} requestParameters Request parameters.
+     * @param {SessionApiStartRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    startSession(
-      requestParameters: SessionApiStartSessionRequest,
+    start(
+      requestParameters: SessionApiStartRequest,
       options?: RawAxiosRequestConfig
-    ): AxiosPromise<SessionResponseDataEnvelope> {
+    ): Promise<SessionResponseData> {
       return localVarFp
-        .startSession(
+        .start(
           requestParameters.oneTimeToken,
           requestParameters.xFinaticEnvironment,
-          requestParameters.sessionStartRequest,
+          requestParameters.body,
           options
         )
+        .then((request) => request(axios, basePath));
+    },
+    /**
+     * Get user information for a completed session.  This endpoint is designed for server SDKs to retrieve user information after successful OTP verification.   Security: - Requires valid session in ACTIVE state - Validates device fingerprint binding - Only accessible to authenticated sessions with user_id - Validates that header session_id matches path session_id
+     * @summary Get Session User
+     * @param {SessionApiUserRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    user(
+      requestParameters: SessionApiUserRequest,
+      options?: RawAxiosRequestConfig
+    ): Promise<SessionUserResponse> {
+      return localVarFp
+        .user(requestParameters.sessionId, requestParameters.xFinaticEnvironment, options)
         .then((request) => request(axios, basePath));
     },
   };
 };
 
 /**
- * Request parameters for getPortalUrl operation in SessionApi.
+ * Request parameters for portalUrl operation in SessionApi.
  */
-export interface SessionApiGetPortalUrlRequest {
+export interface SessionApiPortalUrlRequest {
   /**
    * Session ID
    */
@@ -417,24 +411,9 @@ export interface SessionApiGetPortalUrlRequest {
 }
 
 /**
- * Request parameters for getSessionUser operation in SessionApi.
+ * Request parameters for start operation in SessionApi.
  */
-export interface SessionApiGetSessionUserRequest {
-  /**
-   * Session ID
-   */
-  readonly sessionId: string;
-
-  /**
-   * Select the Finatic environment for account-first v1 calls. Defaults to the API-key environment when omitted.
-   */
-  readonly xFinaticEnvironment?: FinaticEnvironment;
-}
-
-/**
- * Request parameters for startSession operation in SessionApi.
- */
-export interface SessionApiStartSessionRequest {
+export interface SessionApiStartRequest {
   /**
    * One-time use token obtained from init_session endpoint to authenticate and start the session
    */
@@ -448,7 +427,22 @@ export interface SessionApiStartSessionRequest {
   /**
    * Session start request containing optional user ID to associate with the session
    */
-  readonly sessionStartRequest?: SessionStartRequest | null;
+  readonly body?: SessionStartRequest | null;
+}
+
+/**
+ * Request parameters for user operation in SessionApi.
+ */
+export interface SessionApiUserRequest {
+  /**
+   * Session ID
+   */
+  readonly sessionId: string;
+
+  /**
+   * Select the Finatic environment for account-first v1 calls. Defaults to the API-key environment when omitted.
+   */
+  readonly xFinaticEnvironment?: FinaticEnvironment;
 }
 
 /**
@@ -458,53 +452,44 @@ export class SessionApi extends BaseAPI {
   /**
    * Get a portal URL with token for a session.  The session must be in ACTIVE or AUTHENTICATING state and the request must come from the same device that initiated the session. Device info is automatically validated from the request.
    * @summary Get Portal Url
-   * @param {SessionApiGetPortalUrlRequest} requestParameters Request parameters.
+   * @param {SessionApiPortalUrlRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
    * @throws {RequiredError}
    */
-  public getPortalUrl(
-    requestParameters: SessionApiGetPortalUrlRequest,
-    options?: RawAxiosRequestConfig
-  ) {
+  public portalUrl(requestParameters: SessionApiPortalUrlRequest, options?: RawAxiosRequestConfig) {
     return SessionApiFp(this.configuration)
-      .getPortalUrl(requestParameters.sessionId, requestParameters.xFinaticEnvironment, options)
-      .then((request) => request(this.axios, this.basePath));
-  }
-
-  /**
-   * Get user information for a completed session.  This endpoint is designed for server SDKs to retrieve user information after successful OTP verification.   Security: - Requires valid session in ACTIVE state - Validates device fingerprint binding - Only accessible to authenticated sessions with user_id - Validates that header session_id matches path session_id
-   * @summary Get Session User
-   * @param {SessionApiGetSessionUserRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   */
-  public getSessionUser(
-    requestParameters: SessionApiGetSessionUserRequest,
-    options?: RawAxiosRequestConfig
-  ) {
-    return SessionApiFp(this.configuration)
-      .getSessionUser(requestParameters.sessionId, requestParameters.xFinaticEnvironment, options)
+      .portalUrl(requestParameters.sessionId, requestParameters.xFinaticEnvironment, options)
       .then((request) => request(this.axios, this.basePath));
   }
 
   /**
    * Start a session with a one-time token.
    * @summary Start Session
-   * @param {SessionApiStartSessionRequest} requestParameters Request parameters.
+   * @param {SessionApiStartRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
    * @throws {RequiredError}
    */
-  public startSession(
-    requestParameters: SessionApiStartSessionRequest,
-    options?: RawAxiosRequestConfig
-  ) {
+  public start(requestParameters: SessionApiStartRequest, options?: RawAxiosRequestConfig) {
     return SessionApiFp(this.configuration)
-      .startSession(
+      .start(
         requestParameters.oneTimeToken,
         requestParameters.xFinaticEnvironment,
-        requestParameters.sessionStartRequest,
+        requestParameters.body,
         options
       )
+      .then((request) => request(this.axios, this.basePath));
+  }
+
+  /**
+   * Get user information for a completed session.  This endpoint is designed for server SDKs to retrieve user information after successful OTP verification.   Security: - Requires valid session in ACTIVE state - Validates device fingerprint binding - Only accessible to authenticated sessions with user_id - Validates that header session_id matches path session_id
+   * @summary Get Session User
+   * @param {SessionApiUserRequest} requestParameters Request parameters.
+   * @param {*} [options] Override http request option.
+   * @throws {RequiredError}
+   */
+  public user(requestParameters: SessionApiUserRequest, options?: RawAxiosRequestConfig) {
+    return SessionApiFp(this.configuration)
+      .user(requestParameters.sessionId, requestParameters.xFinaticEnvironment, options)
       .then((request) => request(this.axios, this.basePath));
   }
 }

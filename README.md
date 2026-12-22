@@ -42,9 +42,8 @@ await finatic.openPortal({
   onEvent: async (eventName, payload) => {
     if (eventName !== 'account.grant.created') return;
     const grant = payload as { accountId?: string };
-    const accounts = await finatic.v1.listAccounts({ includeSyncStatus: true });
-    const ready = accounts.success?.data ?? [];
-    console.log('Grant created for', grant.accountId, 'accounts', ready);
+    const accounts = await finatic.accounts.list();
+    console.log('Grant created for', grant.accountId, 'accounts', accounts);
   },
 });
 ```
@@ -101,7 +100,26 @@ unexpected fields (including secret-bearing fields), and invalid readiness
 claims are dropped. Existing broad `(eventName: string, payload?: unknown)`
 handlers remain assignable, and non-lifecycle events continue to be forwarded.
 
-Client data methods return the wire envelope `{ success, error, warning }` (not `{ data, errors }`).
+### Call shape
+
+Every API operation is `finatic.<group>.<method>(...)`, and the same names exist in every Finatic SDK
+(Node and Python use their own casing: `finatic.analytics.realized_pnl(account_id)`):
+
+```ts
+const accounts = await finatic.accounts.list();
+const orders = await finatic.orders.list({ accountId });
+const fills = await finatic.orders.fills({ accountId, orderId });
+const positions = await finatic.positions.list({ accountId });
+const pnl = await finatic.analytics.realizedPnl({ accountId });
+```
+
+A call resolves to the data itself (no envelope) and throws `FinaticError` on failure. Generated methods take one
+request object; request bodies are always `body`. A list result also carries its paging metadata:
+`pageMeta(orders)` returns `{ has_more, next_page_token, next_offset }` (`{}` when there is none).
+Groups: `accounts`, `accountGrants`, `balances`, `orders`, `fills`, `positions`, `transactions`, `holdings`,
+`analytics` (one account), `portfolio` (all readable accounts), `integrations`, `session`. Query-parameter enums
+(`ValueHistoryGroupByEnum`, `OrderSchemaActionEnum`, ...) are exported from the package root. Upgrading from 2.x:
+see [MIGRATION.md](MIGRATION.md).
 
 ### Exact instrument descriptors
 
@@ -118,8 +136,8 @@ import {
   type FDXBrokerPosition,
 } from '@finatic/client';
 
-const result = await finatic.v1.listPositions({ accountId: 'account-id' });
-const position: FDXBrokerPosition | undefined = result.success?.data[0];
+const positions = await finatic.positions.list({ accountId: 'account-id' });
+const position: FDXBrokerPosition | undefined = positions[0];
 
 if (
   position?.instrument?.future?.identityQuality ===
@@ -128,7 +146,7 @@ if (
   console.log(position.instrument.finaticInstrumentId, position.instrument.future.contractCode);
 }
 
-await finatic.v1.createAccountOrder({
+await finatic.createAccountOrder({
   accountId: 'account-id',
   idempotencyKey: crypto.randomUUID(),
   body: {
@@ -158,18 +176,18 @@ import {
   type AccountOrderSchemaResponse,
 } from '@finatic/client';
 
-const response = await finatic.v1.getAccountOrderSchema<AccountOrderSchemaResponse>({
+const schema: AccountOrderSchemaResponse = await finatic.orders.schemas({
   accountId: 'account-id',
   action: 'place',
 });
-const capability = response.success?.data.eventContract;
+const capability = schema.eventContract;
 
 if (
   capability?.publicEnabled === true &&
   capability.accountEntitled === true &&
   capability.closingOnly !== true
 ) {
-  await finatic.v1.createAccountOrder({
+  await finatic.createAccountOrder({
     accountId: 'account-id',
     idempotencyKey: crypto.randomUUID(),
     body: {
@@ -217,7 +235,7 @@ Runnable, type-checked examples live in [`examples/`](examples/): [`quickstart.t
 
 ```ts
 // Backend (@finatic/server-node) — keep FINATIC_API_KEY here
-const token = await finatic.v1.getToken();
+const token = await finatic.getToken();
 // 90 seconds. Send token to the browser only.
 ```
 
@@ -249,10 +267,10 @@ const { token } = await fetch('https://your-backend.example.com/finatic/token').
 const finatic = await FinaticConnect.init(token, undefined, { apiEnvironment: 'sandbox' });
 
 // 3. Open Finatic Connect outside the app so the user can link a broker.
-await Linking.openURL(await finatic.v1.getPortalUrl({ mode: 'dark' }));
+await Linking.openURL(await finatic.getPortalUrl({ mode: 'dark' }));
 
 // 4. When the app is active again, read the linked accounts.
-const accounts = await finatic.v1.listAccounts();
+const accounts = await finatic.accounts.list();
 ```
 
 Realtime events work on React Native: the SDK uses the platform `WebSocket`
@@ -355,30 +373,30 @@ optional peer dependency used only by the `@finatic/client/react` entry point.
 
 | Beta route family | v1 replacement |
 |---|---|
-| `/api/beta/session/init` | Backend `v1.getToken()` / `session/init` |
+| `/api/beta/session/init` | Backend `finatic.getToken()` / `session/init` |
 | `/api/beta/session/start` | `FinaticConnect.init(oneTimeToken)` |
-| `/api/beta/session/portal` | `finatic.openPortal(...)` or backend `v1.getPortalUrl()` |
-| `/api/beta/brokers/data/accounts` | `finatic.v1.listAccounts(...)` |
-| `/api/beta/brokers/data/balances` | `finatic.v1.listBalances({ accountId })` |
-| `/api/beta/brokers/data/positions` | `finatic.v1.listPositions({ accountId })` |
-| `/api/beta/brokers/data/orders` | `finatic.v1.listOrders({ accountId })` |
-| `/api/beta/brokers/data/transactions` | `finatic.v1.listTransactions({ accountId })` |
-| `/api/beta/brokers/orders` | `finatic.v1.createAccountOrder({ accountId, body, idempotencyKey })` |
-| `/api/beta/brokers/connections` | `finatic.v1.listAccounts()` plus `finatic.v1.listAccountGrants()` |
+| `/api/beta/session/portal` | `finatic.openPortal(...)` or backend `finatic.getPortalUrl()` |
+| `/api/beta/brokers/data/accounts` | `finatic.accounts.list()` |
+| `/api/beta/brokers/data/balances` | `finatic.balances.list({ accountId })` |
+| `/api/beta/brokers/data/positions` | `finatic.positions.list({ accountId })` |
+| `/api/beta/brokers/data/orders` | `finatic.orders.list({ accountId })` |
+| `/api/beta/brokers/data/transactions` | `finatic.transactions.list({ accountId })` |
+| `/api/beta/brokers/orders` | `finatic.createAccountOrder({ accountId, body, idempotencyKey })` |
+| `/api/beta/brokers/connections` | `finatic.accounts.list()` plus `finatic.accountGrants.list()` |
 
-Connect owns portal institution/auth/consent UX. Those flows are not published methods on `finatic.v1`. Position lots are not on the v1 façade — use `listPositions`. Do not pass beta `connectionId` as `{accountId}`.
+Connect owns portal institution/auth/consent UX. Those flows are not published methods on the client. Position lots are not exposed — use `finatic.positions.list`. Do not pass beta `connectionId` as `{accountId}`.
 
 ## Paginate
 
-Account lists (`listBalances`, `listPositions`, `listTransactions`, `listOrders`)
-are keyset-paged: pass the previous response's `success.meta.next_page_token` as
+Account lists (`balances.list`, `positions.list`, `transactions.list`, `orders.list`)
+are keyset-paged: pass the previous result's `pageMeta(result).next_page_token` as
 `pageToken`, or let the iterator walk every page. Order fills are offset-paged.
 
 ```ts
-for await (const order of finatic.v1.iterateAccountResource('orders', { accountId })) {
+for await (const order of finatic.iterateAccountResource('orders', { accountId })) {
   console.log(order);
 }
-for await (const fill of finatic.v1.iterateAccountOrderFills({ accountId, orderId })) {
+for await (const fill of finatic.iterateAccountOrderFills({ accountId, orderId })) {
   console.log(fill);
 }
 ```
@@ -394,7 +412,7 @@ repeated token, or an offset that does not advance, throws a `FinaticError` with
 ```ts
 import { paginate } from '@finatic/client';
 
-for await (const fill of paginate((cursor) => finatic.v1.listAccountFills({ accountId, ...cursor }))) {
+for await (const fill of paginate((cursor) => finatic.fills.list({ accountId, ...cursor }))) {
   console.log(fill);
 }
 ```
@@ -421,7 +439,7 @@ the message and, when there was a response, its status. Cancellations are rethro
 import { FinaticError } from '@finatic/client';
 
 try {
-  await finatic.v1.listAccounts();
+  await finatic.accounts.list();
 } catch (error) {
   if (error instanceof FinaticError) {
     console.error(error.status, error.code, error.field, error.traceId, error.message);
@@ -446,9 +464,9 @@ const order = {
   action: 'buy',
   orderQty: '1', // money, price and quantity are decimal strings
   timeInForce: 'day',
-}; // the fields each account accepts: finatic.v1.getAccountOrderSchema({ accountId })
-await finatic.v1.createAccountOrder({ accountId, idempotencyKey, body: { order } });
-await finatic.v1.cancelAccountOrder({ accountId, orderId, idempotencyKey: newIdempotencyKey() });
+}; // the fields each account accepts: finatic.orders.schemas({ accountId, action: 'place' })
+await finatic.createAccountOrder({ accountId, idempotencyKey, body: { order } });
+await finatic.cancelAccountOrder({ accountId, orderId, idempotencyKey: newIdempotencyKey() });
 ```
 
 ### Decimals

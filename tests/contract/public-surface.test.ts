@@ -1,7 +1,7 @@
 /**
  * Contract tests for stable public exports.
  */
-import { FinaticConnect, V1Wrapper } from '../../src/index';
+import { FinaticConnect } from '../../src/index';
 
 describe('public surface @finatic/client', () => {
   it('exports FinaticConnect', () => {
@@ -11,25 +11,21 @@ describe('public surface @finatic/client', () => {
     expect(typeof FinaticConnect.init).toBe('function');
   });
 
-  it('exports V1Wrapper for versioned API access', () => {
-    expect(V1Wrapper).toBeDefined();
-  });
-
-  it('exposes versioned v1 API including session and account data', () => {
+  it('exposes the generated groups and the session/portal helpers on the client', () => {
     const sdk = new FinaticConnect({ token: 'test-token' } as any);
-    expect(typeof sdk.v1.startSession).toBe('function');
-    expect(typeof sdk.v1.getPortalUrl).toBe('function');
-    expect(typeof sdk.v1.listAccounts).toBe('function');
-    expect(typeof sdk.v1.listBalances).toBe('function');
-    expect(typeof sdk.v1.listPositions).toBe('function');
+    expect('v1' in sdk).toBe(false);
+    expect(typeof sdk.startSession).toBe('function');
+    expect(typeof sdk.getPortalUrl).toBe('function');
+    expect(typeof sdk.accounts.list).toBe('function');
+    expect(typeof sdk.balances.list).toBe('function');
+    expect(typeof sdk.positions.list).toBe('function');
     expect(typeof sdk.closePortal).toBe('function');
     expect(() => sdk.closePortal()).not.toThrow();
     const close = jest.fn();
     (sdk as any).portalUI = { close };
     sdk.closePortal();
     expect(close).toHaveBeenCalledTimes(1);
-    expect(typeof (sdk as unknown as Record<string, unknown>)['getPortalUrl']).toBe('undefined');
-    expect(typeof (sdk as unknown as Record<string, unknown>)['getSessionId']).toBe('undefined');
-    expect(typeof (sdk as unknown as Record<string, unknown>)['isAuthed']).toBe('undefined');
+    expect(typeof sdk.getSessionId).toBe('function');
+    expect(typeof sdk.isAuthed).toBe('function');
   });
 });

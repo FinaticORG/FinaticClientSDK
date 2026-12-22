@@ -5,8 +5,21 @@ import {
   parseRetryAfter,
 } from '../../src/utils/transport';
 import { SDK_HEADER_VALUE } from '../../src/version';
-import { V1Wrapper } from '../../src/wrappers/v1';
-import { Configuration } from '../../src/openapi/configuration';
+import { FinaticConnect } from '../../src/FinaticConnectCore';
+import {
+  CatalogEnvironment,
+  FDXAccountGrantBatchRevokeConfirmationEnum,
+  OrderSchemaActionEnum,
+  ValueHistoryGroupByEnum,
+} from '../../src/index';
+
+function clientFor(base: any, sdkConfig: Record<string, unknown> = {}) {
+  return new FinaticConnect({
+    token: 'one-time',
+    sdkConfig: { baseUrl: 'https://api.test', apiEnvironment: 'live', ...sdkConfig } as never,
+    axios: base,
+  });
+}
 
 function ok(data: unknown = { success: { data: [], meta: null }, error: null }) {
   return { status: 200, headers: {}, data };
@@ -64,14 +77,10 @@ describe('SDK identification header', () => {
     expect(SDK_HEADER_VALUE).toMatch(/^@finatic\/client\/\d+\.\d+\.\d+/);
   });
 
-  it('is sent by generated wrapper calls', async () => {
+  it('is sent by generated calls', async () => {
     const base = makeBase([ok()]);
-    const wrapper = new V1Wrapper(
-      new Configuration({ basePath: 'https://api.test' }),
-      { apiEnvironment: 'live' } as any,
-      base
-    );
-    await wrapper.listPositions({ accountId: 'acct_1' });
+    const wrapper = clientFor(base);
+    await wrapper.positions.list({ accountId: 'acct_1' });
     expect(base.request.mock.calls[0][0].headers['X-Finatic-SDK']).toBe(SDK_HEADER_VALUE);
   });
 
@@ -203,11 +212,7 @@ describe('order fills pagination', () => {
       ok({ success: { data: [{ id: 1 }, { id: 2 }], meta: { has_more: true, next_offset: 2 } } }),
       ok({ success: { data: [{ id: 3 }], meta: { has_more: false, next_offset: null } } }),
     ]);
-    const wrapper = new V1Wrapper(
-      new Configuration({ basePath: 'https://api.test' }),
-      { apiEnvironment: 'live' } as any,
-      base
-    );
+    const wrapper = clientFor(base);
     const rows: unknown[] = [];
     for await (const row of wrapper.iterateAccountOrderFills({
       accountId: 'a',
@@ -217,15 +222,17 @@ describe('order fills pagination', () => {
       rows.push(row);
     }
     expect(rows).toEqual([{ id: 1 }, { id: 2 }, { id: 3 }]);
-    expect(base.request.mock.calls[0][0].params).toEqual({ limit: 2 });
-    expect(base.request.mock.calls[1][0].params).toEqual({ limit: 2, offset: 2 });
+    const query = (i: number) =>
+      Object.fromEntries(new URL(base.request.mock.calls[i][0].url).searchParams.entries());
+    expect(query(0)).toEqual({ limit: '2' });
+    expect(query(1)).toEqual({ limit: '2', offset: '2' });
   });
 
   it('throws PAGINATION_STALLED on a non-advancing offset, after the rows already read', async () => {
     const base = makeBase([
       ok({ success: { data: [{ id: 1 }], meta: { has_more: true, next_offset: 0 } } }),
     ]);
-    const wrapper = new V1Wrapper(undefined, { apiEnvironment: 'live' } as any, base);
+    const wrapper = clientFor(base);
     const rows: unknown[] = [];
     await expect(
       (async () => {
@@ -243,7 +250,7 @@ describe('order fills pagination', () => {
 
   it('throws on an API error envelope', async () => {
     const base = makeBase([ok({ success: null, error: { code: 'NOT_FOUND', message: 'nope' } })]);
-    const wrapper = new V1Wrapper(undefined, { apiEnvironment: 'live' } as any, base);
+    const wrapper = clientFor(base);
     const iterate = async () => {
       for await (const _row of wrapper.iterateAccountOrderFills({ accountId: 'a', orderId: 'o' })) {
         // drain
@@ -253,14 +260,10 @@ describe('order fills pagination', () => {
   });
 });
 
-describe('portfolio, fills and catalog facade methods', () => {
+describe('portfolio, analytics, fills and catalog calls', () => {
   function wrapperFor(results: unknown[]) {
     const base = makeBase(results);
-    const wrapper = new V1Wrapper(
-      new Configuration({ basePath: 'https://api.test' }),
-      { apiEnvironment: 'live' } as any,
-      base
-    );
+    const wrapper = clientFor(base);
     const call = (index: number) => {
       const request = base.request.mock.calls[index][0];
       const url = new URL(request.url);
@@ -275,15 +278,18 @@ describe('portfolio, fills and catalog facade methods', () => {
 
   it('calls history, allocation and realized P&L routes with their query', async () => {
     const { wrapper, call } = wrapperFor(Array.from({ length: 6 }, () => ok()));
-    await wrapper.getAccountsValueHistory({ startDate: '2026-01-01', groupBy: 'account' });
-    await wrapper.getAccountValueHistory({ accountId: 'a', endDate: '2026-02-01' });
-    await wrapper.getAccountsAllocation({ asOf: '2026-03-01' });
-    await wrapper.getAccountAllocation({ accountId: 'a' });
-    await wrapper.getAccountsRealizedPnl({ startDate: '2026-01-01' });
-    await wrapper.getAccountRealizedPnl({ accountId: 'a' });
+    await wrapper.portfolio.valueHistory({
+      startDate: '2026-01-01',
+      groupBy: ValueHistoryGroupByEnum.Account,
+    });
+    await wrapper.analytics.valueHistory({ accountId: 'a', endDate: '2026-02-01' });
+    await wrapper.portfolio.allocation({ asOf: '2026-03-01' });
+    await wrapper.analytics.allocation({ accountId: 'a' });
+    await wrapper.portfolio.realizedPnl({ startDate: '2026-01-01' });
+    await wrapper.analytics.realizedPnl({ accountId: 'a' });
     expect(call(0)).toMatchObject({
       path: '/api/v1/accounts/history',
-      query: { startDate: '2026-01-01', groupBy: 'account' },
+      query: { startDate: '2026-01-01', groupBy: ValueHistoryGroupByEnum.Account },
     });
     expect(call(1)).toMatchObject({
       path: '/api/v1/accounts/a/history',
@@ -323,29 +329,37 @@ describe('portfolio, fills and catalog facade methods', () => {
 
   it('batch revokes grants with an idempotency key and rejects a missing one', async () => {
     const { wrapper, call } = wrapperFor([ok()]);
-    const body = { grantIds: ['g1'], declaredCount: 1, confirmation: 'REVOKE 1 GRANTS' };
-    await expect(wrapper.batchRevokeAccountGrants({ body, idempotencyKey: ' ' })).rejects.toThrow(
-      'idempotencyKey'
-    );
-    await wrapper.batchRevokeAccountGrants({ body, idempotencyKey: 'k1' });
+    const body = {
+      grantIds: ['g1'],
+      declaredCount: 1,
+      confirmation: FDXAccountGrantBatchRevokeConfirmationEnum.RevokeListedGrants,
+    };
+    await expect(
+      wrapper.accountGrants.batchRevoke({ body, idempotencyKey: undefined as never })
+    ).rejects.toThrow('idempotencyKey');
+    await wrapper.accountGrants.batchRevoke({ body, idempotencyKey: 'k1' });
     const { request, path } = call(0);
     expect(request.method).toBe('POST');
     expect(path).toBe('/api/v1/account-grants/batch-revoke');
-    expect(request.data).toEqual(body);
+    expect(JSON.parse(request.data)).toEqual(body);
     expect(request.headers['Idempotency-Key']).toBe('k1');
   });
 
   it('reads the public catalog and a broker order schema', async () => {
     const { wrapper, call } = wrapperFor([ok(), ok()]);
-    await wrapper.listIntegrations({ environment: 'sandbox' });
-    await wrapper.getPublicOrderSchema({ broker: 'alpaca', action: 'place', assetType: 'equity' });
+    await wrapper.integrations.list({ environment: CatalogEnvironment.Sandbox });
+    await wrapper.integrations.orderSchema({
+      broker: 'alpaca',
+      action: OrderSchemaActionEnum.Place,
+      assetType: 'equity',
+    });
     expect(call(0)).toMatchObject({
       path: '/api/v1/integrations',
       query: { environment: 'sandbox' },
     });
     expect(call(1)).toMatchObject({
       path: '/api/v1/integrations/alpaca/order-schema',
-      query: { action: 'place', assetType: 'equity' },
+      query: { action: OrderSchemaActionEnum.Place, assetType: 'equity' },
     });
   });
 });

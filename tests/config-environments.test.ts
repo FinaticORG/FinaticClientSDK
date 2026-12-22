@@ -38,7 +38,7 @@ describe('SDK environment configuration', () => {
       token: 'synthetic-one-time-token',
       sdkConfig: { environment: 'production', headers: { 'x-existing': 'kept' } },
     });
-    const previousClient = finatic.v1;
+    const previousClient = finatic.orders;
     const previousConfig = finatic.getConfig();
     expect((finatic as any).config.basePath).toBe('https://api.finatic.dev');
 
@@ -46,7 +46,7 @@ describe('SDK environment configuration', () => {
 
     expect(updated.baseUrl).toBe('https://api-staging.finatic.dev');
     expect((finatic as any).config.basePath).toBe('https://api-staging.finatic.dev');
-    expect(finatic.v1).not.toBe(previousClient);
+    expect(finatic.orders).not.toBe(previousClient);
     expect(updated.headers).toEqual({ 'x-existing': 'kept', 'x-new': 'added' });
     expect(updated.apiEnvironment).toBe(previousConfig.apiEnvironment);
     expect(previousConfig.baseUrl).toBe('https://api.finatic.dev');

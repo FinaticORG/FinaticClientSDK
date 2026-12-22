@@ -13,4 +13,5 @@ export * from '../core/response-utils';
 export * from './events';
 export * from './transport';
 export * from './pagination';
+export * from './envelope';
 export * from './idempotency';
