@@ -13,6 +13,7 @@ import type { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
 
 import { parseJsonLossless } from '../core/decimal';
 import { toFinaticError } from './error-handling';
+import { unwrapEnvelope } from './envelope';
 import { SDK_HEADER_NAME, SDK_HEADER_VALUE } from '../version';
 
 export const DEFAULT_MAX_RETRIES = 3;
@@ -34,6 +35,13 @@ export interface FinaticTransportOptions {
   random?: () => number;
   /** Injected for tests; epoch milliseconds. */
   now?: () => number;
+  /**
+   * Resolve each call to the envelope's `success.data` (list results carry `meta`, see
+   * `pageMeta`) and throw `FinaticError` for an envelope that carries `error`. Off by default.
+   */
+  unwrapEnvelope?: boolean;
+  /** Headers added to every request unless the call already set them (session id, request id, environment). */
+  defaultHeaders?: () => Record<string, string>;
 }
 
 type HeaderBag = Record<string, unknown>;
@@ -149,7 +157,14 @@ export function createFinaticTransport(
   const request = async <T = unknown, R = AxiosResponse<T>>(
     config: AxiosRequestConfig
   ): Promise<R> => {
-    const headers = { ...plainHeaders(config.headers), [SDK_HEADER_NAME]: SDK_HEADER_VALUE };
+    const callHeaders = plainHeaders(config.headers);
+    const added: Record<string, string> = {};
+    for (const [name, value] of Object.entries(options.defaultHeaders?.() ?? {})) {
+      if (headerValue(callHeaders, name) === undefined) {
+        added[name] = value;
+      }
+    }
+    const headers = { ...added, ...callHeaders, [SDK_HEADER_NAME]: SDK_HEADER_VALUE };
     const sendConfig: AxiosRequestConfig = {
       transformResponse: [parseDecimalSafe],
       ...config,
@@ -192,6 +207,9 @@ export function createFinaticTransport(
       if (delay === undefined) {
         if (failure !== undefined) {
           throw isCancellation((failure ?? {}) as ErrorLike) ? failure : toFinaticError(failure);
+        }
+        if (options.unwrapEnvelope && response) {
+          return unwrapEnvelope(response.data, response.status) as R;
         }
         return response as R;
       }

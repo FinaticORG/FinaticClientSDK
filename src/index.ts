@@ -1,17 +1,33 @@
 /**
  * Main SDK entry point.
  *
- * Hand-authored exports compose ``src/openapi/`` (OpenAPI Generator output) with wrappers and utilities.
+ * Hand-authored exports compose ``src/openapi/`` (OpenAPI Generator output) with helpers and utilities.
  *
  * Regenerate: ``make openapi-generate`` from the Finatic workspace root.
  */
 
-// Re-export SDK wrappers/utilities/config
-export * from './wrappers';
+// Re-export helpers/utilities/config
+export * from './helpers';
 export * from './utils';
 export * from './config';
 export { SDK_HEADER_NAME, SDK_HEADER_VALUE, SDK_PACKAGE_NAME, SDK_VERSION } from './version';
-export { AccountOrderSchemaResponseActionEnum, FDXAssetType } from './openapi/models';
+export {
+  AccountOrderSchemaResponseActionEnum,
+  CatalogEnvironment,
+  FDXAccountGrantBatchRevokeConfirmationEnum,
+  FDXAssetType,
+} from './openapi/models';
+// Query-parameter enums of the generated operations (`finatic.portfolio.valueHistory({ groupBy })`).
+export { OrderSchemaActionEnum } from './openapi/api/integrations-api';
+export {
+  AllocationAccountModeEnum,
+  BehaviorAccountModeEnum,
+  ConcentrationAccountModeEnum,
+  RealizedPnlAccountModeEnum,
+  RiskAdjustedAccountModeEnum,
+  ValueHistoryAccountModeEnum,
+  ValueHistoryGroupByEnum,
+} from './openapi/api/portfolio-api';
 export {
   EVENT_CONTRACT_ORDER_ASSET_TYPE,
   EventContractOrderValidationError,
@@ -20,8 +36,8 @@ export {
   normalizeOrderAssetTypeBody,
   prepareEventContractOrderBody,
   toOrderAssetTypeWire,
-} from './wrappers/v1';
-export type { OrderAssetType } from './wrappers/v1';
+} from './helpers/orders';
+export type { OrderAssetType } from './helpers/orders';
 export type {
   AccountOrderSchemaResponse,
   EventContractCapabilityResponse,

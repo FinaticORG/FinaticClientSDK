@@ -8,6 +8,7 @@ import axios from 'axios';
 import vectors from '../conformance/decimal.json';
 import { RealtimeClient } from '../../src';
 import { AccountsApi } from '../../src/openapi/api/accounts-api';
+import { OrdersApi } from '../../src/openapi/api/orders-api';
 import { Configuration } from '../../src/openapi/configuration';
 import { createFinaticTransport } from '../../src/utils/transport';
 import { canonicalDecimal, parseJsonLossless, stringifyJsonLossless } from '../../src/core/decimal';
@@ -52,8 +53,13 @@ function api(reply: (config: { data?: unknown }) => string) {
     },
   });
   // the adapter hands back text; axios applies the request's transformResponse to it
-  const transport = createFinaticTransport(instance, { maxRetries: 0 });
-  return { accounts: new AccountsApi(new Configuration({}), 'https://api.test', transport), sent };
+  const transport = createFinaticTransport(instance, { maxRetries: 0, unwrapEnvelope: true });
+  const configuration = new Configuration({});
+  return {
+    accounts: new AccountsApi(configuration, 'https://api.test', transport),
+    orders: new OrdersApi(configuration, 'https://api.test', transport),
+    sent,
+  };
 }
 
 describe('decimal vectors: parser', () => {
@@ -77,8 +83,7 @@ describe('decimal vectors: parser', () => {
 describe('decimal vectors: REST response', () => {
   it.each(CASES)('$name', async (c) => {
     const { accounts } = api(() => `{"success":{"data":${c.json}}}`);
-    const response = await accounts.listAccounts();
-    check(c, (response.data as unknown as { success: { data: unknown } }).success.data);
+    check(c, await accounts.list());
   });
 });
 
@@ -121,14 +126,14 @@ describe('decimal vectors: realtime frame', () => {
 
 describe('decimal vectors: serialize', () => {
   it.each(vectors.serialize)('$name', async (c) => {
-    const { accounts, sent } = api(() => '{"success":{"data":{}}}');
-    await accounts.placeOrder({
-      accountId: 'a1',
-      idempotencyKey: 'k1',
-      accountOrderCommandRequest: {
+    const { orders, sent } = api(() => '{"success":{"data":{}}}');
+    await orders.place(
+      'a1',
+      {
         order: { symbol: 'X', quantity: c.value, price: c.value, limitPrice: c.value },
       } as never,
-    });
+      { idempotencyKey: 'k1' }
+    );
     const raw = String(sent[0]!.data);
     expect(raw).toContain(`"price":${c.expect_wire_number}`);
     expect(raw).toContain(`"quantity":${c.expect_wire_number}`);
@@ -136,14 +141,19 @@ describe('decimal vectors: serialize', () => {
   });
 
   it.each(vectors.serialize_float)('float $name', async (c) => {
-    const { accounts, sent } = api(() => '{"success":{"data":{}}}');
-    await accounts.placeOrder({
-      accountId: 'a1',
-      idempotencyKey: 'k1',
-      accountOrderCommandRequest: {
-        order: { symbol: 'X', quantity: Number(c.double), price: Number(c.double), orderQty: Number(c.double) },
+    const { orders, sent } = api(() => '{"success":{"data":{}}}');
+    await orders.place(
+      'a1',
+      {
+        order: {
+          symbol: 'X',
+          quantity: Number(c.double),
+          price: Number(c.double),
+          orderQty: Number(c.double),
+        },
       } as never,
-    });
+      { idempotencyKey: 'k1' }
+    );
     const raw = String(sent[0]!.data);
     expect(raw).toContain(`"price":${c.expect_wire_number},`);
     expect(raw).toContain(`"quantity":${c.expect_wire_number},`);

@@ -3,7 +3,6 @@ import WebSocket from 'ws';
 
 import { FinaticConnect, RealtimeClient } from '../../src';
 import { Configuration } from '../../src/openapi/configuration';
-import { V1Wrapper } from '../../src/wrappers/v1';
 
 export class FakeSocket {
   static instances: FakeSocket[] = [];
@@ -515,14 +514,14 @@ describe('realtime ticket and FinaticConnect.realtime()', () => {
       },
       error: null,
     });
-    const v1 = new V1Wrapper(
-      new Configuration({ basePath: 'https://api.test' }),
-      { apiEnvironment: 'sandbox' } as any,
-      axios
-    );
+    const v1 = new FinaticConnect({
+      token: 'one-time',
+      sdkConfig: { baseUrl: 'https://api.test', apiEnvironment: 'sandbox' } as never,
+      axios,
+    });
     v1.setSessionContext('session_1', 'company_1', 'csrf_1');
 
-    await expect(v1.createRealtimeTicket()).resolves.toEqual({
+    await expect((v1 as any).createRealtimeTicket()).resolves.toEqual({
       ticket: 'jws',
       url: 'wss://realtime.test/v1/stream',
       expiresAt: 'soon',
@@ -542,15 +541,18 @@ describe('realtime ticket and FinaticConnect.realtime()', () => {
   });
 
   it('rejects an empty ticket response', async () => {
-    const v1 = new V1Wrapper(undefined, undefined, axiosLike({ error: { message: 'no user' } }));
-    await expect(v1.createRealtimeTicket()).rejects.toThrow('no user');
+    const v1 = new FinaticConnect({
+      token: 'one-time',
+      axios: axiosLike({ error: { message: 'no user' } }),
+    });
+    await expect((v1 as any).createRealtimeTicket()).rejects.toThrow('no user');
   });
 
-  it('shares one client per instance and fetches tickets through v1', async () => {
+  it('shares one client per instance and fetches tickets through the client', async () => {
     const sdk = new FinaticConnect({ token: 'one-time' });
     expect(sdk.realtime({ WebSocket: FakeSocket })).toBe(sdk.realtime());
     const createRealtimeTicket = jest
-      .spyOn(sdk.v1, 'createRealtimeTicket')
+      .spyOn(sdk as any, 'createRealtimeTicket')
       .mockResolvedValue({ ticket: 't', url: 'wss://realtime.test/v1/stream', expiresAt: '' });
     FakeSocket.instances = [];
     sdk.realtime().subscribe({}, jest.fn());

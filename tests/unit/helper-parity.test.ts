@@ -1,4 +1,5 @@
 import { FinaticConnect } from '../../src';
+import { unwrapEnvelope } from '../../src/utils/envelope';
 import { getConfig } from '../../src/config';
 import {
   FinaticError,
@@ -7,8 +8,7 @@ import {
   requireIdempotencyKey,
   toFinaticError,
 } from '../../src/utils';
-import { Configuration } from '../../src/openapi/configuration';
-import { V1Wrapper } from '../../src/wrappers/v1';
+import { FinaticConnect as Client } from '../../src/FinaticConnectCore';
 
 function ok(data: unknown = { success: { data: [], meta: null }, error: null }) {
   return { status: 200, headers: {}, data };
@@ -34,11 +34,11 @@ function makeBase(results: unknown[]): any {
 }
 
 function wrapperFor(base: any) {
-  return new V1Wrapper(
-    new Configuration({ basePath: 'https://api.test' }),
-    { apiEnvironment: 'live', maxRetries: 0 } as any,
-    base
-  );
+  return new Client({
+    token: 'one-time',
+    sdkConfig: { baseUrl: 'https://api.test', apiEnvironment: 'live', maxRetries: 0 } as never,
+    axios: base,
+  });
 }
 
 describe('typed error', () => {
@@ -56,7 +56,7 @@ describe('typed error', () => {
         },
       }),
     ]);
-    const failure = wrapperFor(base).listPositions({ accountId: 'a' });
+    const failure = wrapperFor(base).positions.list('a');
     await expect(failure).rejects.toBeInstanceOf(FinaticError);
     await expect(failure).rejects.toMatchObject({
       status: 409,
@@ -102,11 +102,11 @@ describe('typed error', () => {
 describe('transport retries on typed calls', () => {
   it('retries a keyed order write on 503 and sends the Idempotency-Key', async () => {
     const base = makeBase([httpError(503, {}), ok({ success: { data: { id: 'o1' } } })]);
-    const wrapper = new V1Wrapper(
-      new Configuration({ basePath: 'https://api.test' }),
-      { apiEnvironment: 'live', maxRetries: 2 } as any,
-      base
-    );
+    const wrapper = new Client({
+      token: 'one-time',
+      sdkConfig: { baseUrl: 'https://api.test', apiEnvironment: 'live', maxRetries: 2 } as never,
+      axios: base,
+    });
     const sleep = jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void) => {
       fn();
       return 0 as never;
@@ -149,9 +149,9 @@ describe('idempotency keys', () => {
 });
 
 describe('paginate', () => {
-  const page = (data: number[], meta: Record<string, unknown> | null) => ({
-    success: { data, meta },
-  });
+  // what a list call resolves to: the rows, with the page meta reachable via pageMeta()
+  const page = (data: number[], meta: Record<string, unknown> | null) =>
+    unwrapEnvelope({ success: { data, meta } }, 200) as number[];
   async function collect<T>(it: AsyncIterable<T>): Promise<T[]> {
     const out: T[] = [];
     for await (const row of it) out.push(row);
@@ -217,7 +217,10 @@ describe('paginate', () => {
     ];
     const seen: number[] = [];
     const run = async () => {
-      for await (const row of paginate<number>(async () => pages.shift() as never)) seen.push(row);
+      for await (const row of paginate<number>(
+        async () => unwrapEnvelope(pages.shift(), 200) as number[]
+      ))
+        seen.push(row);
     };
     await expect(run()).rejects.toMatchObject({ code: 'BOOM', traceId: 'tr' });
     expect(seen).toEqual([1]);
@@ -230,8 +233,8 @@ describe('paginate', () => {
     ]);
     const wrapper = wrapperFor(base);
     const rows = await collect(
-      paginate<{ id: number }>((c) =>
-        wrapper.listAccountFills<{ id: number }[]>({ accountId: 'a', ...c })
+      paginate<{ id: number }>(
+        (c) => wrapper.fills.list('a', { ...c }) as unknown as Promise<{ id: number }[]>
       )
     );
     expect(rows).toEqual([{ id: 1 }, { id: 2 }]);
@@ -265,7 +268,7 @@ describe('axios compatibility of FinaticError', () => {
     ]);
     let caught: any;
     try {
-      await wrapperFor(base).listPositions({ accountId: 'a' });
+      await wrapperFor(base).positions.list('a');
     } catch (e) {
       caught = e;
     }
@@ -316,12 +319,14 @@ describe('X-Finatic-Environment header', () => {
 
   async function headerFor(sdkConfig: any, options?: any): Promise<unknown> {
     const base = makeBase([ok()]);
-    const wrapper = new V1Wrapper(
-      new Configuration({ basePath: 'https://api.test' }),
-      { maxRetries: 0, ...sdkConfig },
-      base
+    const wrapper = new Client({
+      token: 'one-time',
+      sdkConfig: { baseUrl: 'https://api.test', maxRetries: 0, ...sdkConfig },
+      axios: base,
+    });
+    await wrapper.accounts.list(
+      options?.environment ? { xFinaticEnvironment: options.environment } : {}
     );
-    await wrapper.listAccounts({}, options);
     const sent = base.request.mock.calls[0][0].headers ?? {};
     return sent['X-Finatic-Environment'];
   }
@@ -346,11 +351,11 @@ describe('X-Finatic-Environment header', () => {
       const base = makeBase([
         ok({ success: { data: { session_id: 's', company_id: 'c' } }, error: null }),
       ]);
-      const wrapper = new V1Wrapper(
-        new Configuration({ basePath: 'https://api.test' }),
-        { maxRetries: 0, ...sdkConfig },
-        base
-      );
+      const wrapper = new Client({
+        token: 'one-time',
+        sdkConfig: { baseUrl: 'https://api.test', maxRetries: 0, ...sdkConfig },
+        axios: base,
+      });
       await wrapper.startSession('tok');
       return (base.request.mock.calls[0][0].headers ?? {})['X-Finatic-Environment'];
     };

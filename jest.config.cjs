@@ -37,6 +37,7 @@ module.exports = {
       },
     ],
   },
+  moduleNameMapper: { '^@finatic/client$': '<rootDir>/src/index.ts' },
   moduleFileExtensions: ['ts', 'js', 'json'],
   extensionsToTreatAsEsm: [],
   coverageThreshold: {

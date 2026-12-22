@@ -14,18 +14,20 @@ Shared by all SDKs and documented once: generation from the OpenAPI contract, au
 |---|---|---|
 | `src/openapi/` | Generated `typescript-axios` client from `spec/curated/client.json` | No |
 | `src/FinaticConnect.ts`, `FinaticConnectCore.ts` | Public entry (`FinaticConnect.init`) and core runtime | Yes |
-| `src/wrappers/v1.ts` | `finatic.v1.*` domain wrappers: retries, validation, response handling | Yes |
+| `src/FinaticConnectCore.ts` | The client: one property per generated group (`finatic.orders.list`), plus the session, portal, realtime, order and pagination helpers | Yes |
+| `src/helpers/` | Order normalization (asset-type wire values, Event Contract rules) and the account risk-status types | Yes |
+| `src/utils/transport.ts`, `src/utils/envelope.ts` | The one shared transport: SDK header, session headers, retries, typed errors, and unwrapping the wire envelope to `success.data` (list results carry `pageMeta`) | Yes |
 | `src/portal/PortalUI.ts` | Iframe portal: validates message origin; `portal-success`, `portal-close` (idempotent close) and `portal-event` messages | Yes |
 | `src/react/` | React bindings | Yes |
 | `src/realtime/` | Client-specific realtime adapter: binds the event types and the browser ticket-failure handling on top of the shared core | Yes |
 | `src/core/` | Shared realtime client and decimal/enum/validation helpers: a byte-identical copy of `sdk-core-ts` (CI `core_ts.py check`), never edited here, so the adapter above cannot live inside it | No |
 | `src/contracts/` | Contract types | Yes |
 
-Generator: `typescript-axios`; `helper_schemas_all_profiles` keeps schemas the hand-written wrappers need.
+Generator: `typescript-axios` with one patched template (`scripts/templates/typescript-axios/apiInner.mustache`: operations return `Promise<Data>`, not `AxiosPromise`). Curation (`clean_names`, `unwrap_envelope`) names groups and methods from the shared `method-map.json` and makes each response schema the envelope's `success.data`; `helper_schemas_all_profiles` keeps schemas the hand-written helpers need.
 
 ## Modules and behavior
 
-`FinaticConnect.init(oneTimeToken, undefined, options)` starts the session and returns the client; `finatic.openPortal({...})` opens hosted Connect with `onSuccess`, `onEvent`, `onClose`; `finatic.v1.listAccounts(...)` and friends read account-first data. Options: `apiEnvironment` (`live`/`sandbox`), `timeout`, `maxRetries`. Env names read by the config: `FINATIC_API_URL`, `FINATIC_API_ENVIRONMENT`, `FINATIC_TIMEOUT`, `FINATIC_LOG_LEVEL`.
+`FinaticConnect.init(oneTimeToken, undefined, options)` starts the session and returns the client; `finatic.openPortal({...})` opens hosted Connect with `onSuccess`, `onEvent`, `onClose`; `finatic.accounts.list()` and the other generated groups read account-first data. Options: `apiEnvironment` (`live`/`sandbox`), `timeout`, `maxRetries`. Env names read by the config: `FINATIC_API_URL`, `FINATIC_API_ENVIRONMENT`, `FINATIC_TIMEOUT`, `FINATIC_LOG_LEVEL`.
 
 The client authenticates with a session created from a backend-issued, 90-second, single-use token (server SDK `getToken`). One-time tokens are opaque; a sandbox key yields a sandbox session. No webhook verification here: that is a server SDK concern.
 

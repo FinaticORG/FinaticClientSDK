@@ -13,10 +13,8 @@ describe('Session bootstrap contract', () => {
       sdkConfig: { portalConfig: { baseUrl: 'https://ignored-portal.example.test' } },
     });
     const returnedUrl = 'https://server-owned-portal.example.test/connect?fixture=synthetic';
-    const getPortalUrl = jest.spyOn(finatic.v1, 'getPortalUrl').mockResolvedValue(returnedUrl);
-    const getSessionId = jest
-      .spyOn(finatic.v1, 'getSessionId')
-      .mockReturnValue('synthetic-session');
+    const getPortalUrl = jest.spyOn(finatic, 'getPortalUrl').mockResolvedValue(returnedUrl);
+    const getSessionId = jest.spyOn(finatic, 'getSessionId').mockReturnValue('synthetic-session');
 
     try {
       await finatic.openPortal({ mode: 'dark' });
@@ -31,7 +29,7 @@ describe('Session bootstrap contract', () => {
     }
   });
 
-  it('uses generated SessionApi transport at the root client (not finatic.v1)', () => {
+  it('uses generated SessionApi transport at the root client (not finatic)', () => {
     const file = path.resolve(__dirname, '../../src/openapi/api/session-api.ts');
     const body = readFileSync(file, 'utf8');
     expect(body).toContain('export class SessionApi');
