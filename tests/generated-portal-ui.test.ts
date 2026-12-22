@@ -49,10 +49,8 @@ describe('Generated PortalUI coverage', () => {
       token: 'synthetic-one-time-token',
       sdkConfig: { environment: 'staging', portalConfig: { baseUrl: configuredUrl } },
     });
-    const getPortalUrl = jest.spyOn(finatic.v1, 'getPortalUrl').mockResolvedValue(returnedUrl);
-    const getSessionId = jest
-      .spyOn(finatic.v1, 'getSessionId')
-      .mockReturnValue('synthetic-session');
+    const getPortalUrl = jest.spyOn(finatic, 'getPortalUrl').mockResolvedValue(returnedUrl);
+    const getSessionId = jest.spyOn(finatic, 'getSessionId').mockReturnValue('synthetic-session');
     const onSuccess = jest.fn();
     const onEvent = jest.fn();
 
@@ -73,7 +71,7 @@ describe('Generated PortalUI coverage', () => {
       }
       expect(onSuccess).not.toHaveBeenCalled();
       expect(onEvent).not.toHaveBeenCalled();
-      expect(finatic.v1.getUserId()).toBeUndefined();
+      expect(finatic.getUserId()).toBeUndefined();
 
       portalUI.handleMessage({ origin: new URL(returnedUrl).origin, data });
       portalUI.handleMessage({
@@ -83,7 +81,7 @@ describe('Generated PortalUI coverage', () => {
       expect(onSuccess).toHaveBeenCalledTimes(1);
       expect(onSuccess).toHaveBeenCalledWith('synthetic-user');
       expect(onEvent).toHaveBeenCalledTimes(1);
-      expect(finatic.v1.getUserId()).toBe('synthetic-user');
+      expect(finatic.getUserId()).toBe('synthetic-user');
       finatic.closePortal();
     } finally {
       getPortalUrl.mockRestore();

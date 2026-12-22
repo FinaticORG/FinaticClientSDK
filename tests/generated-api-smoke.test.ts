@@ -1,4 +1,5 @@
 import { AccountsApi } from '../src/openapi/api/accounts-api';
+import { PositionsApi } from '../src/openapi/api/positions-api';
 import { SessionApi } from '../src/openapi/api/session-api';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -62,9 +63,10 @@ async function invokeApiMethods(apiCtor: ApiCtor): Promise<number> {
     }
     const params = createParamsProxy();
     try {
-      // Most generated methods treat the first arg as "requestParameters" and the second as "options".
-      // Passing the same proxy for both exercises as much code as possible.
-      await method.call(api, params as any, params as any);
+      // Generated methods take their required arguments positionally and one trailing options object;
+      // a string stands in for each required argument and the proxy answers every option.
+      const positional = Array.from({ length: Math.max(0, method.length - 1) }, () => 'value');
+      await method.call(api, ...positional, params as any);
       invokedMethodCount += 1;
     } catch (e) {
       errorCount += 1;
@@ -111,14 +113,16 @@ describe('Generated API smoke coverage', () => {
   it('invokes the generated v1/session api methods that ship in 1.0', async () => {
     const sessionInvoked = await invokeApiMethods(SessionApi);
     const accountsInvoked = await invokeApiMethods(AccountsApi);
+    const positionsInvoked = await invokeApiMethods(PositionsApi);
 
     expect(sessionInvoked).toBeGreaterThan(0);
-    expect(accountsInvoked).toBeGreaterThan(10);
+    expect(accountsInvoked).toBeGreaterThan(1);
+    expect(positionsInvoked).toBeGreaterThan(1);
   });
 
   it('returns account resource descriptors without client-side remapping', async () => {
     const axios = createAxiosLikeClient();
-    const api = new AccountsApi(undefined, 'http://localhost', axios);
+    const api = new PositionsApi(undefined, 'http://localhost', axios);
     const descriptor = {
       version: '1.0',
       assetType: 'FUTURE',
@@ -126,17 +130,11 @@ describe('Generated API smoke coverage', () => {
       finaticInstrumentId: 'fininst_mgcz6',
       future: { identityQuality: 'EXACT', contractCode: 'MGCZ6' },
     };
-    axios.request.mockResolvedValueOnce({
-      data: { success: { data: [{ instrument: descriptor }] } },
-    });
+    // the transport has already unwrapped the envelope: the call resolves to the data itself
+    axios.request.mockResolvedValueOnce([{ instrument: descriptor }]);
 
-    const response = await api.listPositions({
-      accountId: 'acct_123',
-    });
-    const data = response.data as {
-      success: { data: Array<{ instrument: unknown }> };
-    };
+    const data = (await api.list('acct_123')) as Array<{ instrument: unknown }>;
 
-    expect(data.success.data[0]?.instrument).toBe(descriptor);
+    expect(data[0]?.instrument).toBe(descriptor);
   });
 });

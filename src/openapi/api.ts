@@ -14,6 +14,14 @@
 
 export * from './api/account-grants-api';
 export * from './api/accounts-api';
+export * from './api/analytics-api';
+export * from './api/balances-api';
+export * from './api/fills-api';
+export * from './api/holdings-api';
 export * from './api/integrations-api';
+export * from './api/orders-api';
+export * from './api/portfolio-api';
+export * from './api/positions-api';
 export * from './api/realtime-api';
 export * from './api/session-api';
+export * from './api/transactions-api';

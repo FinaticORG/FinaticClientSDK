@@ -1,13 +1,13 @@
 import { FinaticConnect } from '../src/FinaticConnectCore';
-import { V1Wrapper } from '../src/wrappers/v1';
 
-describe('v1 wrapper smoke coverage', () => {
-  it('constructs FinaticConnect and v1 without legacy broker methods', () => {
+describe('client smoke coverage', () => {
+  it('constructs FinaticConnect with generated groups and no legacy wrapper or broker methods', () => {
     const sdk = new FinaticConnect({ basePath: 'http://localhost' } as any);
-    expect(sdk.v1).toBeInstanceOf(V1Wrapper);
-    expect(typeof sdk.v1.startSession).toBe('function');
-    expect(typeof sdk.v1.getPortalUrl).toBe('function');
-    expect(typeof sdk.v1.listBalances).toBe('function');
+    expect('v1' in sdk).toBe(false);
+    expect(typeof sdk.startSession).toBe('function');
+    expect(typeof sdk.getPortalUrl).toBe('function');
+    expect(typeof sdk.balances.list).toBe('function');
+    expect(typeof sdk.orders.list).toBe('function');
     expect('getBrokerConnections' in sdk).toBe(false);
   });
 });

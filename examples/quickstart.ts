@@ -7,7 +7,7 @@
  *
  *   FINATIC_ONE_TIME_TOKEN=<token> npx tsx examples/quickstart.ts   (browser or a DOM-like runtime)
  */
-import { FinaticConnect, FinaticError } from '@finatic/client';
+import { FinaticConnect, FinaticError, pageMeta } from '@finatic/client';
 
 export async function run(oneTimeToken: string): Promise<void> {
   const finatic = await FinaticConnect.init(oneTimeToken, undefined, {
@@ -26,8 +26,15 @@ export async function run(oneTimeToken: string): Promise<void> {
       if (eventName !== 'account.grant.created') return;
       console.log('Grant created', payload);
       try {
-        const accounts = await finatic.v1.listAccounts({ includeSyncStatus: true });
-        console.log('accounts', accounts.success?.data ?? []);
+        // A call resolves to the data itself and throws FinaticError on failure.
+        const accounts = await finatic.accounts.list();
+        console.log('accounts', accounts);
+
+        const [first] = accounts;
+        if (first) {
+          const positions = await finatic.positions.list(first.accountId);
+          console.log('positions', positions, 'page', pageMeta(positions));
+        }
       } catch (error) {
         if (error instanceof FinaticError) {
           console.error(error.status, error.code, error.field, error.traceId);

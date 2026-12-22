@@ -55,12 +55,12 @@ describe('FinaticConnect.init() logging', () => {
 
   function loadSdk(sessionIdReturned: string | undefined) {
     let mod: typeof import('../../src/index') | undefined;
-    let wrappers: typeof import('../../src/wrappers/v1') | undefined;
+    let core: typeof import('../../src/FinaticConnectCore') | undefined;
     jest.isolateModules(() => {
       mod = require('../../src/index');
-      wrappers = require('../../src/wrappers/v1');
+      core = require('../../src/FinaticConnectCore');
     });
-    jest.spyOn(wrappers!.V1Wrapper.prototype, 'startSession').mockImplementation(async function (
+    jest.spyOn(core!.FinaticConnect.prototype, 'startSession').mockImplementation(async function (
       this: any,
       token: string,
       userId?: string
@@ -78,7 +78,7 @@ describe('FinaticConnect.init() logging', () => {
   it('logs no token, session, CSRF or user material on success (debug level)', async () => {
     const FinaticConnect = loadSdk(SESSION_ID);
     const finatic = await FinaticConnect.init(ONE_TIME_TOKEN, USER_ID, { logLevel: 'debug' });
-    expect(finatic.v1.getSessionId()).toBe(SESSION_ID);
+    expect(finatic.getSessionId()).toBe(SESSION_ID);
     // Sanity: debug logging is actually on, so the assertion below is meaningful.
     expect(captured.length).toBeGreaterThan(0);
     expect(leakedSecrets(captured.join('\n'))).toEqual([]);

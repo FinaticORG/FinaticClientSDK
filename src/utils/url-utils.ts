@@ -162,7 +162,7 @@ export function appendStageToURL(baseUrl: string, stages?: PortalStage[]): strin
   }
 }
 
-/** Options for {@link buildPortalUrl} / `finatic.v1.getPortalUrl()`. */
+/** Options for {@link buildPortalUrl} / `finatic.getPortalUrl()`. */
 export interface PortalUrlParams {
   theme?: string | { preset?: string; custom?: Record<string, unknown> };
   brokers?: string[];

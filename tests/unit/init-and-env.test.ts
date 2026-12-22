@@ -1,5 +1,4 @@
 import { FinaticConnect } from '../../src/FinaticConnectCore';
-import { V1Wrapper } from '../../src/wrappers/v1';
 import { readFileSync } from 'fs';
 import path from 'path';
 
@@ -12,8 +11,8 @@ describe('FinaticConnect.init with a different token or user (COV20-86)', () => 
   it('starts a new session when the token or user changes, reuses when identical', async () => {
     let n = 0;
     const start = jest
-      .spyOn(V1Wrapper.prototype, 'startSession')
-      .mockImplementation(async function (this: V1Wrapper) {
+      .spyOn(FinaticConnect.prototype, 'startSession')
+      .mockImplementation(async function (this: FinaticConnect) {
         n += 1;
         jest.spyOn(this, 'getSessionId').mockReturnValue(`sess-${n}`);
         return {} as never;
