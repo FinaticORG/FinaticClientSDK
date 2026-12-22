@@ -9653,11 +9653,12 @@
           {
             "in": "header",
             "name": "Idempotency-Key",
-            "required": true,
+            "required": false,
             "schema": {
               "title": "Idempotency-Key",
               "type": "string"
-            }
+            },
+            "x-finatic-required": true
           },
           {
             "in": "header",
@@ -9853,6 +9854,7 @@
         ],
         "x-finatic-extension": "fdx-account-grants",
         "x-finatic-operation-id": "finaticV1PostAccountGrantsBatchRevoke",
+        "x-finatic-options-required": true,
         "x-finatic-response-envelope": {
           "$ref": "#/components/schemas/FinaticV1ResponseEnvelope"
         },
@@ -14670,13 +14672,14 @@
           {
             "in": "header",
             "name": "Idempotency-Key",
-            "required": true,
+            "required": false,
             "schema": {
               "maxLength": 255,
               "minLength": 1,
               "title": "Idempotency-Key",
               "type": "string"
-            }
+            },
+            "x-finatic-required": true
           },
           {
             "in": "header",
@@ -14838,6 +14841,7 @@
         ],
         "x-finatic-extension": "fdx-account-first",
         "x-finatic-operation-id": "finaticV1PostAccountsAccountIdOrders",
+        "x-finatic-options-required": true,
         "x-finatic-response-envelope": {
           "$ref": "#/components/schemas/FinaticV1ResponseEnvelope"
         },
@@ -14894,13 +14898,14 @@
           {
             "in": "header",
             "name": "Idempotency-Key",
-            "required": true,
+            "required": false,
             "schema": {
               "maxLength": 255,
               "minLength": 1,
               "title": "Idempotency-Key",
               "type": "string"
-            }
+            },
+            "x-finatic-required": true
           },
           {
             "in": "header",
@@ -15051,6 +15056,7 @@
         ],
         "x-finatic-extension": "fdx-account-first",
         "x-finatic-operation-id": "finaticV1DeleteAccountsAccountIdOrdersOrderId",
+        "x-finatic-options-required": true,
         "x-finatic-response-envelope": {
           "$ref": "#/components/schemas/FinaticV1ResponseEnvelope"
         },
@@ -15269,13 +15275,14 @@
           {
             "in": "header",
             "name": "Idempotency-Key",
-            "required": true,
+            "required": false,
             "schema": {
               "maxLength": 255,
               "minLength": 1,
               "title": "Idempotency-Key",
               "type": "string"
-            }
+            },
+            "x-finatic-required": true
           },
           {
             "in": "header",
@@ -15437,6 +15444,7 @@
         ],
         "x-finatic-extension": "fdx-account-first",
         "x-finatic-operation-id": "finaticV1PatchAccountsAccountIdOrdersOrderId",
+        "x-finatic-options-required": true,
         "x-finatic-response-envelope": {
           "$ref": "#/components/schemas/FinaticV1ResponseEnvelope"
         },
@@ -16124,13 +16132,14 @@
           {
             "in": "header",
             "name": "Idempotency-Key",
-            "required": true,
+            "required": false,
             "schema": {
               "maxLength": 255,
               "minLength": 1,
               "title": "Idempotency-Key",
               "type": "string"
-            }
+            },
+            "x-finatic-required": true
           },
           {
             "in": "header",
@@ -16281,6 +16290,7 @@
         ],
         "x-finatic-extension": "fdx-account-first",
         "x-finatic-operation-id": "finaticV1PostAccountsAccountIdPositionsPositionIdDoNotExercise",
+        "x-finatic-options-required": true,
         "x-finatic-response-envelope": {
           "$ref": "#/components/schemas/FinaticV1ResponseEnvelope"
         },
@@ -16339,13 +16349,14 @@
           {
             "in": "header",
             "name": "Idempotency-Key",
-            "required": true,
+            "required": false,
             "schema": {
               "maxLength": 255,
               "minLength": 1,
               "title": "Idempotency-Key",
               "type": "string"
-            }
+            },
+            "x-finatic-required": true
           },
           {
             "in": "header",
@@ -16496,6 +16507,7 @@
         ],
         "x-finatic-extension": "fdx-account-first",
         "x-finatic-operation-id": "finaticV1PostAccountsAccountIdPositionsPositionIdExercise",
+        "x-finatic-options-required": true,
         "x-finatic-response-envelope": {
           "$ref": "#/components/schemas/FinaticV1ResponseEnvelope"
         },

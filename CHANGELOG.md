@@ -4,11 +4,12 @@
 
 ### Breaking changes
 
-- **clean call shape:** every operation is `finatic.<group>.<method>(...)` (`finatic.orders.list({ accountId })`,
-  `finatic.analytics.realizedPnl({ accountId })`), named by the one rename map shared with the Node and Python SDKs.
+- **clean call shape:** every operation is `finatic.<group>.<method>(...)` (`finatic.orders.list(accountId)`,
+  `finatic.analytics.realizedPnl(accountId)`), named by the one rename map shared with the Node and Python SDKs.
   Calls resolve to the data itself, not the envelope; errors still throw `FinaticError`; list results carry
   their paging metadata, read with `pageMeta(result)`. `finatic.v1` / `V1Wrapper` are removed; session, portal,
   order, risk-status, realtime and pagination helpers moved to `finatic`. See MIGRATION.md.
+- argument shape (the same in every SDK): required ids and the required body are positional (`orders.place(accountId, body, { idempotencyKey })`, `orders.fills(accountId, orderId)`), everything else is one trailing options object; `tests/unit/call-shape.test.ts` checks each method against the map's `positional` list.
 - the generated layer uses one patched `typescript-axios` template (`Promise<Data>` instead of `AxiosPromise`).
 
 ## 2.0.0

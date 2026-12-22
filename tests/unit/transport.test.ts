@@ -80,7 +80,7 @@ describe('SDK identification header', () => {
   it('is sent by generated calls', async () => {
     const base = makeBase([ok()]);
     const wrapper = clientFor(base);
-    await wrapper.positions.list({ accountId: 'acct_1' });
+    await wrapper.positions.list('acct_1');
     expect(base.request.mock.calls[0][0].headers['X-Finatic-SDK']).toBe(SDK_HEADER_VALUE);
   });
 
@@ -282,11 +282,11 @@ describe('portfolio, analytics, fills and catalog calls', () => {
       startDate: '2026-01-01',
       groupBy: ValueHistoryGroupByEnum.Account,
     });
-    await wrapper.analytics.valueHistory({ accountId: 'a', endDate: '2026-02-01' });
+    await wrapper.analytics.valueHistory('a', { endDate: '2026-02-01' });
     await wrapper.portfolio.allocation({ asOf: '2026-03-01' });
-    await wrapper.analytics.allocation({ accountId: 'a' });
+    await wrapper.analytics.allocation('a');
     await wrapper.portfolio.realizedPnl({ startDate: '2026-01-01' });
-    await wrapper.analytics.realizedPnl({ accountId: 'a' });
+    await wrapper.analytics.realizedPnl('a');
     expect(call(0)).toMatchObject({
       path: '/api/v1/accounts/history',
       query: { startDate: '2026-01-01', groupBy: ValueHistoryGroupByEnum.Account },
@@ -335,9 +335,9 @@ describe('portfolio, analytics, fills and catalog calls', () => {
       confirmation: FDXAccountGrantBatchRevokeConfirmationEnum.RevokeListedGrants,
     };
     await expect(
-      wrapper.accountGrants.batchRevoke({ body, idempotencyKey: undefined as never })
+      wrapper.accountGrants.batchRevoke(body, { idempotencyKey: undefined as never })
     ).rejects.toThrow('idempotencyKey');
-    await wrapper.accountGrants.batchRevoke({ body, idempotencyKey: 'k1' });
+    await wrapper.accountGrants.batchRevoke(body, { idempotencyKey: 'k1' });
     const { request, path } = call(0);
     expect(request.method).toBe('POST');
     expect(path).toBe('/api/v1/account-grants/batch-revoke');
@@ -348,8 +348,7 @@ describe('portfolio, analytics, fills and catalog calls', () => {
   it('reads the public catalog and a broker order schema', async () => {
     const { wrapper, call } = wrapperFor([ok(), ok()]);
     await wrapper.integrations.list({ environment: CatalogEnvironment.Sandbox });
-    await wrapper.integrations.orderSchema({
-      broker: 'alpaca',
+    await wrapper.integrations.orderSchema('alpaca', {
       action: OrderSchemaActionEnum.Place,
       assetType: 'equity',
     });

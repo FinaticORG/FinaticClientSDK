@@ -372,10 +372,10 @@ export class FinaticConnect extends EventEmitter {
     oneTimeToken: string,
     userId?: string
   ): Promise<{ session_id: string; company_id: string }> {
-    const data = (await this.session.start({
+    const data = (await this.session.start(
       oneTimeToken,
-      ...(userId !== undefined ? { body: { user_id: userId } } : {}),
-    })) as unknown as Record<string, unknown>;
+      userId !== undefined ? { body: { user_id: userId } } : undefined
+    )) as unknown as Record<string, unknown>;
 
     const sessionId = readSessionField(data, ['session_id', 'sessionId']);
     const companyId = readSessionField(data, ['company_id', 'companyId']);
@@ -406,9 +406,10 @@ export class FinaticConnect extends EventEmitter {
     if (!this.sessionId) {
       throw new Error('Session not initialized. Call startSession() first.');
     }
-    const data = (await this.session.portalUrl({
-      sessionId: this.sessionId,
-    })) as unknown as Record<string, unknown>;
+    const data = (await this.session.portalUrl(this.sessionId)) as unknown as Record<
+      string,
+      unknown
+    >;
 
     let portalUrl = readSessionField(data, ['portal_url', 'portalUrl']);
     if (!portalUrl) {
@@ -435,9 +436,7 @@ export class FinaticConnect extends EventEmitter {
     if (!this.sessionId) {
       throw new Error('Session not initialized. Call startSession() first.');
     }
-    const data = (await this.session.user({
-      sessionId: this.sessionId,
-    })) as unknown as Record<string, unknown>;
+    const data = (await this.session.user(this.sessionId)) as unknown as Record<string, unknown>;
     const resolvedUserId = readSessionField(data, ['user_id', 'userId']);
 
     if (resolvedUserId) {
@@ -473,10 +472,8 @@ export class FinaticConnect extends EventEmitter {
     }
     requireIdempotencyKey(params.idempotencyKey, 'createAccountOrder');
     const body = prepareEventContractOrderBody(normalizeOrderAssetTypeBody(params.body));
-    return this.orders.place({
-      accountId: params.accountId,
+    return this.orders.place(params.accountId, body as never, {
       idempotencyKey: params.idempotencyKey,
-      body: body as never,
       ...(options?.environment ? { xFinaticEnvironment: options.environment } : {}),
     }) as Promise<FDXBrokerOrderCommandResult>;
   }
@@ -490,11 +487,8 @@ export class FinaticConnect extends EventEmitter {
     }
     requireIdempotencyKey(params.idempotencyKey, 'modifyAccountOrder');
     const body = normalizeOrderAssetTypeBody(params.body);
-    return this.orders.modify({
-      accountId: params.accountId,
-      orderId: params.orderId,
+    return this.orders.modify(params.accountId, params.orderId, body as never, {
       idempotencyKey: params.idempotencyKey,
-      body: body as never,
       ...(options?.environment ? { xFinaticEnvironment: options.environment } : {}),
     }) as Promise<FDXBrokerOrderCommandResult>;
   }
@@ -504,9 +498,7 @@ export class FinaticConnect extends EventEmitter {
     options?: FinaticV1CallOptions
   ): Promise<FDXBrokerOrderCommandResult> {
     requireIdempotencyKey(params.idempotencyKey, 'cancelAccountOrder');
-    return this.orders.cancel({
-      accountId: params.accountId,
-      orderId: params.orderId,
+    return this.orders.cancel(params.accountId, params.orderId, {
       idempotencyKey: params.idempotencyKey,
       ...(params.broker !== undefined ? { broker: params.broker } : {}),
       ...(options?.environment ? { xFinaticEnvironment: options.environment } : {}),
@@ -523,10 +515,10 @@ export class FinaticConnect extends EventEmitter {
     options?: FinaticV1CallOptions
   ): Promise<AccountRiskStatus> {
     try {
-      const status: AccountRiskStatusResponse = await this.accounts.riskStatus({
-        accountId: params.accountId,
-        ...(options?.environment ? { xFinaticEnvironment: options.environment } : {}),
-      });
+      const status: AccountRiskStatusResponse = await this.accounts.riskStatus(
+        params.accountId,
+        options?.environment ? { xFinaticEnvironment: options.environment } : undefined
+      );
       return status as unknown as AccountRiskStatus;
     } catch (error) {
       const failure =
@@ -567,9 +559,7 @@ export class FinaticConnect extends EventEmitter {
   ): AsyncGenerator<Row, void, undefined> {
     yield* paginate<Row>(
       (cursor) =>
-        this.orders.fills({
-          accountId: params.accountId,
-          orderId: params.orderId,
+        this.orders.fills(params.accountId, params.orderId, {
           ...(params.limit !== undefined ? { limit: params.limit } : {}),
           ...(cursor.offset !== undefined ? { offset: cursor.offset } : {}),
           ...(options?.environment ? { xFinaticEnvironment: options.environment } : {}),
@@ -594,8 +584,8 @@ export class FinaticConnect extends EventEmitter {
   ): AsyncGenerator<Row, void, undefined> {
     yield* paginate<Row>(
       (cursor) =>
-        this.fills.list({
-          ...params,
+        this.fills.list(params.accountId, {
+          ...omitAccountId(params),
           ...(cursor.pageToken !== undefined ? { pageToken: cursor.pageToken } : {}),
           ...(options?.environment ? { xFinaticEnvironment: options.environment } : {}),
         }) as Promise<Row[]>,
@@ -624,11 +614,10 @@ export class FinaticConnect extends EventEmitter {
       positions: this.positions.list,
       transactions: this.transactions.list,
       orders: this.orders.list,
-    }[resource].bind(this[resource]) as (request: object) => Promise<Row[]>;
+    }[resource].bind(this[resource]) as (accountId: string, options: object) => Promise<Row[]>;
     yield* paginate<Row>(
       (cursor) =>
-        list({
-          accountId: params.accountId,
+        list(params.accountId, {
           ...(params.limit !== undefined ? { limit: params.limit } : {}),
           ...(cursor.pageToken !== undefined ? { pageToken: cursor.pageToken } : {}),
           ...(options?.environment ? { xFinaticEnvironment: options.environment } : {}),
@@ -835,4 +824,11 @@ export class FinaticConnect extends EventEmitter {
       },
     });
   }
+}
+
+/** Everything but `accountId`: the remaining params travel as the call's options object. */
+function omitAccountId<T extends { accountId: string }>(params: T): Omit<T, 'accountId'> {
+  const rest: Partial<T> = { ...params };
+  delete rest.accountId;
+  return rest as Omit<T, 'accountId'>;
 }

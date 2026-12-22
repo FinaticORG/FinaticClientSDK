@@ -55,7 +55,7 @@ describe('typed error', () => {
         },
       }),
     ]);
-    const failure = wrapperFor(base).positions.list({ accountId: 'a' });
+    const failure = wrapperFor(base).positions.list('a');
     await expect(failure).rejects.toBeInstanceOf(FinaticError);
     await expect(failure).rejects.toMatchObject({
       status: 409,
@@ -230,7 +230,7 @@ describe('paginate', () => {
     const wrapper = wrapperFor(base);
     const rows = await collect(
       paginate<{ id: number }>(
-        (c) => wrapper.fills.list({ accountId: 'a', ...c }) as unknown as Promise<{ id: number }[]>
+        (c) => wrapper.fills.list('a', { ...c }) as unknown as Promise<{ id: number }[]>
       )
     );
     expect(rows).toEqual([{ id: 1 }, { id: 2 }]);
@@ -264,7 +264,7 @@ describe('axios compatibility of FinaticError', () => {
     ]);
     let caught: any;
     try {
-      await wrapperFor(base).positions.list({ accountId: 'a' });
+      await wrapperFor(base).positions.list('a');
     } catch (e) {
       caught = e;
     }

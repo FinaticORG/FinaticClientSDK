@@ -127,13 +127,13 @@ describe('decimal vectors: realtime frame', () => {
 describe('decimal vectors: serialize', () => {
   it.each(vectors.serialize)('$name', async (c) => {
     const { orders, sent } = api(() => '{"success":{"data":{}}}');
-    await orders.place({
-      accountId: 'a1',
-      idempotencyKey: 'k1',
-      body: {
+    await orders.place(
+      'a1',
+      {
         order: { symbol: 'X', quantity: c.value, price: c.value, limitPrice: c.value },
       } as never,
-    });
+      { idempotencyKey: 'k1' }
+    );
     const raw = String(sent[0]!.data);
     expect(raw).toContain(`"price":${c.expect_wire_number}`);
     expect(raw).toContain(`"quantity":${c.expect_wire_number}`);
@@ -142,10 +142,9 @@ describe('decimal vectors: serialize', () => {
 
   it.each(vectors.serialize_float)('float $name', async (c) => {
     const { orders, sent } = api(() => '{"success":{"data":{}}}');
-    await orders.place({
-      accountId: 'a1',
-      idempotencyKey: 'k1',
-      body: {
+    await orders.place(
+      'a1',
+      {
         order: {
           symbol: 'X',
           quantity: Number(c.double),
@@ -153,7 +152,8 @@ describe('decimal vectors: serialize', () => {
           orderQty: Number(c.double),
         },
       } as never,
-    });
+      { idempotencyKey: 'k1' }
+    );
     const raw = String(sent[0]!.data);
     expect(raw).toContain(`"price":${c.expect_wire_number},`);
     expect(raw).toContain(`"quantity":${c.expect_wire_number},`);

@@ -46,7 +46,7 @@ describe('FinaticConnect account-first calls', () => {
     } as any);
     wrapper.setSessionContext('session_123', 'company_123', 'csrf_123');
 
-    const result = await wrapper.positions.list({ accountId: 'acct_123', limit: 25 });
+    const result = await wrapper.positions.list('acct_123', { limit: 25 });
 
     expect(result).toEqual({ ok: true }); // the call resolves to the data, not the envelope
     expect(axios.request).toHaveBeenCalledWith(
@@ -600,10 +600,10 @@ describe('FinaticConnect account-first calls', () => {
     const axios = createAxiosLikeClient();
     const wrapper = makeWrapper(axios);
 
-    await wrapper.balances.list({ accountId: 'acct_123', limit: 10, offset: 2 });
-    await wrapper.positions.list({ accountId: 'acct_123' });
-    await wrapper.transactions.list({ accountId: 'acct_123' });
-    await wrapper.orders.list({ accountId: 'acct_123' });
+    await wrapper.balances.list('acct_123', { limit: 10, offset: 2 });
+    await wrapper.positions.list('acct_123');
+    await wrapper.transactions.list('acct_123');
+    await wrapper.orders.list('acct_123');
 
     expect(axios.request).toHaveBeenNthCalledWith(
       1,
@@ -706,11 +706,8 @@ describe('FinaticConnect account-first calls', () => {
     });
     axios.request.mockResolvedValueOnce({ data: { success: { data: [eventPayload] } } });
 
-    const positions = await wrapper.positions.list({ accountId: 'acct_123' });
-    const events = await wrapper.orders.events({
-      accountId: 'acct_123',
-      orderId: 'order_1',
-    });
+    const positions = await wrapper.positions.list('acct_123');
+    const events = await wrapper.orders.events('acct_123', 'order_1');
 
     expect(positions[0]?.instrument).toEqual(exact);
     expect(positions[1]?.instrument).toBeUndefined();
@@ -745,11 +742,7 @@ describe('FinaticConnect account-first calls', () => {
       apiEnvironment: 'sandbox',
     } as any);
 
-    const result = await wrapper.orders.list({
-      accountId: 'acct_123',
-      limit: 2,
-      pageToken: 'tok-0',
-    });
+    const result = await wrapper.orders.list('acct_123', { limit: 2, pageToken: 'tok-0' });
 
     expect(axios.request).toHaveBeenCalledWith(
       expect.objectContaining({

@@ -107,14 +107,16 @@ Every API operation is `finatic.<group>.<method>(...)`, and the same names exist
 
 ```ts
 const accounts = await finatic.accounts.list();
-const orders = await finatic.orders.list({ accountId });
-const fills = await finatic.orders.fills({ accountId, orderId });
-const positions = await finatic.positions.list({ accountId });
-const pnl = await finatic.analytics.realizedPnl({ accountId });
+const orders = await finatic.orders.list(accountId);
+const fills = await finatic.orders.fills(accountId, orderId);
+const positions = await finatic.positions.list(accountId);
+const pnl = await finatic.analytics.realizedPnl(accountId);
 ```
 
-A call resolves to the data itself (no envelope) and throws `FinaticError` on failure. Generated methods take one
-request object; request bodies are always `body`. A list result also carries its paging metadata:
+A call resolves to the data itself (no envelope) and throws `FinaticError` on failure. Generated methods take their
+required arguments positionally (path ids in path order, other required parameters, the required `body`)
+followed by one options object for everything else (`{ limit, pageToken, idempotencyKey, xFinaticEnvironment, request }`;
+`request` overrides the axios request). A list result also carries its paging metadata:
 `pageMeta(orders)` returns `{ has_more, next_page_token, next_offset }` (`{}` when there is none).
 Groups: `accounts`, `accountGrants`, `balances`, `orders`, `fills`, `positions`, `transactions`, `holdings`,
 `analytics` (one account), `portfolio` (all readable accounts), `integrations`, `session`. Query-parameter enums
@@ -136,7 +138,7 @@ import {
   type FDXBrokerPosition,
 } from '@finatic/client';
 
-const positions = await finatic.positions.list({ accountId: 'account-id' });
+const positions = await finatic.positions.list('account-id');
 const position: FDXBrokerPosition | undefined = positions[0];
 
 if (
@@ -176,10 +178,7 @@ import {
   type AccountOrderSchemaResponse,
 } from '@finatic/client';
 
-const schema: AccountOrderSchemaResponse = await finatic.orders.schemas({
-  accountId: 'account-id',
-  action: 'place',
-});
+const schema: AccountOrderSchemaResponse = await finatic.orders.schemas('account-id', 'place');
 const capability = schema.eventContract;
 
 if (
@@ -377,10 +376,10 @@ optional peer dependency used only by the `@finatic/client/react` entry point.
 | `/api/beta/session/start` | `FinaticConnect.init(oneTimeToken)` |
 | `/api/beta/session/portal` | `finatic.openPortal(...)` or backend `finatic.getPortalUrl()` |
 | `/api/beta/brokers/data/accounts` | `finatic.accounts.list()` |
-| `/api/beta/brokers/data/balances` | `finatic.balances.list({ accountId })` |
-| `/api/beta/brokers/data/positions` | `finatic.positions.list({ accountId })` |
-| `/api/beta/brokers/data/orders` | `finatic.orders.list({ accountId })` |
-| `/api/beta/brokers/data/transactions` | `finatic.transactions.list({ accountId })` |
+| `/api/beta/brokers/data/balances` | `finatic.balances.list(accountId)` |
+| `/api/beta/brokers/data/positions` | `finatic.positions.list(accountId)` |
+| `/api/beta/brokers/data/orders` | `finatic.orders.list(accountId)` |
+| `/api/beta/brokers/data/transactions` | `finatic.transactions.list(accountId)` |
 | `/api/beta/brokers/orders` | `finatic.createAccountOrder({ accountId, body, idempotencyKey })` |
 | `/api/beta/brokers/connections` | `finatic.accounts.list()` plus `finatic.accountGrants.list()` |
 
@@ -412,7 +411,7 @@ repeated token, or an offset that does not advance, throws a `FinaticError` with
 ```ts
 import { paginate } from '@finatic/client';
 
-for await (const fill of paginate((cursor) => finatic.fills.list({ accountId, ...cursor }))) {
+for await (const fill of paginate((cursor) => finatic.fills.list(accountId, { ...cursor }))) {
   console.log(fill);
 }
 ```
@@ -464,7 +463,7 @@ const order = {
   action: 'buy',
   orderQty: '1', // money, price and quantity are decimal strings
   timeInForce: 'day',
-}; // the fields each account accepts: finatic.orders.schemas({ accountId, action: 'place' })
+}; // the fields each account accepts: finatic.orders.schemas(accountId, 'place')
 await finatic.createAccountOrder({ accountId, idempotencyKey, body: { order } });
 await finatic.cancelAccountOrder({ accountId, orderId, idempotencyKey: newIdempotencyKey() });
 ```

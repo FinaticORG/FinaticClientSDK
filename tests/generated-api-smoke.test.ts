@@ -63,9 +63,10 @@ async function invokeApiMethods(apiCtor: ApiCtor): Promise<number> {
     }
     const params = createParamsProxy();
     try {
-      // Most generated methods treat the first arg as "requestParameters" and the second as "options".
-      // Passing the same proxy for both exercises as much code as possible.
-      await method.call(api, params as any, params as any);
+      // Generated methods take their required arguments positionally and one trailing options object;
+      // a string stands in for each required argument and the proxy answers every option.
+      const positional = Array.from({ length: Math.max(0, method.length - 1) }, () => 'value');
+      await method.call(api, ...positional, params as any);
       invokedMethodCount += 1;
     } catch (e) {
       errorCount += 1;
@@ -132,7 +133,7 @@ describe('Generated API smoke coverage', () => {
     // the transport has already unwrapped the envelope: the call resolves to the data itself
     axios.request.mockResolvedValueOnce([{ instrument: descriptor }]);
 
-    const data = (await api.list({ accountId: 'acct_123' })) as Array<{ instrument: unknown }>;
+    const data = (await api.list('acct_123')) as Array<{ instrument: unknown }>;
 
     expect(data[0]?.instrument).toBe(descriptor);
   });

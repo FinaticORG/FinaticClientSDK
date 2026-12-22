@@ -32,7 +32,7 @@ export async function run(oneTimeToken: string): Promise<void> {
 
         const [first] = accounts;
         if (first) {
-          const positions = await finatic.positions.list({ accountId: first.accountId });
+          const positions = await finatic.positions.list(first.accountId);
           console.log('positions', positions, 'page', pageMeta(positions));
         }
       } catch (error) {
