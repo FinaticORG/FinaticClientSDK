@@ -5,6 +5,7 @@
  *
  * Paging metadata stays reachable: a list result is an array that also carries a non-enumerable
  * `meta` property (`has_more`, `next_page_token`, `next_offset`); read it with {@link pageMeta}.
+ * Non-fatal API warnings travel the same way; read them with {@link resultWarnings}.
  */
 
 import { FinaticError } from './error-handling';
@@ -57,6 +58,14 @@ export function unwrapEnvelope(body: unknown, status?: number): unknown {
   if (Array.isArray(data) && meta && typeof meta === 'object') {
     Object.defineProperty(data, 'meta', { value: meta, enumerable: false, configurable: true });
   }
+  const warning = body['warning'];
+  if (Array.isArray(warning) && warning.length > 0 && data !== null && typeof data === 'object') {
+    Object.defineProperty(data, 'warnings', {
+      value: warning,
+      enumerable: false,
+      configurable: true,
+    });
+  }
   return data;
 }
 
@@ -64,4 +73,10 @@ export function unwrapEnvelope(body: unknown, status?: number): unknown {
 export function pageMeta(result: unknown): PageMeta {
   const meta = (result as { meta?: unknown } | null | undefined)?.meta;
   return meta && typeof meta === 'object' && !Array.isArray(meta) ? (meta as PageMeta) : {};
+}
+
+/** Non-fatal warnings the API attached to a result; `[]` when none. */
+export function resultWarnings(result: unknown): unknown[] {
+  const warnings = (result as { warnings?: unknown } | null | undefined)?.warnings;
+  return Array.isArray(warnings) ? warnings : [];
 }

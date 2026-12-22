@@ -2,7 +2,7 @@
  * Finatic Client SDK: browser bootstrap plus the generated API.
  *
  * Every API operation is the *generated* client, one property per group
- * (`finatic.orders.list({ accountId })`, `finatic.accounts.list()`, ...). A call resolves to the
+ * (`finatic.orders.list(accountId)`, `finatic.accounts.list()`, ...). A call resolves to the
  * response data itself and throws {@link FinaticError} on failure; list results carry their paging
  * metadata (see `pageMeta`). This class adds only what the generated layer cannot express: the
  * session, portal, realtime, order and pagination helpers.
@@ -35,7 +35,7 @@ import {
 import { EventEmitter } from './utils/events';
 import { PortalUI } from './portal/PortalUI';
 import type { PortalEventCallback } from './portal/PortalUI';
-import { getLogger, type Logger } from './utils/logger';
+import { getLogger } from './utils/logger';
 import { buildPortalUrl, type PortalUrlParams } from './utils/url-utils';
 import { generateRequestId } from './core/request-id';
 import { FinaticError } from './utils/error-handling';
@@ -90,7 +90,6 @@ export class FinaticConnect extends EventEmitter {
   private options: FinaticConnectOptions;
   private initUserId: string | undefined;
   private portalUI?: PortalUI;
-  private logger: Logger;
   private realtimeClient?: RealtimeClient;
   private sessionId?: string;
   private companyId?: string;
@@ -121,7 +120,6 @@ export class FinaticConnect extends EventEmitter {
       basePath: this.sdkConfig.baseUrl,
       baseOptions: { headers: this.sdkConfig.headers },
     });
-    this.logger = getLogger(this.sdkConfig);
     this.buildApis();
   }
 
@@ -283,12 +281,6 @@ export class FinaticConnect extends EventEmitter {
       basePath: this.sdkConfig.baseUrl || 'https://api.finatic.dev',
       baseOptions: { headers: this.sdkConfig.headers },
     });
-
-    try {
-      this.logger = getLogger(this.sdkConfig);
-    } catch {
-      this.logger = console;
-    }
 
     // One wrapped axios instance behind every generated call: it adds `X-Finatic-SDK` and the
     // session headers, retries idempotent requests and resolves each call to the envelope's data.

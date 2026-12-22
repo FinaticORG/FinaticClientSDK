@@ -1,4 +1,5 @@
 import { FinaticConnect } from '../../src';
+import { unwrapEnvelope } from '../../src/utils/envelope';
 import { getConfig } from '../../src/config';
 import {
   FinaticError,
@@ -148,9 +149,9 @@ describe('idempotency keys', () => {
 });
 
 describe('paginate', () => {
-  const page = (data: number[], meta: Record<string, unknown> | null) => ({
-    success: { data, meta },
-  });
+  // what a list call resolves to: the rows, with the page meta reachable via pageMeta()
+  const page = (data: number[], meta: Record<string, unknown> | null) =>
+    unwrapEnvelope({ success: { data, meta } }, 200) as number[];
   async function collect<T>(it: AsyncIterable<T>): Promise<T[]> {
     const out: T[] = [];
     for await (const row of it) out.push(row);
@@ -216,7 +217,10 @@ describe('paginate', () => {
     ];
     const seen: number[] = [];
     const run = async () => {
-      for await (const row of paginate<number>(async () => pages.shift() as never)) seen.push(row);
+      for await (const row of paginate<number>(
+        async () => unwrapEnvelope(pages.shift(), 200) as number[]
+      ))
+        seen.push(row);
     };
     await expect(run()).rejects.toMatchObject({ code: 'BOOM', traceId: 'tr' });
     expect(seen).toEqual([1]);

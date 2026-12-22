@@ -15,6 +15,7 @@ import {
   requireIdempotencyKey,
 } from '../../src/utils';
 import { FinaticError, toFinaticError } from '../../src/utils/error-handling';
+import { unwrapEnvelope } from '../../src/utils/envelope';
 import {
   DEFAULT_MAX_RETRIES,
   RETRYABLE_STATUSES,
@@ -339,8 +340,11 @@ describe('pagination vectors', () => {
       fetchCursors.push(c.mode === 'token' ? (cursor.pageToken ?? null) : cursor.offset || null);
       const page = pages[fetches++];
       if (!page) throw new Error('the walk fetched past the scripted pages');
-      if (page.error) return { trace_id: 't', error: page.error };
-      return { trace_id: 't', success: { data: page.rows ?? [], meta: page.meta ?? null } };
+      // a list call resolves to the rows (meta via pageMeta) or throws, exactly like the transport does
+      const body = page.error
+        ? { trace_id: 't', error: page.error }
+        : { trace_id: 't', success: { data: page.rows ?? [], meta: page.meta ?? null } };
+      return unwrapEnvelope(body, 200) as string[];
     });
     try {
       for await (const row of it) rows.push(row);
