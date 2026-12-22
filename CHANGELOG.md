@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased (3.0)
+## 3.0.0
+
+### Breaking changes
+
+- clean call shape (finatic.orders.list, data returned directly) (#279)
+
+### Other changes
+
+- **integration:** seed sandbox company key in account_api_keys (#2668)
+- Fix npm publish tarball path and add republish dispatch (#278)
+
+### Notes
 
 ### Breaking changes
 
