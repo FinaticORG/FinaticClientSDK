@@ -7,7 +7,6 @@ import { createHash, randomUUID } from 'crypto';
 import axios from 'axios';
 import { Client } from 'pg';
 
-import type { FinaticV1Response } from '../../../src/wrappers/v1';
 
 const SANDBOX_USER_ID_NAMESPACE = '2221c296-b144-5ebc-847b-08412e806b8c';
 
@@ -165,14 +164,4 @@ export async function bootstrapSandboxOneTimeToken(
     throw new Error(`Session init returned no one-time token: ${JSON.stringify(response.data)}`);
   }
   return token;
-}
-
-export function assertClientV1Success<T>(response: FinaticV1Response<T>): T {
-  if (response.error) {
-    throw new Error(JSON.stringify(response.error));
-  }
-  if (!response.success?.data) {
-    throw new Error(`Missing success data: ${JSON.stringify(response)}`);
-  }
-  return response.success.data;
 }
