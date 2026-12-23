@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.2.0
+
+### Features
+
+- **spec:** regenerate from FinaticAPI d3de7052fb65 (#299)
+
+### Fixes
+
+- **tests:** update integration smoke to 3.x call shape; typecheck tests/integration
+
 ## 3.1.0
 
 ### Other changes
