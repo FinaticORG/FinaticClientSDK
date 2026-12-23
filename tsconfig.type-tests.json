@@ -14,7 +14,8 @@
     }
   },
   "include": [
-    "tests/types/**/*.ts"
+    "tests/types/**/*.ts",
+    "tests/integration/**/*.ts"
   ],
   "exclude": [
     "node_modules",
