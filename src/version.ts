@@ -6,6 +6,6 @@
  * the two drift.
  */
 export const SDK_PACKAGE_NAME = '@finatic/client';
-export const SDK_VERSION = '3.2.0';
+export const SDK_VERSION = '3.3.0';
 export const SDK_HEADER_NAME = 'X-Finatic-SDK';
 export const SDK_HEADER_VALUE = `${SDK_PACKAGE_NAME}/${SDK_VERSION}`;
