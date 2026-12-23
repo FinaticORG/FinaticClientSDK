@@ -254,6 +254,10 @@
 
 ## Unreleased
 
+- Added the `marketData` group for market data: availability, connection availability, bars and quotes.
+
+## 3.0.0
+
 - Corrected the staging API preset to `https://api-staging.finatic.dev` for new and reconfigured clients; explicit API URL overrides and the independent `live`/`sandbox` data mode remain unchanged.
 - Removed the unused portal URL from environment presets and the `FINATIC_PORTAL_URL` default; `portalConfig.baseUrl` is now optional and deprecated. Portal navigation and the trusted message origin always come from the API-returned portal URL. Code that read `environmentPresets.*.portalBaseUrl` must stop doing so.
 
