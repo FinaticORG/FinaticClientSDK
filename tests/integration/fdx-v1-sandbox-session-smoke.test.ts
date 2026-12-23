@@ -36,10 +36,10 @@ describeIntegration('FDX v1 sandbox session (Client SDK)', () => {
         logLevel: 'silent',
       });
 
-      expect(finatic.v1.getSessionId()).toBeTruthy();
-      expect(finatic.v1.getCompanyId()).toBe(bootstrap.accountId);
+      expect(finatic.getSessionId()).toBeTruthy();
+      expect(finatic.getCompanyId()).toBe(bootstrap.accountId);
 
-      const portalUrl = await finatic.v1.getPortalUrl({
+      const portalUrl = await finatic.getPortalUrl({
         brokers: ['fidelity'],
         mode: 'light',
       });
