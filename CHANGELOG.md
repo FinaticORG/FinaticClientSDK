@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.3.0
+
+### Features
+
+- **realtime:** market data streaming in the browser and React Native SDK (#305)
+
 ## 3.2.0
 
 ### Features
