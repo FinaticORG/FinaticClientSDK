@@ -21,7 +21,7 @@ import { MarketDataApi } from './openapi/api/market-data-api';
 import { OrdersApi } from './openapi/api/orders-api';
 import { PortfolioApi } from './openapi/api/portfolio-api';
 import { PositionsApi } from './openapi/api/positions-api';
-import { RealtimeApi } from './openapi/api/realtime-api';
+import { CreateTicketPurposeEnum, RealtimeApi } from './openapi/api/realtime-api';
 import { SessionApi } from './openapi/api/session-api';
 import { TransactionsApi } from './openapi/api/transactions-api';
 import type { AccountRiskStatusResponse } from './openapi/models/account-risk-status-response';
@@ -455,6 +455,18 @@ export class FinaticConnect extends EventEmitter {
     return { ticket, url, expiresAt: (data as { expires_at: string }).expires_at };
   }
 
+  /** Ticket that renews market data entitlements on an open realtime socket. */
+  private async createMarketDataRefreshTicket(): Promise<Pick<RealtimeTicket, 'ticket'>> {
+    const data = await this.realtimeApi.createTicket({
+      purpose: CreateTicketPurposeEnum.MdRefresh,
+    });
+    const ticket = (data as { ticket?: string }).ticket;
+    if (!ticket) {
+      throw new Error('Realtime ticket response was empty');
+    }
+    return { ticket };
+  }
+
   // -- orders -----------------------------------------------------------------------
 
   /** Place an order: validates and normalizes the body, requires an idempotency key. */
@@ -631,6 +643,7 @@ export class FinaticConnect extends EventEmitter {
     this.realtimeClient ??= new RealtimeClient({
       ...options,
       getTicket: () => this.createRealtimeTicket(),
+      getMarketDataRefreshTicket: () => this.createMarketDataRefreshTicket(),
     });
     return this.realtimeClient;
   }

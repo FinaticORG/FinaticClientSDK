@@ -19,7 +19,7 @@ Shared by all SDKs and documented once: generation from the OpenAPI contract, au
 | `src/utils/transport.ts`, `src/utils/envelope.ts` | The one shared transport: SDK header, session headers, retries, typed errors, and unwrapping the wire envelope to `success.data` (list results carry `pageMeta`) | Yes |
 | `src/portal/PortalUI.ts` | Iframe portal: validates message origin; `portal-success`, `portal-close` (idempotent close) and `portal-event` messages | Yes |
 | `src/react/` | React bindings | Yes |
-| `src/realtime/` | Client-specific realtime adapter: binds the event types and the browser ticket-failure handling on top of the shared core | Yes |
+| `src/realtime/` | Client-specific realtime adapter: binds the event types and the browser ticket-failure handling on top of the shared core, plus market data subscriptions (`market-data.ts`: md_add / md_remove / md_refresh, re-subscribe on reconnect) through the core's `protected` extension points | Yes |
 | `src/core/` | Shared realtime client and decimal/enum/validation helpers: a byte-identical copy of `sdk-core-ts` (CI `core_ts.py check`), never edited here, so the adapter above cannot live inside it | No |
 | `src/contracts/` | Contract types | Yes |
 

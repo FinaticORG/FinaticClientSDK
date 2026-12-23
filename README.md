@@ -299,7 +299,7 @@ module.exports = {
 
 > **Beta.** Realtime is rolling out and may not be enabled on every environment yet.
 
-`finatic.realtime()` streams the same events that webhooks deliver (the exact
+`finatic.realtime()` streams [market data](#market-data) and the same events that webhooks deliver (the exact
 webhook body, `schemaVersion: "v1"`) over one WebSocket, without a server of
 yours in the loop. A connection only receives events for the signed-in end
 user and the accounts that user granted to your company. Orders and every
@@ -345,6 +345,53 @@ constructor the first time you call `realtime()`:
 import WebSocket from 'ws';
 const realtime = finatic.realtime({ WebSocket });
 ```
+
+### Market data
+
+Quotes, trades and one-minute bars stream over the same socket. Your company
+needs the market data add-on; sandbox sessions get no market data. See
+[Streaming market data](https://finatic.dev/docs/market-data) for coverage,
+limits and reason codes.
+
+```ts
+const prices = finatic.realtime().subscribeMarketData(
+  {
+    instruments: [
+      { symbol: 'AAPL', assetType: 'equity' },
+      { symbol: 'BTC-USD', assetType: 'crypto' },
+    ], // or { instrumentId }
+    channels: ['quote', 'trade'], // also 'bar.1m'; default quote and trade
+  },
+  (frame) => {
+    switch (frame.type) {
+      case 'market_data':
+        if (frame.channel === 'quote') console.log(frame.symbol, frame.bid, frame.ask);
+        break;
+      case 'market_data_status': // live, stale, source_changed, unavailable
+        console.log(frame.symbol, frame.state, frame.code, frame.message);
+        break;
+      case 'ack': // what started and what did not
+        frame.marketData.unavailable?.forEach((u) => console.log(u.symbol, u.code, u.docs));
+        break;
+      case 'error': // the whole message was refused, e.g. no add-on
+        console.warn(frame.code, frame.message, frame.docs);
+        break;
+    }
+  }
+);
+
+prices.add([{ symbol: 'MSFT', assetType: 'equity' }]);
+prices.remove([{ symbol: 'AAPL', assetType: 'equity' }]);
+prices.unsubscribe();
+```
+
+- Prices and sizes are decimal strings. Pass any number of instruments; the SDK
+  sends them 50 per message, so expect one `ack` per message.
+- The SDK renews the 15 minute entitlements before they expire. Call
+  `finatic.realtime().refreshMarketData()` after a `pending` answer (wait
+  `details.retryAfter` seconds first) or after the user connects a broker.
+- Market data has no replay. After a reconnect the SDK subscribes again and you
+  get fresh snapshots (`snapshot: true`, `seq` restarts).
 
 ### React
 

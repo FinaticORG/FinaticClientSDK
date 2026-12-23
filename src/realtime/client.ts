@@ -11,6 +11,13 @@ import axios from 'axios';
 
 import { RealtimeClientCore } from '../core/realtime/client';
 import { FinaticError } from '../utils/error-handling';
+import { MarketDataChannelManager } from './market-data';
+import type {
+  MarketDataHandler,
+  MarketDataRefreshResult,
+  MarketDataSubscribeOptions,
+  MarketDataSubscription,
+} from './market-data-types';
 import type {
   RealtimeClientOptions,
   RealtimeEvent,
@@ -38,11 +45,61 @@ function ticketFailureStatus(error: unknown): number | undefined {
 
 /** See the file comment. Get one with `finatic.realtime()`. */
 export class RealtimeClient extends RealtimeClientCore<RealtimeEvent, RealtimeEventType> {
+  private readonly marketData: MarketDataChannelManager;
+
   constructor(options: RealtimeClientOptions) {
     super(options, {
       ticketFailureStatus,
       noWebSocketMessage: 'No WebSocket implementation available',
     });
+    this.marketData = new MarketDataChannelManager({
+      getRefreshTicket: options.getMarketDataRefreshTicket,
+      isReady: () => this.isReady(),
+      send: (message) => this.sendFrame(message),
+      ensureConnected: () => this.ensureConnected(),
+      releaseIfIdle: () => this.releaseIfIdle(),
+      emitError: (error) => this.emitError(error),
+    });
+  }
+
+  /**
+   * Stream quotes, trades and one-minute bars for the signed-in end user, on the same socket as events.
+   * Market data has no replay: after a reconnect the SDK subscribes again and you get fresh snapshots.
+   */
+  subscribeMarketData(
+    options: MarketDataSubscribeOptions,
+    onFrame: MarketDataHandler
+  ): MarketDataSubscription {
+    return this.marketData.subscribe(options, onFrame);
+  }
+
+  /**
+   * Renew market data entitlements now and re-check unavailable instruments: use it after a `pending`
+   * answer (wait `details.retryAfter` first) or after the user connects a broker. The SDK already renews
+   * before they expire.
+   */
+  refreshMarketData(): Promise<MarketDataRefreshResult> {
+    return this.marketData.refresh();
+  }
+
+  protected override hasExtraDemand(): boolean {
+    return this.marketData.active;
+  }
+
+  protected override onReadyFrame(frame: Record<string, unknown>): void {
+    this.marketData.handleReady(frame);
+  }
+
+  protected override onOtherFrame(frame: Record<string, unknown>): void {
+    this.marketData.handleFrame(frame);
+  }
+
+  protected override onErrorFrame(frame: Record<string, unknown>): string | undefined {
+    return this.marketData.handleError(frame);
+  }
+
+  protected override onDisconnect(): void {
+    this.marketData.handleDisconnect();
   }
 
   /**
