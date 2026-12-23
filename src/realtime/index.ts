@@ -14,3 +14,23 @@ export type {
   RealtimeSubscription,
   RealtimeTicket,
 } from './types';
+export type {
+  MarketDataAckFrame,
+  MarketDataAssetType,
+  MarketDataBarFrame,
+  MarketDataChannel,
+  MarketDataErrorFrame,
+  MarketDataFrame,
+  MarketDataFrameMeta,
+  MarketDataHandler,
+  MarketDataInstrument,
+  MarketDataQuoteFrame,
+  MarketDataRefreshResult,
+  MarketDataRefusal,
+  MarketDataStartedInstrument,
+  MarketDataStatusFrame,
+  MarketDataSubscribeOptions,
+  MarketDataSubscription,
+  MarketDataTradeFrame,
+  MarketDataUnavailableInstrument,
+} from './market-data-types';

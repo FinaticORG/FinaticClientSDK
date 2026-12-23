@@ -139,8 +139,8 @@ export class RealtimeClientCore<
     this.subscriptions.set(id, subscription);
     if (this.ready) {
       this.sendSubscribe(subscription);
-    } else if (this.state === 'idle' || this.state === 'closed' || this.state === 'error') {
-      void this.connect();
+    } else {
+      this.ensureConnected();
     }
     return { id, unsubscribe: () => this.unsubscribe(id) };
   }
@@ -181,11 +181,57 @@ export class RealtimeClientCore<
     if (!this.subscriptions.delete(id)) {
       return;
     }
-    if (this.subscriptions.size === 0) {
-      this.close();
-    } else if (this.ready) {
+    if (!this.releaseIfIdle() && this.ready) {
       this.send({ type: 'unsubscribe', subscriptionId: id });
     }
+  }
+
+  // -- extension points: another protocol on the same socket (market data in the browser SDK) --------
+  // Every default is a no-op, so an SDK that overrides none of them behaves as before.
+
+  /** True while something other than event subscriptions needs the socket open. */
+  protected hasExtraDemand(): boolean {
+    return false;
+  }
+
+  /** The server's `ready` frame, after the event subscriptions have been sent. */
+  protected onReadyFrame(_frame: Record<string, unknown>): void {}
+
+  /** A server frame the core does not handle itself. */
+  protected onOtherFrame(_frame: Record<string, unknown>): void {}
+
+  /** An `error` frame. Return the subscription id it belongs to when the extension owns the request. */
+  protected onErrorFrame(_frame: Record<string, unknown>): string | undefined {
+    return undefined;
+  }
+
+  /** The socket is gone (closed, failed or about to reconnect): nothing sent on it is still in effect. */
+  protected onDisconnect(): void {}
+
+  /** `ready` has arrived on the current socket. */
+  protected isReady(): boolean {
+    return this.ready;
+  }
+
+  /** Open the socket if it is closed; a connect or reconnect already under way is left alone. */
+  protected ensureConnected(): void {
+    if (this.state === 'idle' || this.state === 'closed' || this.state === 'error') {
+      void this.connect();
+    }
+  }
+
+  /** Close the socket when nothing needs it any more. Returns whether it closed. */
+  protected releaseIfIdle(): boolean {
+    if (this.subscriptions.size > 0 || this.hasExtraDemand()) {
+      return false;
+    }
+    this.close();
+    return true;
+  }
+
+  /** Send one frame, paced with everything else. Dropped when there is no socket. */
+  protected sendFrame(message: Record<string, unknown>): void {
+    this.send(message);
   }
 
   /** Close the socket (the last subscription is already gone when this is called from `unsubscribe`). */
@@ -200,6 +246,7 @@ export class RealtimeClientCore<
   private teardown(): void {
     this.generation++;
     this.ready = false;
+    this.onDisconnect();
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
@@ -311,6 +358,7 @@ export class RealtimeClientCore<
 
   private handleClose(code: number): void {
     this.ready = false;
+    this.onDisconnect();
     this.stopPing();
     if (code === 4400 || code === 4403) {
       this.fail(
@@ -371,6 +419,7 @@ export class RealtimeClientCore<
         this.handleServerError(frame);
         break;
       default:
+        this.onOtherFrame(frame);
         break;
     }
   }
@@ -390,6 +439,7 @@ export class RealtimeClientCore<
     } else {
       this.send({ type: 'resume', fromSequence: this.lastSequence });
     }
+    this.onReadyFrame(frame);
     const heartbeat = frame['heartbeatSeconds'];
     this.startPing(
       typeof heartbeat === 'number' && Number.isFinite(heartbeat) && heartbeat > 0
@@ -475,14 +525,15 @@ export class RealtimeClientCore<
     const code = String(frame['code']);
     const requestId = typeof frame['requestId'] === 'string' ? frame['requestId'] : undefined;
     const rejected = requestId !== undefined && this.subscriptions.has(requestId);
-    this.emitError(new RealtimeError(String(frame['message'] ?? code), code, requestId));
+    const owner = this.onErrorFrame(frame);
+    this.emitError(new RealtimeError(String(frame['message'] ?? code), code, owner ?? requestId));
     if (rejected && code === 'invalid_subscription') {
       // It would be rejected again on every reconnect.
       this.unsubscribe(requestId);
     }
   }
 
-  private emitError(error: RealtimeError): void {
+  protected emitError(error: RealtimeError): void {
     this.errorListeners.forEach((listener) => listener(error));
   }
 

@@ -1,5 +1,10 @@
 import type { FDXWebhookPayload, FDXWebhookPayloadEventTypeEnum } from '../openapi/models';
-import type { RealtimeMessageOf, RealtimeSubscribeOptionsOf } from '../core/realtime/types';
+import type {
+  RealtimeClientOptions as CoreClientOptions,
+  RealtimeMessageOf,
+  RealtimeSubscribeOptionsOf,
+  RealtimeTicket,
+} from '../core/realtime/types';
 
 /**
  * Realtime types (beta: realtime is rolling out and may not be enabled on
@@ -9,7 +14,6 @@ import type { RealtimeMessageOf, RealtimeSubscribeOptionsOf } from '../core/real
 
 export { RealtimeError } from '../core/realtime/types';
 export type {
-  RealtimeClientOptions,
   RealtimeResumeGap,
   RealtimeSocket,
   RealtimeSocketConstructor,
@@ -17,6 +21,12 @@ export type {
   RealtimeSubscription,
   RealtimeTicket,
 } from '../core/realtime/types';
+
+/** Options for constructing a `RealtimeClient`; the SDK's `realtime()` fills in both ticket fetchers. */
+export interface RealtimeClientOptions extends CoreClientOptions {
+  /** Fetches an `md_refresh` ticket; without it market data entitlements are not renewed. */
+  getMarketDataRefreshTicket?: () => Promise<Pick<RealtimeTicket, 'ticket'>>;
+}
 
 /** Event types delivered over realtime: the public webhook catalog. */
 export type RealtimeEventType = `${FDXWebhookPayloadEventTypeEnum}`;
