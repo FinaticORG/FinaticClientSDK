@@ -17,6 +17,7 @@ import { BalancesApi } from './openapi/api/balances-api';
 import { FillsApi } from './openapi/api/fills-api';
 import { HoldingsApi } from './openapi/api/holdings-api';
 import { IntegrationsApi } from './openapi/api/integrations-api';
+import { MarketDataApi } from './openapi/api/market-data-api';
 import { OrdersApi } from './openapi/api/orders-api';
 import { PortfolioApi } from './openapi/api/portfolio-api';
 import { PositionsApi } from './openapi/api/positions-api';
@@ -109,6 +110,7 @@ export class FinaticConnect extends EventEmitter {
   analytics!: AnalyticsApi;
   portfolio!: PortfolioApi;
   integrations!: IntegrationsApi;
+  marketData!: MarketDataApi;
   session!: SessionApi;
   private realtimeApi!: RealtimeApi;
 
@@ -301,6 +303,7 @@ export class FinaticConnect extends EventEmitter {
     this.analytics = new AnalyticsApi(...args);
     this.portfolio = new PortfolioApi(...args);
     this.integrations = new IntegrationsApi(...args);
+    this.marketData = new MarketDataApi(...args);
     this.session = new SessionApi(...args);
     this.realtimeApi = new RealtimeApi(...args);
   }
