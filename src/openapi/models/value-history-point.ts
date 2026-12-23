@@ -62,4 +62,5 @@ export enum ValueHistoryPointSourceEnum {
   Observed = 'observed',
   Reconstructed = 'reconstructed',
   Mixed = 'mixed',
+  Synthetic = 'synthetic',
 }
