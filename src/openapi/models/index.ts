@@ -67,6 +67,7 @@ export * from './fdxsecurity-id-type';
 export * from './fdxtime-in-force';
 export * from './fdxv1-account';
 export * from './fdxv1-balance';
+export * from './fdxv1-resource-availability';
 export * from './fdxv1-transaction';
 export * from './fdxwebhook-payload';
 export * from './fdxwebhook-payload-resource';
