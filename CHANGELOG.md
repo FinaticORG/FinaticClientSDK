@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.6.0
+
+### Features
+
+- **spec:** regenerate from FinaticAPI 6de5e3eb6fa5
+
+### Fixes
+
+- **spec:** accept a null order leg quantity (#332)
+
+### Other changes
+
+- **deps-dev:** bump semver from 6.3.1 to 6.3.2 (#239)
+- **deps:** bump axios from 1.20.0 to 1.22.0 (#308)
+
 ## 3.5.0
 
 ### Features
